@@ -1,0 +1,7 @@
+schema: "classroom50/repo-config/v1"
+classroom: "2026-2c-mxn"
+assignment: "tp-backend"
+owner:
+  username: "jmarotti"
+  id: 205239003
+  accepted_at: "2026-09-11T14:25:13Z"
