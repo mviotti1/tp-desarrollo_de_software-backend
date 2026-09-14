@@ -1,33 +1,32 @@
 {
-  "dependencies": {
-    "expres": "^0.0.5",
-    "express": "^5.2.1",
-    "react": "^19.3.0",
-    "zod": "^4.6.5"
-  },
-  "name": "2026-2c-mxn-tp-backend-group-8",
+  "name": "tp_posta",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "lint": "eslint ."
+  "homepage": "https://github.com/ddsw-mn/2026-2c-mxn-tp-backend-group-8#readme",
+  "bugs": {
+    "url": "https://github.com/ddsw-mn/2026-2c-mxn-tp-backend-group-8/issues"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/ddsw-mn/2026-2c-mxn-tp-backend-group-8.git"
   },
-  "keywords": [],
-  "author": "",
   "license": "ISC",
-  "bugs": {
-    "url": "https://github.com/ddsw-mn/2026-2c-mxn-tp-backend-group-8/issues"
+  "author": "",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "lint": "eslint .",
+    "start": "node ./src/index.js"
   },
-  "homepage": "https://github.com/ddsw-mn/2026-2c-mxn-tp-backend-group-8#readme",
+  "dependencies": {
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "zod": "^4.6.5"
+  },
   "devDependencies": {
-    "@eslint/js": "^9.39.5",
-    "eslint": "^9.39.5",
-    "eslint-plugin-react": "^7.37.5",
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.10.0",
     "globals": "^17.12.0"
   }
 }

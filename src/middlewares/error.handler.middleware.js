@@ -1,4 +1,4 @@
-const { UserError } = require("../errors/user.errors");
+import { UserError } from "../errors/user.errors.js";
 
 function errorHandler(error, _req, res, next) {
   
@@ -23,6 +23,6 @@ function errorHandler(error, _req, res, next) {
   return next(error);
 }
 
-module.exports = {
+export {
   errorHandler
 };

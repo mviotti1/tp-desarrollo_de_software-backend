@@ -25,7 +25,7 @@ class UserMissingFieldsError extends UserError {
   }
 }
 
-module.exports = {
+export {
   UserError,
   UserNotFoundError,
   UserAlreadyExistsError,

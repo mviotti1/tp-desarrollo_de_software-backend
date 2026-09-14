@@ -4,6 +4,6 @@ function pageNotFoundHandler(_req, res) {
   });
 }
 
-module.exports = {
+export {
   pageNotFoundHandler
 };
