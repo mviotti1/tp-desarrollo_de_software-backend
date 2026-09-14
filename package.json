@@ -1,0 +1,33 @@
+{
+  "dependencies": {
+    "expres": "^0.0.5",
+    "express": "^5.2.1",
+    "react": "^19.3.0",
+    "zod": "^4.6.5"
+  },
+  "name": "2026-2c-mxn-tp-backend-group-8",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "lint": "eslint ."
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ddsw-mn/2026-2c-mxn-tp-backend-group-8.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/ddsw-mn/2026-2c-mxn-tp-backend-group-8/issues"
+  },
+  "homepage": "https://github.com/ddsw-mn/2026-2c-mxn-tp-backend-group-8#readme",
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react": "^7.37.5",
+    "globals": "^17.12.0"
+  }
+}
