@@ -3,6 +3,7 @@ import dotenv from "dotenv"
 // import z from "zod" 
 import cors from "cors"
 import router from "./routes/router.js"
+import { validadorBody } from "./middlewares/validadorBody.js"
 import { notFoundHandler } from "./middlewares/notFoundHandler.js"
 import { errorLogger } from "./middlewares/errorLogger.js"
 import { errorHandler } from "./middlewares/errorHandler.js"
@@ -21,7 +22,7 @@ app.get("/healthcheck", (request, response) => {
 })
 
 app.use(router) 
-
+// app.use(validadorBody)
 app.use(notFoundHandler)
 app.use(errorLogger)
 app.use(errorHandler)

@@ -1,0 +1,19 @@
+export class Colaboradora {
+    nombreFantasia;
+    cuentaGit;
+    nombre;
+    apellido;
+    habilidades=[];
+    pronombres=[];
+    presentacion;
+
+    constructor(nombreFantasia,cuentaGit, nombre, apellido, habilidades, pronombres,presentacion){
+        this.nombreFantasia=nombreFantasia;
+        this.cuentaGit=cuentaGit;
+        this.nombre=nombre;
+        this.apellido=apellido;
+        this.habilidades=habilidades;
+        this.pronombres=pronombres;
+        this.presentacion= presentacion;
+    }
+} 

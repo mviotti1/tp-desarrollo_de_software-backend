@@ -1,16 +1,8 @@
 //import { colectivo } from "../domain/colectivo"
 
 import { ColectivoService } from "../services/colectivoService.js";
-import { z } from 'zod'
 import { BadRequestError } from "../errors/AppError.js"
 
-
-const colectivoSchema = z.object({//esto despues lo cmabiamos todo pero lod ejo para a tenerlo
-    nombre : z.string(),
-    descripcion : z.string(),
-    ubicacion : z.string(),
-    tipo : z.string(),
-}).strict()
 
 export class ColectivoController {
     constructor({
