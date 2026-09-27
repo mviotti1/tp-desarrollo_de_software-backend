@@ -11,11 +11,26 @@ dotenv.config();
 
 const app = express();
 app.use(express.json())
-app.use(cors());
+app.use(cors())
+
+app.get("/healthcheck", (request, response) => {
+    response.status(200).json({
+        status: "ok",
+        timestamp: new Date().toISOString(),
+    })
+})
+
 app.use(router) 
 
 app.use(notFoundHandler)
 app.use(errorLogger)
 app.use(errorHandler)
+
+const port = process.env.PORT || 3000
+const host = process.env.HOST || 'localhost'
+
+app.listen(port, host, () => {
+    console.log(`Servidor corriendo en http://${host}:${port}`)
+})
 
 export default app
