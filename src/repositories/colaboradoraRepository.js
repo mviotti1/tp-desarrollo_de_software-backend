@@ -7,7 +7,8 @@ export class ColaboradoraRepository {
 
     guardar(colaboradora) {
         this.validarColaboradora(colaboradora)
-        return this.colaboradora.push(colaboradora)
+        this.colaboradora.push(colaboradora)
+        return colaboradora;
     }
 
     validarColaboradora(/*colab*/){

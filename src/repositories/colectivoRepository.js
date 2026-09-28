@@ -7,7 +7,8 @@ export class ColectivoRepository {
 
     guardar(colectivo) {
         this.validarColectivo(colectivo)
-        return this.colectivos.push(colectivo)
+        this.colectivos.push(colectivo)
+        return colectivo;
     }
 
     validarColectivo(/*colectivo*/){
