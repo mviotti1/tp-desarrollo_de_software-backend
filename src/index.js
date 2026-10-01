@@ -21,7 +21,6 @@ app.get("/healthcheck", (request, response) => {
 })
 
 app.use(router) 
-// app.use(validadorBody)
 app.use(notFoundHandler)
 app.use(errorLogger)
 app.use(errorHandler)

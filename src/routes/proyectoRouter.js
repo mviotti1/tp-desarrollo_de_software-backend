@@ -1,0 +1,14 @@
+import express from "express"
+//aca iria los import del proyecto controller, service y repo
+import { ProyectoController } from "../controllers/proyectoController.js" 
+import { ProyectoSchema } from "../dtos/proyectoDto.js"
+import { validadorBody } from "../middlewares/validadorBody.js"
+
+
+const proyectoController = new ProyectoController() 
+const router = express.Router()
+
+router.route('/')
+    .post(validadorBody(ProyectoSchema),proyectoController.create)
+
+export default router
