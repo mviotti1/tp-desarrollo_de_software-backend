@@ -6,13 +6,18 @@ export class ColaboradoraController {
     } = {}) {
         this.colaboradoraService = colaboradoraService;
     }
-    create = async (req,res,next) => {
-            try {
-                const colaboradoraCreada =  await this.colaboradoraService.create(req.body)
-    
-                return res.status(201).json({ status: "success", data: colaboradoraCreada })
-            } catch (error) {
-                return next(error)
-            }
-        }
+    crear = (req, res, next) => {
+    return this.colaboradoraService.crear(req.body)
+        .then(colaboradoraCreada =>
+            res.status(201).json({ status: "success", data: colaboradoraCreada })
+        )
+    }
+
+
+    obtenerTodos = (req,res,next) => {
+        return this.colaboradoraService.obtenerTodos()
+            .then(colaboradoras =>
+                res.status(200).json({ status: "success", data: colaboradoras })
+            )
+    }
 }

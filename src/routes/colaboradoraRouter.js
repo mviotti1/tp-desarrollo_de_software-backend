@@ -9,6 +9,9 @@ const colaboradoraController = new ColaboradoraController()
 const router = express.Router()
 
 router.route('/')
-    .post(validadorBody(colaboradoraSchema),colaboradoraController.create)
+    .post(validadorBody(colaboradoraSchema),colaboradoraController.crear)
+
+router.route('/')
+    .get(colaboradoraController.obtenerTodos)
 
 export default router

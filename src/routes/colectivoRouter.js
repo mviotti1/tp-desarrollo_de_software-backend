@@ -9,8 +9,9 @@ const colectivoController = new ColectivoController()
 const router = express.Router()
 
 router.route('/')
-    .post(validadorBody(colectivoSchema),colectivoController.create)
+    .post(validadorBody(colectivoSchema),colectivoController.crear)
 
-    (req,res,next)
-
+router.route('/')
+    .get(colectivoController.obtenerTodos)
+    
 export default router

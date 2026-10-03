@@ -8,20 +8,24 @@ export class ColectivoService {
         this.colectivoRepository = colectivoRepository;
     }
 
-    create(datosColectivo) {
-        this.validarDatosColectivo(datosColectivo)
-        //capaz iria alguna validacion mas aca propia de la creacion
-        const colectivo = new Colectivo(
-            datosColectivo.nombre,
-            datosColectivo.descripcion,
-            datosColectivo.ubicacion,
-            datosColectivo.tipo
-        )
-        return this.colectivoRepository.guardar(colectivo)
+    crear(datosColectivo) {
+        return this.validarColectivo(datosColectivo)
+            .then(() => {
+                const colectivo = new Colectivo(
+                    datosColectivo.nombre,
+                    datosColectivo.descripcion,
+                    datosColectivo.ubicacion,
+                    datosColectivo.tipo
+                )
+                return this.colectivoRepository.guardar(colectivo)
+            })
     }
 
-    validarDatosColectivo(/*datosColectivo*/) {
-        /* ACA IRIAN VALIDACIONES xd*/
+    validarColectivo(/*datosColectivo*/) {
+        return Promise.resolve()
+    }
 
+    obtenerTodos(){
+        return this.colectivoRepository.obtenerTodos()
     }
 }

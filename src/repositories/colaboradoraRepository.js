@@ -1,16 +1,15 @@
 
 export class ColaboradoraRepository {
     constructor() {
-        this.colaboradora = []
+        this.colaboradoras = []
     }
 
     guardar(colaboradora) {
-        this.validarColaboradora(colaboradora)
-        this.colaboradora.push(colaboradora)
-        return colaboradora;
+        this.colaboradoras.push(colaboradora)
+        return Promise.resolve(colaboradora);
     }
 
-    validarColaboradora(/*colab*/){
-
+    obtenerTodos(){
+        return Promise.resolve(this.colaboradoras);
     }
 }

@@ -7,13 +7,17 @@ export class HabilidadController {
     } = {}) {
         this.habilidadService = habilidadService;
     }
-    create = async (req,res,next) => {
-        try {
-            const habilidadCreada = await this.habilidadService.create(req.body)
+    crear = (req,res,next) => {
+        return this.habilidadService.crear(req.body)
+            .then(habilidadCreada =>
+                res.status(201).json({ status: "success", data: habilidadCreada })
+            )
+    }
 
-            return res.status(201).json({ status: "success", data: habilidadCreada })
-        } catch (error) {
-            return next(error)
-        }
+    obtenerTodos = (req,res,next) => {
+        return this.habilidadService.obtenerTodos()
+            .then(habilidades =>
+                res.status(200).json({ status: "success", data: habilidades })
+            )
     }
 }

@@ -5,10 +5,18 @@ export class HabilidadRepository {
 
     guardar(habilidad) {
         this.habilidades.push(habilidad)
-        return habilidad;
+        return Promise.resolve(habilidad);
     }
     
     obtener(codigoHabilidad) {
-        return this.habilidades.find(habilidad => habilidad.codigo === codigoHabilidad)
+        return Promise.resolve(this.habilidades.find(habilidad => habilidad.codigo === codigoHabilidad));
+    }
+
+    obtenerPorCodigos(codigos) {
+        return Promise.resolve(this.habilidades.filter(habilidad => codigos.includes(habilidad.codigo)));
+    }
+
+    obtenerTodos(){
+        return Promise.resolve(this.habilidades);
     }
 }

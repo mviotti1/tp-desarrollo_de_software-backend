@@ -9,7 +9,7 @@ const router = express.Router()
 router.use('/colectivos', colectivoRouter)
 router.use('/colaboradoras', colaboradoraRouter)
 router.use('/proyectos', proyectoRouter)
-router.use('/habilidades', proyectoRouter)
+router.use('/habilidades', habilidadRouter)
 
 
 export default router

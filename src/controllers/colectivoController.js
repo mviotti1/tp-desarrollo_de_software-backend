@@ -9,14 +9,18 @@ export class ColectivoController {
     } = {}) {
         this.colectivoService = colectivoService;
     }
-    create = async (req,res,next) => {
-        try {
-            const colectivoCreado = await this.colectivoService.create(req.body)
+    crear = (req,res,next) => {
+        return this.colectivoService.crear(req.body)
+            .then(colectivoCreado =>
+                res.status(201).json({ status: "success", data: colectivoCreado })
+            )
+    }
 
-            return res.status(201).json({ status: "success", data: colectivoCreado })
-        } catch (error) {
-            return next(error)
-        }
+    obtenerTodos = (req,res,next) => {
+        return this.colectivoService.obtenerTodos()
+            .then(colectivos =>
+                res.status(200).json({ status: "success", data: colectivos })
+            )
     }
 }
 

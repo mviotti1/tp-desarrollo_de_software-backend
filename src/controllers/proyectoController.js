@@ -6,13 +6,17 @@ export class ProyectoController {
     } = {}) {
         this.proyectoService = proyectoService;
     }
-    create = async (req,res,next) => {
-        try {
-            const proyectoCreado = await this.proyectoService.create(req.body) // el await va pq mongoose es asincrono
+    crear = (req,res,next) => {
+        return this.proyectoService.crear(req.body)
+            .then(proyectoCreado =>
+                res.status(201).json({ status: "success", data: proyectoCreado })
+            )
+    }
 
-            return res.status(201).json({ status: "success", data: proyectoCreado })
-        } catch (error) {
-            return next(error)
-        }
+    obtenerTodos = (req,res,next) => {
+        return this.proyectoService.obtenerTodos()
+            .then(proyectos =>
+                res.status(200).json({ status: "success", data: proyectos })
+            )
     }
 }

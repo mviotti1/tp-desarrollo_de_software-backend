@@ -9,6 +9,9 @@ const proyectoController = new ProyectoController()
 const router = express.Router()
 
 router.route('/')
-    .post(validadorBody(ProyectoSchema),proyectoController.create)
+    .post(validadorBody(ProyectoSchema),proyectoController.crear)
+
+router.route('/')
+    .get(proyectoController.obtenerTodos)
 
 export default router

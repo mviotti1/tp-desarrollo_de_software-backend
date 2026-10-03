@@ -5,6 +5,10 @@ export class ProyectoRepository {
 
     guardar(proyecto) {
         this.proyectos.push(proyecto)
-        return proyecto;
+        return Promise.resolve(proyecto);
+    }
+
+    obtenerTodos(){
+        return Promise.resolve(this.proyectos);
     }
 }

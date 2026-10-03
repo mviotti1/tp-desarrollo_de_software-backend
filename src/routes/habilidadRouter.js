@@ -9,6 +9,9 @@ const habilidadController = new HabilidadController()
 const router = express.Router()
 
 router.route('/')
-    .post(validadorBody(habilidadSchema),habilidadController.create)
+    .post(validadorBody(habilidadSchema),habilidadController.crear)
+
+router.route('/')
+    .get(habilidadController.obtenerTodos)
 
 export default router

@@ -5,12 +5,11 @@ export class ColectivoRepository {
     }
 
     guardar(colectivo) {
-        this.validarColectivo(colectivo)
         this.colectivos.push(colectivo)
-        return colectivo;
+        return Promise.resolve(colectivo);
     }
 
-    validarColectivo(/*colectivo*/){
-
+    obtenerTodos(){
+        return Promise.resolve(this.colectivos);
     }
 }
