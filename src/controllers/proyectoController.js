@@ -8,7 +8,7 @@ export class ProyectoController {
     }
     create = async (req,res,next) => {
         try {
-            const proyectoCreado = this.proyectoService.create(req.body)
+            const proyectoCreado = await this.proyectoService.create(req.body) // el await va pq mongoose es asincrono
 
             return res.status(201).json({ status: "success", data: proyectoCreado })
         } catch (error) {

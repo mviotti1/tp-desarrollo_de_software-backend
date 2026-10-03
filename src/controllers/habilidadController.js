@@ -9,7 +9,7 @@ export class HabilidadController {
     }
     create = async (req,res,next) => {
         try {
-            const habilidadCreada = this.habilidadService.create(req.body)
+            const habilidadCreada = await this.habilidadService.create(req.body)
 
             return res.status(201).json({ status: "success", data: habilidadCreada })
         } catch (error) {

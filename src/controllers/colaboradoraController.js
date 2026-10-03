@@ -8,7 +8,7 @@ export class ColaboradoraController {
     }
     create = async (req,res,next) => {
             try {
-                const colaboradoraCreada = this.colaboradoraService.create(req.body)
+                const colaboradoraCreada =  await this.colaboradoraService.create(req.body)
     
                 return res.status(201).json({ status: "success", data: colaboradoraCreada })
             } catch (error) {

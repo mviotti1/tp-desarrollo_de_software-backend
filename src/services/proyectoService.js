@@ -1,6 +1,7 @@
 import { Proyecto } from "../domain/proyecto.js"
 import { HabilidadService } from "../services/habilidadService.js"
 import { ProyectoRepository } from "../repositories/ProyectoRepository.js";
+import { BadRequestError } from "../errors/AppError.js"
 
 export class ProyectoService {
     constructor({

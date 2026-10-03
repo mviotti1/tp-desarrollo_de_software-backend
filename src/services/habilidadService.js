@@ -1,5 +1,6 @@
 import { Habilidad } from "../domain/habilidad.js"
 import { HabilidadRepository } from "../repositories/habilidadRepository.js";
+import { BadRequestError } from "../errors/AppError.js"
 
 export class HabilidadService {
     constructor({
@@ -9,7 +10,7 @@ export class HabilidadService {
     }
 
     create(datosHabilidad) {
-        codigo=datosHabilidad.titulo.trim().replaceAll(" ", "_")
+        const codigo=datosHabilidad.titulo.trim().replaceAll(" ", "_")
         if(this.existeHabilidad(codigo)) {
             throw new BadRequestError(`La habilidad con código ${codigo} ya existe`)
         }

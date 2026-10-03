@@ -11,7 +11,7 @@ export class ColectivoController {
     }
     create = async (req,res,next) => {
         try {
-            const colectivoCreado = this.colectivoService.create(req.body)
+            const colectivoCreado = await this.colectivoService.create(req.body)
 
             return res.status(201).json({ status: "success", data: colectivoCreado })
         } catch (error) {
