@@ -36,16 +36,7 @@ export class HabilidadService {
             .then(habilidad => Boolean(habilidad))
     }
 
-    validarExistenciaHabilidades(codigos = []) {
-        return this.habilidadRepository.obtenerPorCodigos(codigos)
-            .then(encontradas => {
-                const codigosEncontrados = encontradas.map(habilidad => habilidad.codigo)
-                const faltantes = codigos.filter(codigo => !codigosEncontrados.includes(codigo))
-                if(faltantes.length > 0){
-                    throw new BadRequestError(`No existen las habilidades: ${faltantes.join(', ')}`)
-                }
-            })
-    }
+   
 
     obtenerTodos(){
         return this.habilidadRepository.obtenerTodos()

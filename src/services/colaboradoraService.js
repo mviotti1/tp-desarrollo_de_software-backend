@@ -28,7 +28,7 @@ export class ColaboradoraService {
     }
 
     validarColaboradora(datosColaboradora) {
-        return this.habilidadService.validarExistenciaHabilidades(datosColaboradora.habilidades)
+        return this.habilidadService.existeHabilidad(datosColaboradora.habilidades)
     }
 
     obtenerTodos(){

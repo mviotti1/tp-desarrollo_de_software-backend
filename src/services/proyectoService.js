@@ -26,7 +26,7 @@ export class ProyectoService {
     }
 
     validarProyecto(datosProyecto) {
-        return this.habilidadService.validarExistenciaHabilidades(datosProyecto.habilidades)
+        return this.habilidadService.existeHabilidad(datosProyecto.habilidades)
     }
 
     obtenerTodos(){

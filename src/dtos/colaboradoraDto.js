@@ -5,7 +5,7 @@ export const colaboradoraSchema = z.object({
     cuentaGit: z.string(),
     nombre: z.string().optional(),
     apellido: z.string().optional(),
-    habilidades: z.array(z.string() /* desp poner habilidad*/),
+    habilidades: z.array(z.string()),//El front conoce codigo, por lo tanto nos llega el codigo de la habilidad
     pronombres: z.array(z.string()).optional(),
     presentacion: z.string().optional(),
 }).strict()

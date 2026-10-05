@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-export const colaboradoraSchema = z.object({
+export const ProyectoSchema = z.object({
     titulo: z.string(),
     descripcion: z.string(),
     tipoCompromiso: z.object(
