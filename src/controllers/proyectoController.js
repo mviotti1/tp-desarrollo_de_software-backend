@@ -14,9 +14,18 @@ export class ProyectoController {
     }
 
     obtenerTodos = (req,res,next) => {
+        //desp hagamos lo de paginacion en todos
         return this.proyectoService.obtenerTodos()
             .then(proyectos =>
                 res.status(200).json({ status: "success", data: proyectos })
+            )
+    }
+
+    establecerColaboracion = (req,res,next) => {
+        const id = req.params.id
+        return this.proyectoService.establecerColaboracion(id, req.body)
+            .then(proyectoAColaborar =>
+                res.status(201).json({ status : "succes", data: proyectoAColaborar })
             )
     }
 }

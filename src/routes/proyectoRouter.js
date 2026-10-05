@@ -2,6 +2,7 @@ import express from "express"
 //aca iria los import del proyecto controller, service y repo
 import { ProyectoController } from "../controllers/proyectoController.js" 
 import { ProyectoSchema } from "../dtos/proyectoDto.js"
+import { ColaboradoraSchema } from "../dtos/colaboradoraDto.js"
 import { validadorBody } from "../middlewares/validadorBody.js"
 
 
@@ -13,5 +14,8 @@ router.route('/')
 
 router.route('/')
     .get(proyectoController.obtenerTodos)
+
+router.route('/colaboraciones/:id')
+    .post(/*validadorBody(ColaboradoraSchema),*/proyectoController.establecerColaboracion)//por ahora solo se recibe cuentaGit de la colaboradora
 
 export default router
