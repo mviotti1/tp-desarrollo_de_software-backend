@@ -5,7 +5,7 @@ export class Proyecto {
     habilidades;
     modalidadColaboracion;
     id;
-    
+
     constructor(titulo, descripcion, tipoCompromiso, habilidades, modalidadColaboracion, id){
         this.titulo=titulo;
         this.descripcion=descripcion;
@@ -14,5 +14,4 @@ export class Proyecto {
         this.modalidadColaboracion=modalidadColaboracion;
         this.id=id;
     }
-
 }

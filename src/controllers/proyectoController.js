@@ -21,11 +21,4 @@ export class ProyectoController {
             )
     }
 
-    establecerColaboracion = (req,res,next) => {
-        const id = req.params.id
-        return this.proyectoService.establecerColaboracion(id, req.body)
-            .then(proyectoAColaborar =>
-                res.status(201).json({ status : "succes", data: proyectoAColaborar })
-            )
-    }
 }

@@ -16,4 +16,12 @@ export class Colaboradora {
         this.pronombres=pronombres;
         this.presentacion= presentacion;
     }
-} 
+
+    tieneLaHabilidad(codigoHabilidad){
+        return this.habilidades.includes(codigoHabilidad);
+    }
+
+    tieneAlgunaHabilidad(codigosHabilidad){
+        return codigosHabilidad.some(codigo => this.tieneLaHabilidad(codigo));
+    }
+}

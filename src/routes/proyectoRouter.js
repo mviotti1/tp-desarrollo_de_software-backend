@@ -1,9 +1,10 @@
 import express from "express"
 //aca iria los import del proyecto controller, service y repo
-import { ProyectoController } from "../controllers/proyectoController.js" 
+import { ProyectoController } from "../controllers/proyectoController.js"
 import { ProyectoSchema } from "../dtos/proyectoDto.js"
-import { ColaboradoraSchema } from "../dtos/colaboradoraDto.js"
 import { validadorBody } from "../middlewares/validadorBody.js"
+//se reusa la misma instancia del colaboracionRouter para compartir el repositorio
+import { colaboracionController } from "./colaboracionRouter.js"
 
 
 const proyectoController = new ProyectoController() 
@@ -15,7 +16,8 @@ router.route('/')
 router.route('/')
     .get(proyectoController.obtenerTodos)
 
-router.route('/colaboraciones/:id')
-    .post(/*validadorBody(ColaboradoraSchema),*/proyectoController.establecerColaboracion)//por ahora solo se recibe cuentaGit de la colaboradora
+//las colaboraciones de un proyecto, delegadas al controller de colaboracion
+router.route('/:id/colaboraciones')
+    .get(colaboracionController.obtenerPorProyecto)
 
 export default router

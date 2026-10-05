@@ -12,4 +12,9 @@ export class ColaboradoraRepository {
     obtenerTodos(){
         return Promise.resolve(this.colaboradoras);
     }
+
+    obtenerPorCuentaGit(cuentaGitColaboradora){
+        return Promise.resolve(this.colaboradoras.find(c => c.cuentaGit === cuentaGitColaboradora));
+    }
+
 }
