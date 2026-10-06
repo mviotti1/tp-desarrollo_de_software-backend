@@ -36,6 +36,20 @@ export class HabilidadService {
             .then(habilidad => Boolean(habilidad))
     }
 
+    //valida una lista completa de codigos, usado al crear proyectos y colaboradoras
+    validarExistencia(codigosHabilidad) {
+        return Promise.all(
+            codigosHabilidad.map(codigo =>
+                this.existeHabilidad(codigo)
+                    .then(existe => {
+                        if(!existe){
+                            throw new BadRequestError(`No existe la habilidad con código ${codigo}`)
+                        }
+                    })
+            )
+        )
+    }
+
    
 
     obtenerTodos(){

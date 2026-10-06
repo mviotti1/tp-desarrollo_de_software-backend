@@ -30,17 +30,7 @@ export class ProyectoService {
     }
 
     validarProyecto(datosProyecto) {
-        //existeHabilidad espera un codigo suelto, asi que se valida cada uno del array
-        return Promise.all(
-            datosProyecto.habilidades.map(codigo =>
-                this.habilidadService.existeHabilidad(codigo)
-                    .then(existe => {
-                        if(!existe){
-                            throw new BadRequestError(`No existe la habilidad con código ${codigo}`)
-                        }
-                    })
-            )
-        )
+        return this.habilidadService.validarExistencia(datosProyecto.habilidades)
     }
 
     obtenerTodos(){
