@@ -1,7 +1,7 @@
 import { Proyecto } from "../domain/proyecto.js"
 import { HabilidadService } from "../services/habilidadService.js"
 import { proyectoRepositoryCompartido } from "../repositories/proyectoRepository.js";
-import { BadRequestError, NotFoundError } from "../errors/AppError.js";
+import { BadRequestError } from "../errors/AppError.js";
 
 export class ProyectoService {
     constructor({
@@ -12,7 +12,7 @@ export class ProyectoService {
         this.habilidadService = habilidadService;
     }
 
-    crear(datosProyecto) {
+    crear(datosProyecto, colectivo) {
         return this.validarProyecto(datosProyecto)
             .then(() => {
                 const proyecto = new Proyecto(
@@ -21,7 +21,8 @@ export class ProyectoService {
                     datosProyecto.tipoCompromiso,
                     datosProyecto.habilidades,
                     datosProyecto.modalidadColaboracion,
-                    this.proyectoRepository.generarId()
+                    this.proyectoRepository.generarId(),
+                    colectivo.nombre
                 )
                 return this.proyectoRepository.guardar(proyecto)
             })

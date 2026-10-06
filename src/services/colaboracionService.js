@@ -1,12 +1,12 @@
 import { Colaboracion } from "../domain/colaboracion.js"
-import { ColaboracionRepository } from "../repositories/colaboracionRepository.js";
+import { colaboracionRepositoryCompartido } from "../repositories/colaboracionRepository.js";
 import { ProyectoService } from "../services/proyectoService.js";
 import { ColaboradoraService } from "../services/colaboradoraService.js";
 import { ConflictError, UnprocessableEntityError } from "../errors/AppError.js"
 
 export class ColaboracionService {
     constructor({
-        colaboracionRepository = new ColaboracionRepository(),
+        colaboracionRepository = colaboracionRepositoryCompartido,//igual que proyecto: una unica instancia hasta que entre mongoose
         proyectoService = new ProyectoService(),
         colaboradoraService = new ColaboradoraService()
     } = {}) {

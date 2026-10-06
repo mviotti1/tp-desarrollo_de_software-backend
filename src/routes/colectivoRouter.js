@@ -2,6 +2,7 @@ import express from "express"
 //aca iria los import del colectivo controller, service y repo
 import { ColectivoController } from "../controllers/colectivoController.js" 
 import { ColectivoSchema } from "../dtos/colectivoDto.js"
+import { ProyectoSchema } from "../dtos/proyectoDto.js"
 import { validadorBody } from "../middlewares/validadorBody.js"
 
 
@@ -10,8 +11,10 @@ const router = express.Router()
 
 router.route('/')
     .post(validadorBody(ColectivoSchema),colectivoController.crear)
-
-router.route('/')
     .get(colectivoController.obtenerTodos)
+
+router.route('/:id/proyectos')
+    .post(validadorBody(ProyectoSchema), colectivoController.crearProyecto)
+
     
 export default router

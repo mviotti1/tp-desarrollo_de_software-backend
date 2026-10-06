@@ -26,3 +26,5 @@ export class ColaboracionRepository {
         );
     }
 }
+
+export const colaboracionRepositoryCompartido = new ColaboracionRepository()

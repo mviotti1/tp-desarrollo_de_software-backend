@@ -1,17 +1,13 @@
 import express from "express"
 //aca iria los import del proyecto controller, service y repo
 import { ProyectoController } from "../controllers/proyectoController.js"
-import { ProyectoSchema } from "../dtos/proyectoDto.js"
-import { validadorBody } from "../middlewares/validadorBody.js"
-//se reusa la misma instancia del colaboracionRouter para compartir el repositorio
-import { colaboracionController } from "./colaboracionRouter.js"
+//el repositorio de colaboraciones ya es compartido, asi que basta con instanciar el controller
+import { ColaboracionController } from "../controllers/colaboracionController.js"
 
 
-const proyectoController = new ProyectoController() 
+const proyectoController = new ProyectoController()
+const colaboracionController = new ColaboracionController()
 const router = express.Router()
-
-router.route('/')
-    .post(validadorBody(ProyectoSchema),proyectoController.crear)
 
 router.route('/')
     .get(proyectoController.obtenerTodos)

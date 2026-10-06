@@ -22,5 +22,12 @@ export class ColectivoController {
                 res.status(200).json({ status: "success", data: colectivos })
             )
     }
+
+    crearProyecto = (req,res,next) => {
+        return this.colectivoService.crearProyecto(req.params.id, req.body)
+            .then(proyectoCreado =>
+                res.status(201).json({ status: "success", data: proyectoCreado })
+            )
+    }
 }
 
