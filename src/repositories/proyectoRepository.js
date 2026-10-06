@@ -17,6 +17,9 @@ export class ProyectoRepository {
     obtenerPorId(id){
         return Promise.resolve(this.proyectos.find(p=>p.id == id));
     }
+    actualizarProyecto(id, nuevoProyecto){
+        return Promise.resolve(this.proyectos[id-1] = nuevoProyecto);
+    }
 }
 
 export const proyectoRepositoryCompartido = new ProyectoRepository()

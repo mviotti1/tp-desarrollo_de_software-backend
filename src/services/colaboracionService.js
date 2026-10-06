@@ -37,12 +37,16 @@ export class ColaboracionService {
                 `La colaboradora ${colaboradora.cuentaGit} no cuenta con ninguna de las habilidades requeridas por el proyecto`
             ))
         }
-        return this.colaboracionRepository.obtener(proyecto.id, colaboradora.cuentaGit)
+        return this.proyectoService.estaFinalizado(proyecto.id)
+            .then(finalizado => {
+                if (finalizado){
+                    throw new ConflictError(`El proyecto ${proyecto.id} está finalizado`)
+                }
+                return this.colaboracionRepository.obtener(proyecto.id, colaboradora.cuentaGit)
+            })
             .then(colaboracionExistente => {
                 if(colaboracionExistente){
-                    throw new ConflictError(
-                        `La colaboradora ${colaboradora.cuentaGit} ya está anotada en el proyecto ${proyecto.id}`
-                    )
+                    throw new ConflictError(`La colaboradora ${colaboradora.cuentaGit} ya está anotada en el proyecto ${proyecto.id}`)
                 }
             })
     }

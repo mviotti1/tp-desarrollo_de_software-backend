@@ -29,5 +29,12 @@ export class ColectivoController {
                 res.status(201).json({ status: "success", data: proyectoCreado })
             )
     }
+
+    cambiarEstadoProyecto = (req, res, next) => {
+        return this.colectivoService.cambiarEstadoProyecto(req.params.id, req.params.id_proyecto, req.body)
+            .then(proyecto =>
+                res.status(200).json({ status: "success", data: proyecto })
+            )
+    }
 }
 
