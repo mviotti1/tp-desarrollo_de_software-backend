@@ -18,3 +18,5 @@ export class ProyectoRepository {
         return Promise.resolve(this.proyectos.find(p=>p.id == id));
     }
 }
+
+export const proyectoRepositoryCompartido = new ProyectoRepository()

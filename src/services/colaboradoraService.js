@@ -1,11 +1,11 @@
 import { Colaboradora } from "../domain/colaboradora.js"
-import { ColaboradoraRepository } from "../repositories/colaboradoraRepository.js";
+import { colaboradoraRepositoryCompartido } from "../repositories/colaboradoraRepository.js";
 import { HabilidadService } from "../services/habilidadService.js"
 import { NotFoundError } from "../errors/AppError.js"
 
 export class ColaboradoraService {
     constructor({
-        colaboradoraRepository = new ColaboradoraRepository(),
+        colaboradoraRepository = colaboradoraRepositoryCompartido, //Usamos este por ahora para garantizar tener una unica instancia de el repository, cuando implementemos mongoose cambiamos
         habilidadService = new HabilidadService()
     } = {}) {
         this.colaboradoraRepository = colaboradoraRepository;

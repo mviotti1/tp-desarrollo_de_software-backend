@@ -20,3 +20,5 @@ export class HabilidadRepository {
         return Promise.resolve(this.habilidades);
     }
 }
+
+export const habilidadRepositoryCompartido = new HabilidadRepository()

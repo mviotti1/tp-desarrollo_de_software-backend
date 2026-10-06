@@ -18,3 +18,5 @@ export class ColaboradoraRepository {
     }
 
 }
+
+export const colaboradoraRepositoryCompartido = new ColaboradoraRepository()

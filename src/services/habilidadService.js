@@ -1,10 +1,10 @@
 import { Habilidad } from "../domain/habilidad.js"
-import { HabilidadRepository } from "../repositories/habilidadRepository.js";
+import { habilidadRepositoryCompartido } from "../repositories/habilidadRepository.js";
 import { BadRequestError } from "../errors/AppError.js"
 
 export class HabilidadService {
     constructor({
-        habilidadRepository = new HabilidadRepository()
+        habilidadRepository = habilidadRepositoryCompartido //Usamos este por ahora para garantizar tener una unica instancia de el repository, cuando implementemos mongoose cambiamos
     } = {}) {
         this.habilidadRepository = habilidadRepository;
     }
