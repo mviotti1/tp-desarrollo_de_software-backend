@@ -7,10 +7,10 @@ export class AppError extends Error {
         this.timestamp = new Date().toISOString()
     }
 }
-
 export class BadRequestError extends AppError {
-    constructor(message) {
+    constructor(message, details = {}) {
         super(message, 400)
+        this.details = details
     }
 }
 

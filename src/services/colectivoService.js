@@ -56,11 +56,4 @@ export class ColectivoService {
         return this.obtenerPorId(idColectivo)
             .then(colectivo => this.proyectoService.cambiarEstado(colectivo, idProyecto, nuevoEstado.finalizado))
     }
-
-    obtenerColaboraciones(idColectivo, idProyecto){
-        return this.obtenerPorId(idColectivo)
-        .then(colectivo => { 
-            return this.colaboracionService.obtenerPorProyecto(idColectivo) 
-        })
-    }
 }

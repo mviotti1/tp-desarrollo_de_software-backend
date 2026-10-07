@@ -20,8 +20,5 @@ router.route('/:id/proyectos')
 router.route('/:id/proyectos/:id_proyecto')
     .patch(validadorBody(finalizarProyectoSchema), colectivoController.cambiarEstadoProyecto)
 
-router.route('/:id/colaboraciones/:idProyecto')
-    .get(colectivoController.obtenerColaboraciones)
-
     
 export default router

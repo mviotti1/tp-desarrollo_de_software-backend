@@ -36,12 +36,5 @@ export class ColectivoController {
                 res.status(200).json({ status: "success", data: proyecto })
             )
     }
-
-    obtenerColaboraciones = (req,res,next) => {
-        return this.colectivoService.obtenerColaboraciones(req.params.id, req.id_proyecto)
-            .then(colaboraciones => 
-                res.status(200).json({ status : "success", data: colaboraciones })
-            )
-    }
 }
 
