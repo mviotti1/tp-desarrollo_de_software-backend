@@ -1,6 +1,5 @@
 import express from 'express';
 import dotenv from "dotenv"
-// import z from "zod" 
 import cors from "cors"
 import router from "./routes/router.js"
 import { notFoundHandler } from "./middlewares/notFoundHandler.js"
