@@ -23,7 +23,9 @@
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
+    "lru-cache": "^11.5.3",
     "mongoose": "^9.10.3",
+    "node-cron": "^4.6.0",
     "zod": "^4.6.5"
   },
   "devDependencies": {
