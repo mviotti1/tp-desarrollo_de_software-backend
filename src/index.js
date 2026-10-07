@@ -6,6 +6,7 @@ import router from "./routes/router.js"
 import { notFoundHandler } from "./middlewares/notFoundHandler.js"
 import { errorLogger } from "./middlewares/errorLogger.js"
 import { errorHandler } from "./middlewares/errorHandler.js"
+import './schedulers/ubicacionesSyncScheduler.js'
 
 dotenv.config();
 
