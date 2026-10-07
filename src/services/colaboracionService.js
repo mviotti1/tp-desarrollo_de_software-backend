@@ -64,4 +64,6 @@ export class ColaboracionService {
         return this.colaboradoraService.obtenerPorCuentaGit(cuentaGitColaboradora)
             .then(() => this.colaboracionRepository.obtenerPorColaboradora(cuentaGitColaboradora))
     }
+
+    obtenerColaboracionesP
 }

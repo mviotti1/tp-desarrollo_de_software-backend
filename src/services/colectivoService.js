@@ -2,14 +2,17 @@ import { Colectivo } from "../domain/colectivo.js"
 import { ColectivoRepository } from "../repositories/colectivoRepository.js";
 import { ProyectoService } from "../services/proyectoService.js";
 import { BadRequestError } from "../errors/AppError.js";
+import { ColaboracionService } from "../services/colaboracionService.js"
 
 export class ColectivoService {
     constructor({
         colectivoRepository = new ColectivoRepository(),
-        proyectoService = new ProyectoService()
+        proyectoService = new ProyectoService(),
+        colaboracionService = new ColaboracionService()
     } = {}) {
         this.colectivoRepository = colectivoRepository;
         this.proyectoService = proyectoService;
+        this.colaboracionService = colaboracionService;
     }
 
     crear(datosColectivo) {
@@ -52,5 +55,12 @@ export class ColectivoService {
     cambiarEstadoProyecto(idColectivo, idProyecto, nuevoEstado){
         return this.obtenerPorId(idColectivo)
             .then(colectivo => this.proyectoService.cambiarEstado(colectivo, idProyecto, nuevoEstado.finalizado))
+    }
+
+    obtenerColaboraciones(idColectivo, idProyecto){
+        return this.obtenerPorId(idColectivo)
+        .then(colectivo => { 
+            return this.colaboracionService.obtenerPorProyecto(idColectivo) 
+        })
     }
 }
