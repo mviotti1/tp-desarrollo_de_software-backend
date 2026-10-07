@@ -1,0 +1,34 @@
+{
+  "name": "tp_posta",
+  "version": "1.0.0",
+  "description": "",
+  "homepage": "https://github.com/ddsw-mn/2026-2c-mxn-tp-backend-group-8#readme",
+  "bugs": {
+    "url": "https://github.com/ddsw-mn/2026-2c-mxn-tp-backend-group-8/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ddsw-mn/2026-2c-mxn-tp-backend-group-8.git"
+  },
+  "license": "ISC",
+  "author": "",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "lint": "eslint .",
+    "start": "node ./src/index.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "mongoose": "^9.10.3",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.10.0",
+    "globals": "^17.12.0"
+  }
+}
