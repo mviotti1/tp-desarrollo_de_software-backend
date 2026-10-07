@@ -4,6 +4,7 @@ import colaboradoraRouter from "./colaboradoraRouter.js"
 import proyectoRouter from "./proyectoRouter.js"
 import habilidadRouter from "./habilidadRouter.js"
 import colaboracionRouter from "./colaboracionRouter.js"
+import ubicacionRouter from "./ubicacionRouter.js"
 
 const router = express.Router()
 
@@ -12,6 +13,8 @@ router.use('/colaboradoras', colaboradoraRouter)
 router.use('/proyectos', proyectoRouter)
 router.use('/habilidades', habilidadRouter)
 router.use('/colaboraciones', colaboracionRouter)
+router.use('/ubicaciones', ubicacionRouter)
+
 
 
 export default router
