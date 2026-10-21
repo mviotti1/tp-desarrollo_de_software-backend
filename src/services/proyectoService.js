@@ -1,15 +1,15 @@
 import { Proyecto } from "../domain/proyecto.js"
-import { HabilidadService } from "../services/habilidadService.js"
 import { proyectoRepositoryCompartido } from "../repositories/proyectoRepository.js";
 import { BadRequestError } from "../errors/AppError.js";
+import { PerfilService } from "../services/perfilService.js"
 
 export class ProyectoService {
     constructor({
         proyectoRepository = proyectoRepositoryCompartido,//Usamos este por ahora para garantizar tener una unica instancia de el repository, cuando implementemos mongoose cambiamos
-        habilidadService = new HabilidadService()
+        perfilService = new PerfilService()
     } = {}) {
         this.proyectoRepository = proyectoRepository;
-        this.habilidadService = habilidadService;
+        this.perfilService = perfilService;
     }
 
     crear(datosProyecto, colectivo) {
@@ -18,9 +18,7 @@ export class ProyectoService {
                 const proyecto = new Proyecto(
                     datosProyecto.titulo,
                     datosProyecto.descripcion,
-                    datosProyecto.tipoCompromiso,
-                    datosProyecto.habilidades,
-                    datosProyecto.modalidadColaboracion,
+                    datosProyecto.perfilesRequeridos,
                     this.proyectoRepository.generarId(),
                     colectivo.nombre,
                     false
@@ -30,7 +28,7 @@ export class ProyectoService {
     }
 
     validarProyecto(datosProyecto) {
-        return this.habilidadService.validarExistencia(datosProyecto.habilidades)
+        return this.perfilService.validarExistencia(datosProyecto.perfilesRequeridos)//todavia no hice este metodooo
     }
 
     obtenerTodos(){

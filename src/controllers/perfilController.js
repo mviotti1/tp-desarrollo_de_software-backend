@@ -1,0 +1,23 @@
+import { PerfilService } from "../services/perfilService.js";
+
+
+export class PerfilController {
+    constructor({
+        perfilService = new PerfilService() 
+    } = {}) {
+        this.perfilService = perfilService;
+    }
+    crear = (req,res,next) => {
+        return this.perfilService.crear(req.body)
+            .then(perfilCreado =>
+                res.status(201).json({ status: "success", data: perfilCreado })
+            )
+    }
+
+    obtenerTodos = (req,res,next) => {
+        return this.perfilService.obtenerTodos()
+            .then(perfiles =>
+                res.status(200).json({ status: "success", data: perfiles })
+            )
+    }
+}
