@@ -6,13 +6,17 @@ export class Perfil {
     habilidadesOpcionales;
     tipoCompromiso;
     modalidadColaboracion;
+    idProyecto;
+    eliminado;
 
-    constructor(descripcion, habilidadesRequeridas, habilidadesOpcionales, tipoCompromiso, modalidadColaboracion){
+    constructor(descripcion, habilidadesRequeridas, habilidadesOpcionales, tipoCompromiso, modalidadColaboracion, idProyecto, eliminado){
         this.descripcion=descripcion;
         this.habilidadesRequeridas=habilidadesRequeridas;//asumimos que ya recibimos los codigos normalizados
         this.habilidadesOpcionales=habilidadesOpcionales;
         this.tipoCompromiso=tipoCompromiso;
         this.modalidadColaboracion=modalidadColaboracion;
+        this.idProyecto =idProyecto;
+        this.eliminado=eliminado;
     }
 
 }

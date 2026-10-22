@@ -70,4 +70,18 @@ export class ProyectoService {
         return this.obtenerPorId(idProyecto)
             .then(proyecto => proyecto.finalizado)
     }
+    eliminarPerfil(idProyecto, idPerfil){
+        return this.proyectoRepository.obtenerPorId(idProyecto)
+        .then((proyecto)=>{
+            const perfil = proyecto.perfiles.find(
+                (p)=>p.id===idPerfil && !p.eliminado
+            );
+            if(!perfil){
+                throw new BadRequestError(`no existe el perfil con el id ${idPerfil}`)
+            }
+            perfil.eliminado = true
+            return perfil;
+        }
+        )
+    }
 }

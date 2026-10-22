@@ -5,6 +5,7 @@ export class Proyecto {
     colectivo;
     finalizado;
     perfilesRequeridos;
+    perfiles = [];
 
     constructor(titulo, descripcion, modalidadColaboracion, id, colectivo, finalizado, perfilesRequeridos){
         this.titulo=titulo;
