@@ -1,5 +1,6 @@
 
-export class Colectivo {
+export class Perfil {
+    id;
     descripcion;
     habilidadesRequeridas;
     habilidadesOpcionales;

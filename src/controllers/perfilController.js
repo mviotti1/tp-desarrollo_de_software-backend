@@ -20,4 +20,18 @@ export class PerfilController {
                 res.status(200).json({ status: "success", data: perfiles })
             )
     }
+
+    modificar = (req,res,next) => {
+        return this.perfilService.modificar()
+            .then(modificado =>
+                res.status(200).json({ status: "success", data: modificado })
+            )
+    }
+
+    eliminar = (req,res,next) => {
+        return this.perfilService.eliminar()
+            .then(eliminado =>
+                res.status(200).json({ status: "success", data: eliminado })
+            )
+    }
 }
