@@ -2,20 +2,23 @@
 
 import { Perfil } from "../domain/perfil.js"
 import { perfilRepositoryCompartido } from "../repositories/perfilRepository.js";
-import { BadRequestError } from "../errors/AppError.js";
-import {ProyectoService} from "../services/proyectoService.js"
+import { BadRequestError, NotFoundError } from "../errors/AppError.js";
+import { proyectoRepositoryCompartido } from "../repositories/proyectoRepository.js";
+import { HabilidadService } from "../services/habilidadService.js"
 
 export class PerfilService {
     constructor({
         perfilRepository = perfilRepositoryCompartido,//Usamos este por ahora para garantizar tener una unica instancia de el repository, cuando implementemos mongoose cambiamos
-        proyectoService = new proyectoService()
+        proyectoRepository = proyectoRepositoryCompartido,
+        habilidadService = new HabilidadService()
     } = {}) {
         this.perfilRepository = perfilRepository;
-        this.proyectoService = proyectoService;
+        this.proyectoRepository = proyectoRepository;
+        this.habilidadService = habilidadService;
     }
 
     crear(datosPerfil, idProyecto) {
-        return this.validarPerfil(datosPerfil)
+        return this.validarPerfil(datosPerfil, idProyecto)
             .then(() => {
                 const perfil = new Perfil(
                     datosPerfil.descripcion,
@@ -24,8 +27,10 @@ export class PerfilService {
                     datosPerfil.tipoCompromiso,
                     datosPerfil.modalidadColaboracion,
                     idProyecto,
-                    false
+                    false,
+                    this.perfilRepository.generarId()
                 )
+                
                 return this.perfilRepository.guardar(perfil)
             })
     }
@@ -35,22 +40,26 @@ export class PerfilService {
     }
 
     eliminar(idProyecto, idPerfil){
-        return this.perfilRepository.obternerPorId(idPerfil)
-            .ther((perfil) => {
+        return this.perfilRepository.obtenerPorId(idPerfil)
+            .then((perfil) => {
                 if(!perfil){
                     throw new BadRequestError(`no existe el perfil con el id ${idPerfil}`)
                 }
                 if(perfil.eliminado==true){
                     throw new BadRequestError(`no existe el perfil con el id ${idPerfil}`)
                 }
-                this.perfilRepository.eliminar(idPerfil)
-                this.proyectoService.eliminarPerfil(idProyecto, idPerfil)
-
+                return this.perfilRepository.eliminar(idPerfil)
             })
     }
 
-    validarPerfil(datosPerfil) {
-        /* existemcoa de habilidades y proyecto*/
+    validarPerfil(datosPerfil,idProyecto) {
+        return this.proyectoRepository.obtenerPorId(idProyecto)
+            .then(proyecto => {
+                if(!proyecto){
+                    throw new NotFoundError(`No existe el proyecto con id ${idProyecto}`)
+                }
+                return this.habilidadService.validarExistencia([ ...datosPerfil.habilidadesRequeridas, ...datosPerfil.habilidadesOpcionales])
+            })
     }
 
 }

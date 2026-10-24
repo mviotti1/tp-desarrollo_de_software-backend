@@ -30,4 +30,4 @@ export class PerfilRepository {
     }
 }
 
-export const proyectoRepositoryCompartido = new PerfilRepository()
+export const perfilRepositoryCompartido = new PerfilRepository()
