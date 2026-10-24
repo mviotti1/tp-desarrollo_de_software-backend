@@ -1,13 +1,21 @@
+import { PerfilModel } from "../schemas/perfilSchema.js"
+
 export class PerfilRepository {
     constructor() {
-        this.perfiles = []
+        this.perfiles = []//lo siguen usando los metodos que faltan migrar
     }
 
     guardar(perfil) {
-        this.perfiles.push(perfil)
-        return Promise.resolve(perfil);
+        return PerfilModel.create({
+            descripcion: perfil.descripcion,
+            habilidadesRequeridas: perfil.habilidadesRequeridas,
+            habilidadesOpcionales: perfil.habilidadesOpcionales,
+            tipoCompromiso: perfil.tipoCompromiso,
+            modalidadColaboracion: perfil.modalidadColaboracion,
+            idProyecto: perfil.idProyecto
+        })//devuelve una promesa con el documento ya guardado, con su _id
     }
-    generarId(){
+    generarId(){//con mongo el _id lo genera la base, este metodo se va a poder borrar
         return this.perfiles.length + 1
     }
 

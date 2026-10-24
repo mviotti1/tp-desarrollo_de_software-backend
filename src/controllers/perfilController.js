@@ -8,7 +8,7 @@ export class PerfilController {
         this.perfilService = perfilService;
     }
     crear = (req,res,next) => {
-        return this.perfilService.crear(req.body, req.params.id_proyecto)
+        return this.perfilService.crear(req.body)
             .then(perfilCreado =>
                 res.status(201).json({ status: "success", data: perfilCreado })
             )

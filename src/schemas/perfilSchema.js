@@ -1,0 +1,28 @@
+import mongoose from 'mongoose';
+import { Perfil } from "../domain/perfil.js"
+
+const tipoCompromisoSchema = new mongoose.Schema({
+    tipo: { type: String, required: true, enum: ['horas_totales', 'horas_semanales', 'horas_mensuales'] },
+    horas: { type: Number, required: true, min: 1 }
+}, { _id: false }); //para que no lo guarde con id
+
+const perfilSchema = new mongoose.Schema({
+    descripcion: { type: String, required: true, trim: true },
+    habilidadesRequeridas: [{ type: String, trim: true }],//codigos de habilidad, ya normalizados
+    habilidadesOpcionales: [{ type: String, trim: true }],
+    tipoCompromiso: { type: tipoCompromisoSchema, required: true },
+    modalidadColaboracion: { type: String, required: true, enum: ['gratuita', 'incentivada', 'contratacion'] },
+    eliminado: { type: Boolean, default: false }
+},{
+    timestamps: true,
+    collection: 'perfiles'
+});
+
+perfilSchema.loadClass(Perfil);
+/*
+loadClass copia métodos, getters y estáticos del prototipo.
+Como Perfil solo tiene constructor y class fieldas esta linea se ignora.
+Tiene sentido si la clase tiene métodos
+*/
+
+export const PerfilModel = mongoose.model('Perfil', perfilSchema);

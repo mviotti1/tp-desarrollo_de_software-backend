@@ -17,8 +17,19 @@ export class PerfilService {
         this.habilidadService = habilidadService;
     }
 
-    crear(datosPerfil, idProyecto) {
-        return this.validarPerfil(datosPerfil, idProyecto)
+    crear(datosPerfil) {
+        const perfil = new Perfil(
+            datosPerfil.descripcion,
+            datosPerfil.habilidadesRequeridas,
+            datosPerfil.habilidadesOpcionales,
+            datosPerfil.tipoCompromiso,
+            datosPerfil.modalidadColaboracion,
+            false,
+        )
+        
+        return this.perfilRepository.guardar(perfil)
+        /*
+        return this.validarPerfil(datosPerfil)
             .then(() => {
                 const perfil = new Perfil(
                     datosPerfil.descripcion,
@@ -26,13 +37,12 @@ export class PerfilService {
                     datosPerfil.habilidadesOpcionales,
                     datosPerfil.tipoCompromiso,
                     datosPerfil.modalidadColaboracion,
-                    idProyecto,
                     false,
-                    this.perfilRepository.generarId()
                 )
                 
                 return this.perfilRepository.guardar(perfil)
             })
+        */
     }
 
     obtenerTodos(){
@@ -53,6 +63,7 @@ export class PerfilService {
     }
 
     validarPerfil(datosPerfil,idProyecto) {
+        /*
         return this.proyectoRepository.obtenerPorId(idProyecto)
             .then(proyecto => {
                 if(!proyecto){
@@ -60,6 +71,7 @@ export class PerfilService {
                 }
                 return this.habilidadService.validarExistencia([ ...datosPerfil.habilidadesRequeridas, ...datosPerfil.habilidadesOpcionales])
             })
+        */
     }
 
 }

@@ -12,23 +12,28 @@ export class ProyectoService {
         this.perfilService = perfilService;
     }
 
-    crear(datosProyecto, colectivo) {
+    crear(datosProyecto, id_colectivo) {
         return this.validarProyecto(datosProyecto)
             .then(() => {
                 const proyecto = new Proyecto(
+                    this.proyectoRepository.generarId(),
                     datosProyecto.titulo,
                     datosProyecto.descripcion,
-                    datosProyecto.perfilesRequeridos,
-                    this.proyectoRepository.generarId(),
-                    colectivo.nombre,
-                    false
+                    id_colectivo,
+                    false,
+                    datosProyecto.perfilesRequeridos
                 )
                 return this.proyectoRepository.guardar(proyecto)
             })
     }
 
     validarProyecto(datosProyecto) {
-        return this.perfilService.validarExistencia(datosProyecto.perfilesRequeridos)//todavia no hice este metodooo
+        /*
+        los perfiles se crean despues, contra un proyecto que ya existe (POST /proyectos/:id_proyecto/perfiles),
+        asi que cuando se crea el proyecto todavia no hay perfiles que validar.
+        por eso perfilesRequeridos queda por ahora como texto libre
+        */
+        return Promise.resolve(datosProyecto)
     }
 
     obtenerTodos(){

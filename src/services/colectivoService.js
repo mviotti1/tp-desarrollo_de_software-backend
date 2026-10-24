@@ -49,7 +49,7 @@ export class ColectivoService {
 
     crearProyecto(idColectivo, datosProyecto){
         return this.obtenerPorId(idColectivo)
-            .then(colectivo => this.proyectoService.crear(datosProyecto, colectivo))
+            .then(colectivo => this.proyectoService.crear(datosProyecto, idColectivo))
     }
 
     cambiarEstadoProyecto(idColectivo, idProyecto, nuevoEstado){
