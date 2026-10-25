@@ -55,8 +55,15 @@ export class ColaboracionService {
             })
     }
 
+    //una colaboracion anonima figura, pero sin indicar quien la hizo
     filtrarVistaPublica(colaboraciones){
-        return colaboraciones.map(colaboracion => colaboracion.vistaPublica())
+        return colaboraciones.map(colaboracion => {
+            const vista = colaboracion.toObject()
+            if(vista.anonima){
+                delete vista.id_colaboradora
+            }
+            return vista
+        })
     }
 
     obtenerTodos(){
@@ -74,6 +81,7 @@ export class ColaboracionService {
     obtenerPorColaboradora(cuentaGitColaboradora){
         return this.colaboradoraService.obtenerPorCuentaGit(cuentaGitColaboradora)
             .then(colaboradora => this.colaboracionRepository.obtenerPorColaboradora(colaboradora._id))
+            .then(colaboraciones => colaboraciones.filter(colaboracion => !colaboracion.anonima))
             .then(colaboraciones => this.filtrarVistaPublica(colaboraciones))
     }
 }
