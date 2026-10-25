@@ -1,6 +1,8 @@
 import express from 'express';
 import dotenv from "dotenv"
 import cors from "cors"
+import fs from "node:fs"
+import swaggerUi from "swagger-ui-express"
 import router from "./routes/router.js"
 import { notFoundHandler } from "./middlewares/notFoundHandler.js"
 import { errorLogger } from "./middlewares/errorLogger.js"
@@ -21,7 +23,10 @@ app.get("/healthcheck", (request, response) => {
     })
 })
 
-app.use(router) 
+const apiDocs = JSON.parse(fs.readFileSync(new URL("../swagger-output.json", import.meta.url), "utf8"))
+app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(apiDocs))
+
+app.use(router)
 app.use(notFoundHandler)
 app.use(errorLogger)
 app.use(errorHandler)
