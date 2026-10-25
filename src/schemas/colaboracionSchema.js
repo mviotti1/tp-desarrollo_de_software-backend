@@ -17,6 +17,7 @@ El nombre id_proyecto es exacto la mitad del tiempo y mentiroso la otra mitad.
 const colaboracionSchema = new mongoose.Schema({
     id_proyecto: { type: mongoose.Schema.Types.ObjectId, ref: 'Proyecto', required: true},
     id_colaboradora: { type: mongoose.Schema.Types.ObjectId, ref: 'Colaboradora', required: true},
+    anonima: { type: Boolean, default: false },
     eliminado: { type: Boolean, default: false }
 },{
     timestamps: true,
@@ -26,8 +27,6 @@ const colaboracionSchema = new mongoose.Schema({
 colaboracionSchema.loadClass(Colaboracion);
 /*
 loadClass copia métodos, getters y estáticos del prototipo.
-Como Perfil solo tiene constructor y class fieldas esta linea se ignora.
-Tiene sentido si la clase tiene métodos
 */
 
 export const ColaboracionModel = mongoose.model('Colaboracion', colaboracionSchema);

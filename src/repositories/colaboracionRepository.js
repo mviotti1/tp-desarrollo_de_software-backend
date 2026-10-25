@@ -9,6 +9,7 @@ export class ColaboracionRepository {
         return this.model.create({
             id_proyecto: colaboracion.id_proyecto,
             id_colaboradora: colaboracion.id_colaboradora,
+            anonima: colaboracion.anonima,
         })
     }
 

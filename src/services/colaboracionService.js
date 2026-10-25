@@ -25,7 +25,7 @@ export class ColaboracionService {
             .then(([proyecto, colaboradora]) =>
                 this.validarColaboracion(proyecto, colaboradora)
                     .then(() => {
-                        const colaboracion = new Colaboracion(proyecto._id, colaboradora._id)
+                        const colaboracion = new Colaboracion(proyecto._id, colaboradora._id, datosColaboracion.anonima)
                         return this.colaboracionRepository.guardar(colaboracion)
                     })
             )
@@ -55,18 +55,25 @@ export class ColaboracionService {
             })
     }
 
+    filtrarVistaPublica(colaboraciones){
+        return colaboraciones.map(colaboracion => colaboracion.vistaPublica())
+    }
+
     obtenerTodos(){
         return this.colaboracionRepository.obtenerTodos()
+            .then(colaboraciones => this.filtrarVistaPublica(colaboraciones))
     }
 
     obtenerPorProyecto(proyectoId){
         return this.proyectoService.obtenerPorId(proyectoId)
             .then(proyecto => this.colaboracionRepository.obtenerPorProyecto(proyecto._id))
+            .then(colaboraciones => this.filtrarVistaPublica(colaboraciones))
     }
 
     //la colaboradora se identifica por cuentaGit, pero la colaboracion guarda su _id
     obtenerPorColaboradora(cuentaGitColaboradora){
         return this.colaboradoraService.obtenerPorCuentaGit(cuentaGitColaboradora)
             .then(colaboradora => this.colaboracionRepository.obtenerPorColaboradora(colaboradora._id))
+            .then(colaboraciones => this.filtrarVistaPublica(colaboraciones))
     }
 }
