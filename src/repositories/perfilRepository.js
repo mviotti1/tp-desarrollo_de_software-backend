@@ -2,40 +2,37 @@ import { PerfilModel } from "../schemas/perfilSchema.js"
 
 export class PerfilRepository {
     constructor() {
-        this.perfiles = []//lo siguen usando los metodos que faltan migrar
+        this.model = PerfilModel
     }
 
     guardar(perfil) {
-        return PerfilModel.create({
+        return this.model.create({
             descripcion: perfil.descripcion,
             habilidadesRequeridas: perfil.habilidadesRequeridas,
             habilidadesOpcionales: perfil.habilidadesOpcionales,
             tipoCompromiso: perfil.tipoCompromiso,
             modalidadColaboracion: perfil.modalidadColaboracion,
-            idProyecto: perfil.idProyecto
         })//devuelve una promesa con el documento ya guardado, con su _id
-    }
-    generarId(){//con mongo el _id lo genera la base, este metodo se va a poder borrar
-        return this.perfiles.length + 1
     }
 
     obtenerTodos(){
-        return Promise.resolve(this.perfiles);//para mongo poner que devuelva los eliminado = false
+        return this.model.find({eliminado: false});
     }
-    
+
     obtenerPorId(id){
-        return Promise.resolve(this.perfiles.find(p=>p.id == id));
+        return this.model.findById(id);
     }
+
+    //resuelve una lista de ids en una sola ida a la base, en vez de un findById por cada uno
+    obtenerPorIds(ids){
+        return this.model.find({_id: {$in: ids}, eliminado: false});
+    }
+
     actualizarPerfil(id, nuevoPerfil){
-        return Promise.resolve(this.perfiles[id-1] = nuevoPerfil);
+        return this.model.findByIdAndUpdate(id, nuevoPerfil, {new: true, runValidators: true});
     }
-    eliminar(id){
-        return this.obtenerPorId(id)
-            .then((perfil)=>{
-                perfil.eliminado = true
-                return perfil
-            })
+
+    eliminar(id) {
+        return this.model.findByIdAndUpdate(id, {eliminado: true}, {new: true});
     }
 }
-
-export const perfilRepositoryCompartido = new PerfilRepository()

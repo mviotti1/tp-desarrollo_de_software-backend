@@ -1,22 +1,35 @@
+import { ColaboradoraModel } from "../schemas/colaboradoraSchema.js"
 
 export class ColaboradoraRepository {
     constructor() {
-        this.colaboradoras = []
+        this.model = ColaboradoraModel
     }
 
     guardar(colaboradora) {
-        this.colaboradoras.push(colaboradora)
-        return Promise.resolve(colaboradora);
+        return this.model.create({
+            nombreFantasia: colaboradora.nombreFantasia,
+            cuentaGit: colaboradora.cuentaGit,
+            nombre: colaboradora.nombre,
+            apellido: colaboradora.apellido,
+            habilidades: colaboradora.habilidades,
+            pronombres: colaboradora.pronombres,
+            presentacion: colaboradora.presentacion,
+        })
     }
 
     obtenerTodos(){
-        return Promise.resolve(this.colaboradoras);
+        return this.model.find({eliminado: false});
+    }
+
+    obtenerPorId(id){
+        return this.model.findById(id);
     }
 
     obtenerPorCuentaGit(cuentaGitColaboradora){
-        return Promise.resolve(this.colaboradoras.find(c => c.cuentaGit === cuentaGitColaboradora));
+        return this.model.findOne({cuentaGit: cuentaGitColaboradora, eliminado: false});
     }
 
+    eliminar(id){
+        return this.model.findByIdAndUpdate(id, {eliminado: true}, {new: true});
+    }
 }
-
-export const colaboradoraRepositoryCompartido = new ColaboradoraRepository()

@@ -1,17 +1,18 @@
 export class Colaboracion {
-    proyecto;
-    colaboradora;
+    id_proyecto;
+    id_colaboradora;
 
-    constructor(proyecto, colaboradora){
-        this.proyecto=proyecto;
-        this.colaboradora=colaboradora;
+    constructor(id_proyecto, id_colaboradora){
+        this.id_proyecto=id_proyecto;
+        this.id_colaboradora=id_colaboradora;
     }
 
-    esDe(cuentaGitColaboradora){
-        return this.colaboradora.cuentaGit === cuentaGitColaboradora;
+    //los dos comparan contra el _id guardado, sin necesidad de populate
+    esDe(idColaboradora){
+        return this.id_colaboradora.equals(idColaboradora);
     }
 
-    perteneceA(proyectoId){
-        return this.proyecto.id === proyectoId;
+    perteneceA(idProyecto){
+        return this.id_proyecto.equals(idProyecto);
     }
 }

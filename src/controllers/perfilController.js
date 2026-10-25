@@ -22,14 +22,14 @@ export class PerfilController {
     }
 
     modificar = (req,res,next) => {
-        return this.perfilService.modificar()
+        return this.perfilService.modificar(req.params.id_perfil, req.body)
             .then(modificado =>
                 res.status(200).json({ status: "success", data: modificado })
             )
     }
 
     eliminar = (req,res,next) => {
-        return this.perfilService.eliminar()
+        return this.perfilService.eliminar(req.params.id_perfil)
             .then(eliminado =>
                 res.status(200).json({ status: "success", data: eliminado })
             )

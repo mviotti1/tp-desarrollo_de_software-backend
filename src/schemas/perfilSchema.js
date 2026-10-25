@@ -8,8 +8,8 @@ const tipoCompromisoSchema = new mongoose.Schema({
 
 const perfilSchema = new mongoose.Schema({
     descripcion: { type: String, required: true, trim: true },
-    habilidadesRequeridas: [{ type: String, trim: true }],//codigos de habilidad, ya normalizados
-    habilidadesOpcionales: [{ type: String, trim: true }],
+    habilidadesRequeridas: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Habilidad'}],//el service traduce los codigos que llegan del front a estos ids
+    habilidadesOpcionales: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Habilidad'}],
     tipoCompromiso: { type: tipoCompromisoSchema, required: true },
     modalidadColaboracion: { type: String, required: true, enum: ['gratuita', 'incentivada', 'contratacion'] },
     eliminado: { type: Boolean, default: false }

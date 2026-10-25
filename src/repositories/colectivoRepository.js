@@ -1,23 +1,28 @@
+import { ColectivoModel } from "../schemas/colectivoSchema.js"
 
 export class ColectivoRepository {
     constructor() {
-        this.colectivos = []
+        this.model = ColectivoModel
     }
 
     guardar(colectivo) {
-        this.colectivos.push(colectivo)
-        return Promise.resolve(colectivo);
+        return this.model.create({
+            nombre: colectivo.nombre,
+            descripcion: colectivo.descripcion,
+            ubicacion: colectivo.ubicacion,
+            tipo: colectivo.tipo,
+        })
     }
 
     obtenerTodos(){
-        return Promise.resolve(this.colectivos);
-    }
-
-    generarId(){
-        return this.colectivos.length+1;
+        return this.model.find({eliminado: false});
     }
 
     obtenerPorId(id){
-        return Promise.resolve(this.colectivos.find(c=>c.idColectivo == id));
+        return this.model.findById(id);
+    }
+
+    eliminar(id){
+        return this.model.findByIdAndUpdate(id, {eliminado: true}, {new: true});
     }
 }

@@ -2,7 +2,7 @@ import { ProyectoService } from "../services/proyectoService.js";
 
 export class ProyectoController {
     constructor({
-        proyectoService = new ProyectoService() 
+        proyectoService = new ProyectoService()
     } = {}) {
         this.proyectoService = proyectoService;
     }
@@ -15,4 +15,24 @@ export class ProyectoController {
             )
     }
 
+    obtenerPerfiles = (req,res,next) => {
+        return this.proyectoService.obtenerPerfiles(req.params.id_proyecto)
+            .then(perfiles =>
+                res.status(200).json({ status: "success", data: perfiles })
+            )
+    }
+
+    asociarPerfil = (req,res,next) => {
+        return this.proyectoService.asociarPerfil(req.params.id_proyecto, req.params.id_perfil)
+            .then(proyecto =>
+                res.status(200).json({ status: "success", data: proyecto })
+            )
+    }
+
+    desasociarPerfil = (req,res,next) => {
+        return this.proyectoService.desasociarPerfil(req.params.id_proyecto, req.params.id_perfil)
+            .then(proyecto =>
+                res.status(200).json({ status: "success", data: proyecto })
+            )
+    }
 }
