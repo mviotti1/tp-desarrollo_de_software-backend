@@ -1,30 +1,34 @@
+import { ColaboracionModel } from "../schemas/colaboracionSchema.js"
+
 export class ColaboracionRepository {
     constructor() {
-        this.colaboraciones = []
+        this.model = ColaboracionModel
     }
 
     guardar(colaboracion) {
-        this.colaboraciones.push(colaboracion)
-        return Promise.resolve(colaboracion);
+        return this.model.create({
+            id_proyecto: colaboracion.id_proyecto,
+            id_colaboradora: colaboracion.id_colaboradora,
+        })
     }
 
     obtenerTodos(){
-        return Promise.resolve(this.colaboraciones);
+        return this.model.find({eliminado: false});
     }
 
-    obtenerPorProyecto(proyectoId){
-        return Promise.resolve(this.colaboraciones.filter(c => c.perteneceA(proyectoId)));
+    obtenerPorProyecto(idProyecto){
+        return this.model.find({id_proyecto: idProyecto, eliminado: false});
     }
 
-    obtenerPorColaboradora(cuentaGitColaboradora){
-        return Promise.resolve(this.colaboraciones.filter(c => c.esDe(cuentaGitColaboradora)));
+    obtenerPorColaboradora(idColaboradora){
+        return this.model.find({id_colaboradora: idColaboradora, eliminado: false});
     }
 
-    obtener(proyectoId, cuentaGitColaboradora){
-        return Promise.resolve(
-            this.colaboraciones.find(c => c.perteneceA(proyectoId) && c.esDe(cuentaGitColaboradora))
-        );
+    obtener(idProyecto, idColaboradora){
+        return this.model.findOne({id_proyecto: idProyecto, id_colaboradora: idColaboradora, eliminado: false});
+    }
+
+    eliminar(id){
+        return this.model.findByIdAndUpdate(id, {eliminado: true}, {new: true});
     }
 }
-
-export const colaboracionRepositoryCompartido = new ColaboracionRepository()

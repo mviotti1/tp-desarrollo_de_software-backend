@@ -6,6 +6,7 @@ import { notFoundHandler } from "./middlewares/notFoundHandler.js"
 import { errorLogger } from "./middlewares/errorLogger.js"
 import { errorHandler } from "./middlewares/errorHandler.js"
 import './schedulers/ubicacionesSyncScheduler.js'
+import { MongoDBClient } from "./config/database.js"
 
 dotenv.config();
 
@@ -27,6 +28,8 @@ app.use(errorHandler)
 
 const port = process.env.PORT || 3000
 const host = process.env.HOST || 'localhost'
+
+await MongoDBClient.connect()
 
 app.listen(port, host, () => {
     console.log(`Servidor corriendo en http://${host}:${port}`)

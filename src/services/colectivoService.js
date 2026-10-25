@@ -1,7 +1,7 @@
 import { Colectivo } from "../domain/colectivo.js"
 import { ColectivoRepository } from "../repositories/colectivoRepository.js";
 import { ProyectoService } from "../services/proyectoService.js";
-import { BadRequestError } from "../errors/AppError.js";
+import { NotFoundError } from "../errors/AppError.js";
 import { ColaboracionService } from "../services/colaboracionService.js"
 
 export class ColectivoService {
@@ -23,7 +23,6 @@ export class ColectivoService {
                     datosColectivo.descripcion,
                     datosColectivo.ubicacion,
                     datosColectivo.tipo,
-                    this.colectivoRepository.generarId(),
                 )
                 return this.colectivoRepository.guardar(colectivo)
             })
@@ -40,8 +39,8 @@ export class ColectivoService {
     obtenerPorId(idColectivo){
         return this.colectivoRepository.obtenerPorId(idColectivo)
             .then(colectivo => {
-                if(!colectivo){
-                    throw new BadRequestError(`No existe el colectivo con id ${idColectivo}`)
+                if(!colectivo || colectivo.eliminado){
+                    throw new NotFoundError(`No existe el colectivo con id ${idColectivo}`)
                 }
                 return colectivo
             })
@@ -49,7 +48,7 @@ export class ColectivoService {
 
     crearProyecto(idColectivo, datosProyecto){
         return this.obtenerPorId(idColectivo)
-            .then(colectivo => this.proyectoService.crear(datosProyecto, colectivo))
+            .then(colectivo => this.proyectoService.crear(datosProyecto, colectivo._id))
     }
 
     cambiarEstadoProyecto(idColectivo, idProyecto, nuevoEstado){

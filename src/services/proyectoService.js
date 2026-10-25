@@ -1,36 +1,34 @@
 import { Proyecto } from "../domain/proyecto.js"
-import { HabilidadService } from "../services/habilidadService.js"
-import { proyectoRepositoryCompartido } from "../repositories/proyectoRepository.js";
-import { BadRequestError } from "../errors/AppError.js";
+import { ProyectoRepository } from "../repositories/proyectoRepository.js";
+import { BadRequestError, NotFoundError } from "../errors/AppError.js";
+import { PerfilService } from "../services/perfilService.js"
 
 export class ProyectoService {
     constructor({
-        proyectoRepository = proyectoRepositoryCompartido,//Usamos este por ahora para garantizar tener una unica instancia de el repository, cuando implementemos mongoose cambiamos
-        habilidadService = new HabilidadService()
+        proyectoRepository = new ProyectoRepository(),
+        perfilService = new PerfilService()
     } = {}) {
         this.proyectoRepository = proyectoRepository;
-        this.habilidadService = habilidadService;
+        this.perfilService = perfilService;
     }
 
-    crear(datosProyecto, colectivo) {
+    crear(datosProyecto, id_colectivo) {
         return this.validarProyecto(datosProyecto)
             .then(() => {
                 const proyecto = new Proyecto(
                     datosProyecto.titulo,
                     datosProyecto.descripcion,
-                    datosProyecto.tipoCompromiso,
-                    datosProyecto.habilidades,
-                    datosProyecto.modalidadColaboracion,
-                    this.proyectoRepository.generarId(),
-                    colectivo.nombre,
-                    false
+                    id_colectivo,
+                    false,
+                    datosProyecto.perfilesRequeridos
                 )
                 return this.proyectoRepository.guardar(proyecto)
             })
     }
 
+    //los perfiles se crean sueltos (POST /perfiles) antes que el proyecto, asi que ya se pueden validar
     validarProyecto(datosProyecto) {
-        return this.habilidadService.validarExistencia(datosProyecto.habilidades)
+        return this.perfilService.validarExistencia(datosProyecto.perfilesRequeridos)
     }
 
     obtenerTodos(){
@@ -40,36 +38,48 @@ export class ProyectoService {
     obtenerPorId(proyectoId){
         return this.proyectoRepository.obtenerPorId(proyectoId)
             .then(proyecto => {
-                if(!proyecto){
-                    throw new BadRequestError(`No existe el proyecto con id ${proyectoId}`)
+                if(!proyecto || proyecto.eliminado){
+                    throw new NotFoundError(`No existe el proyecto con id ${proyectoId}`)
                 }
                 return proyecto
             })
     }
+
     cambiarEstado(colectivo, idProyecto, nuevoEstado){
         return this.obtenerPorId(idProyecto)
             .then(proyecto => this.efectuarCambioEstado(colectivo, proyecto, nuevoEstado))
     }
+
     efectuarCambioEstado(colectivo, proyecto, nuevoEstado){
-         if (proyecto.colectivo == colectivo.nombre) {
-            if (proyecto.finalizado == false) {
-                proyecto.finalizado = nuevoEstado;
-                return this.proyectoRepository.actualizarProyecto(proyecto.id, proyecto)
-                    .then(proyectoNuevo => {
-                        if(!proyectoNuevo){
-                            throw new BadRequestError(`No se encontró el proyecto con id ${proyecto.id}`)
-                        }
-                        return proyectoNuevo;
-                    })
-            }
-            throw new BadRequestError(`${proyecto.titulo} está finalizado. No se puede modificar`);
-        }
-        else {
+        if (!proyecto.id_colectivo.equals(colectivo._id)) {
             throw new BadRequestError(`${proyecto.titulo} no pertenece al colectivo ${colectivo.nombre}`);
         }
+        if (proyecto.finalizado) {
+            throw new BadRequestError(`${proyecto.titulo} está finalizado. No se puede modificar`);
+        }
+        return this.proyectoRepository.actualizarEstado(proyecto._id, nuevoEstado)
     }
+
     estaFinalizado(idProyecto){
         return this.obtenerPorId(idProyecto)
             .then(proyecto => proyecto.finalizado)
+    }
+
+    obtenerPerfiles(idProyecto){
+        return this.obtenerPorId(idProyecto)
+            .then(() => this.proyectoRepository.obtenerPerfiles(idProyecto))
+            .then(proyecto => proyecto.perfilesRequeridos)
+    }
+
+    //asociar y desasociar no crean ni borran perfiles, solo tocan el array de referencias del proyecto
+    asociarPerfil(idProyecto, idPerfil){
+        return this.obtenerPorId(idProyecto)
+            .then(() => this.perfilService.obtenerPorId(idPerfil))
+            .then(() => this.proyectoRepository.asociarPerfil(idProyecto, idPerfil))
+    }
+
+    desasociarPerfil(idProyecto, idPerfil){
+        return this.obtenerPorId(idProyecto)
+            .then(() => this.proyectoRepository.desasociarPerfil(idProyecto, idPerfil))
     }
 }

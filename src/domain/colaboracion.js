@@ -1,17 +1,9 @@
 export class Colaboracion {
-    proyecto;
-    colaboradora;
+    id_proyecto;
+    id_colaboradora;
 
-    constructor(proyecto, colaboradora){
-        this.proyecto=proyecto;
-        this.colaboradora=colaboradora;
-    }
-
-    esDe(cuentaGitColaboradora){
-        return this.colaboradora.cuentaGit === cuentaGitColaboradora;
-    }
-
-    perteneceA(proyectoId){
-        return this.proyecto.id === proyectoId;
+    constructor(id_proyecto, id_colaboradora){
+        this.id_proyecto=id_proyecto;
+        this.id_colaboradora=id_colaboradora;
     }
 }
