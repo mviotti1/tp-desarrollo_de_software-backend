@@ -22,7 +22,7 @@ export class ColaboracionController {
     }
 
     obtenerPorProyecto = (req,res,next) => {
-        return this.colaboracionService.obtenerPorProyecto(Number(req.params.id))
+        return this.colaboracionService.obtenerPorProyecto(req.params.id)
             .then(colaboraciones =>
                 res.status(200).json({ status: "success", data: colaboraciones })
             )
