@@ -18,8 +18,8 @@ const doc = {
         version: "1.0.0",
     },
     servers: [
-        { url: "https://two026-2c-mxn-tp-backend-group-8.onrender.com", description: "Producción (Render)" },
         { url: "http://localhost:3000", description: "Local" },
+        { url: "https://two026-2c-mxn-tp-backend-group-8.onrender.com", description: "Producción (Render)" },
     ],
 }
 
