@@ -23,6 +23,7 @@ export class ProyectoRepository {
         return this.model.findById(id);
     }
 
+    //runValidators es para que verifique que cumple con el schema
     actualizarEstado(id, finalizado){
         return this.model.findByIdAndUpdate(id, {finalizado: finalizado}, {new: true, runValidators: true});
     }
@@ -32,11 +33,12 @@ export class ProyectoRepository {
         return this.model.findByIdAndUpdate(idProyecto, {$addToSet: {perfilesRequeridos: idPerfil}}, {new: true});
     }
 
+    //$pull elimina del array perfilesRequeridos todos los elementos que matcheen con idPerfil
     desasociarPerfil(idProyecto, idPerfil){
         return this.model.findByIdAndUpdate(idProyecto, {$pull: {perfilesRequeridos: idPerfil}}, {new: true});
     }
 
-    //match para que no devuelva los perfiles dados de baja logica
+    //Trae al proyecto, su campo 'perfilesRequeridos' lo popula (reemplaza ids por objetos reales). Solo popula a los que no esten eliminados
     obtenerPerfiles(idProyecto){
         return this.model.findById(idProyecto).populate({path: 'perfilesRequeridos', match: {eliminado: false}});
     }

@@ -31,17 +31,19 @@ export class ColaboracionService {
             )
     }
 
+    cumpleAlgunPerfil(colaboradora, perfiles) {
+        return perfiles.some(perfil => colaboradora.tieneTodasLasHabilidades(perfil.habilidadesRequeridas));
+    }
+
     validarColaboracion(proyecto, colaboradora) {
         if (proyecto.finalizado){
             return Promise.reject(new ConflictError(`El proyecto ${proyecto._id} está finalizado`))
         }
         return this.proyectoService.obtenerPerfiles(proyecto._id)
             .then(perfiles => {
-                //las habilidades que pide el proyecto son las requeridas por sus perfiles
-                const habilidadesRequeridas = perfiles.flatMap(perfil => perfil.habilidadesRequeridas)
-                if(!colaboradora.tieneAlgunaHabilidad(habilidadesRequeridas)){
+                if(!this.cumpleAlgunPerfil(colaboradora, perfiles)){
                     throw new UnprocessableEntityError(
-                        `La colaboradora ${colaboradora.cuentaGit} no cuenta con ninguna de las habilidades requeridas por el proyecto`
+                        `La colaboradora ${colaboradora.cuentaGit} no cumple ningún perfil del proyecto`
                     )
                 }
                 return this.colaboracionRepository.obtener(proyecto._id, colaboradora._id)

@@ -22,7 +22,7 @@ export class Colaboradora {
         return this.habilidades.some(habilidad => habilidad.equals(idHabilidad));
     }
 
-    tieneAlgunaHabilidad(idsHabilidad){
-        return idsHabilidad.some(id => this.tieneLaHabilidad(id));
+    tieneTodasLasHabilidades(idsHabilidad){
+        return idsHabilidad.every(id => this.tieneLaHabilidad(id))
     }
 }
