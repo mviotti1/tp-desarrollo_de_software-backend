@@ -60,7 +60,7 @@ export class ColaboracionService {
         return colaboraciones.map(colaboracion => {
             const vista = colaboracion.toObject()
             if(vista.anonima){
-                vista.id_colaboradora=null
+                vista.id_colaboradora = null
             }
             return vista
         })
