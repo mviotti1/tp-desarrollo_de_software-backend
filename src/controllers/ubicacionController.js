@@ -1,9 +1,9 @@
-import { ubicacionServiceCompartido } from "../services/ubicacionService.js";
+import { UbicacionService } from "../services/ubicacionService.js";
 
 
 export class UbicacionController {
     constructor({
-        ubicacionService = ubicacionServiceCompartido
+        ubicacionService = new UbicacionService()
     } = {}) {
         this.ubicacionService = ubicacionService;
     }

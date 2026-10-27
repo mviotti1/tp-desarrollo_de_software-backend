@@ -4,7 +4,10 @@ import { Colectivo } from "../domain/colectivo.js"
 const colectivoSchema = new mongoose.Schema({
     nombre: { type: String, required: true, trim: true },
     descripcion: { type: String, required: true, trim: true },
-    ubicacion: { type: String, required: false, trim: true },
+    ubicacion: {
+        idLocalidad: { type: String, required: true, trim: true },
+        direccion: { type: String, required: true, trim: true }
+    },    
     tipo: { type: String, required: true, enum: ['fundacion','asociacion barrial','ONG', 'asamblea'] },
     eliminado: { type: Boolean, default: false }
 },{
