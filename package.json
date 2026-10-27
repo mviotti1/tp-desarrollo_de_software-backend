@@ -18,7 +18,8 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "lint": "eslint .",
     "start": "node ./src/index.js",
-    "swagger": "node swagger.js"
+    "swagger": "node swagger.js",
+    "seed": "node seed.js"
   },
   "dependencies": {
     "cors": "^2.8.6",
