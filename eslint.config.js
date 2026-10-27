@@ -12,4 +12,8 @@ export default defineConfig([
       "no-unused-vars": "warn",
     },
   },
+  {
+    files: ["test/**/*.js"],
+    languageOptions: { globals: { ...globals.node, ...globals.jest } },
+  },
 ]);
