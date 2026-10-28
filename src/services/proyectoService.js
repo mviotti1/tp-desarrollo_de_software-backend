@@ -1,6 +1,6 @@
 import { Proyecto } from "../domain/proyecto.js"
 import { ProyectoRepository } from "../repositories/proyectoRepository.js";
-import { BadRequestError, NotFoundError } from "../errors/AppError.js";
+import { ConflictError, NotFoundError } from "../errors/AppError.js";
 import { PerfilService } from "../services/perfilService.js"
 
 export class ProyectoService {
@@ -56,10 +56,10 @@ export class ProyectoService {
 
     efectuarCambioEstado(colectivo, proyecto, nuevoEstado){
         if (!proyecto.id_colectivo.equals(colectivo._id)) {
-            throw new BadRequestError(`${proyecto.titulo} no pertenece al colectivo ${colectivo.nombre}`);
+            throw new NotFoundError(`El proyecto ${proyecto.titulo} no existe para el colectivo ${colectivo.nombre}`);
         }
         if (proyecto.finalizado) {
-            throw new BadRequestError(`${proyecto.titulo} está finalizado. No se puede modificar`);
+            throw new ConflictError(`${proyecto.titulo} está finalizado. No se puede modificar`);
         }
         return this.proyectoRepository.actualizarEstado(proyecto._id, nuevoEstado)
     }

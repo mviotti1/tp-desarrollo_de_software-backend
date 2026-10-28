@@ -1,6 +1,6 @@
 import { Habilidad } from "../domain/habilidad.js"
 import { HabilidadRepository } from "../repositories/habilidadRepository.js";
-import { BadRequestError } from "../errors/AppError.js"
+import { ConflictError, NotFoundError } from "../errors/AppError.js"
 
 export class HabilidadService {
     constructor({
@@ -26,7 +26,7 @@ export class HabilidadService {
         return this.existeHabilidad(datosHabilidad.codigo)
             .then(existe => {
                 if(existe){
-                    throw new BadRequestError(`La habilidad con código ${datosHabilidad.codigo} ya existe`)
+                    throw new ConflictError(`La habilidad con código ${datosHabilidad.codigo} ya existe`)
                 }
             })
     }
@@ -47,7 +47,7 @@ export class HabilidadService {
                 const codigo_encontrados = habilidades.map(habilidad => habilidad.codigo)
                 const codigo_faltantes = codigosHabilidad.filter(codigo => !codigo_encontrados.includes(codigo))
                 if(codigo_faltantes.length > 0){
-                    throw new BadRequestError(`No existen las habilidades con código ${codigo_faltantes.join(", ")}`)
+                    throw new NotFoundError(`No existen las habilidades con código ${codigo_faltantes.join(", ")}`)
                 }
                 return habilidades.map(habilidad => habilidad._id)
             })

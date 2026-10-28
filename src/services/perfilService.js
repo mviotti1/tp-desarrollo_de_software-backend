@@ -1,6 +1,6 @@
 import { Perfil } from "../domain/perfil.js"
 import { PerfilRepository } from "../repositories/perfilRepository.js";
-import { BadRequestError, NotFoundError } from "../errors/AppError.js";
+import { NotFoundError } from "../errors/AppError.js";
 import { HabilidadService } from "../services/habilidadService.js"
 
 export class PerfilService {
@@ -72,7 +72,7 @@ export class PerfilService {
                 const encontrados = perfiles.map(perfil => perfil._id.toString())
                 const faltantes = idsPerfil.filter(id => !encontrados.includes(id.toString()))
                 if(faltantes.length > 0){
-                    throw new BadRequestError(`No existen los perfiles con id ${faltantes.join(", ")}`)
+                    throw new NotFoundError(`No existen los perfiles con id ${faltantes.join(", ")}`)
                 }
                 return perfiles
             })

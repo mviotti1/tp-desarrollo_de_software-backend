@@ -7,6 +7,10 @@ const proyectoSchema = new mongoose.Schema({
     id_colectivo: { type: mongoose.Schema.Types.ObjectId, ref: 'Colectivo', required: true},
     finalizado: { type: Boolean, default: false },
     perfilesRequeridos : [{ type: mongoose.Schema.Types.ObjectId, ref: 'Perfil'}],
+    porcentajeConcrecion: { type: Number, min: 0, max: 100 },
+    logros: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Logro' }],
+    enlaceSistema: { type: String, trim: true },
+    enlaceCodigoFuente: { type: String, trim: true },
     eliminado: { type: Boolean, default: false }
 },{
     timestamps: true,

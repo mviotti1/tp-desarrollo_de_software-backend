@@ -15,10 +15,11 @@
   "type": "module",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
     "lint": "eslint .",
     "start": "node ./src/index.js",
-    "swagger": "node swagger.js"
+    "swagger": "node swagger.js",
+    "seed": "node seed.js"
   },
   "dependencies": {
     "cors": "^2.8.6",
@@ -34,6 +35,7 @@
     "@eslint/js": "^10.0.1",
     "eslint": "^10.10.0",
     "globals": "^17.12.0",
+    "jest": "^30.5.2",
     "swagger-autogen": "^2.23.7"
   }
 }

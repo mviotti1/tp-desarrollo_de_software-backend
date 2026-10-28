@@ -10,6 +10,7 @@ import { PerfilSchema } from "./src/dtos/perfilDto.js"
 import { ColaboracionSchema } from "./src/dtos/colaboracionDto.js"
 import { notificacionSchema } from "./src/dtos/notificacionDto.js"
 import { cambiarEstadoNotificacionSchema } from "./src/dtos/cambiarEstadoNotificacionDto.js"
+import { LogroSchema, LogroUpdateSchema } from "./src/dtos/logroDto.js"
 
 const salida = "./swagger-output.json"
 
@@ -37,6 +38,8 @@ const bodies = [
     { metodo: "post", ruta: "/colaboraciones/", dto: ColaboracionSchema },
     { metodo: "post", ruta: "/notificaciones/", dto: notificacionSchema },
     { metodo: "patch", ruta: "/notificaciones/{id}", dto: cambiarEstadoNotificacionSchema },
+    { metodo: "post", ruta: "/proyectos/{id_proyecto}/logros", dto: LogroSchema },
+    { metodo: "patch", ruta: "/proyectos/{id_proyecto}/logros/{id_logro}", dto: LogroUpdateSchema },
 ]
 
 await swaggerAutogen({ openapi: "3.0.0" })(salida, ["./src/routes/router.js"], doc)

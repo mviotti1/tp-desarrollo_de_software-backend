@@ -68,5 +68,3 @@ export class UbicacionService {
         return this.sincronizarLocalidades()
     }
 }
-
-export const ubicacionServiceCompartido = new UbicacionService()
