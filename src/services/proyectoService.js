@@ -43,6 +43,10 @@ export class ProyectoService {
         return this.proyectoRepository.obtenerTodos()
     }
 
+    obtenerPorColectivo(idColectivo){
+        return this.proyectoRepository.obtenerPorColectivoConPerfiles(idColectivo)
+    }
+
     obtenerPorId(proyectoId){
         return this.proyectoRepository.obtenerPorId(proyectoId)
             .then(proyecto => {

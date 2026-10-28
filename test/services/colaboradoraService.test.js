@@ -8,7 +8,7 @@ describe("ColaboradoraService", () => {
     let colaboradoraService
 
     beforeEach(() => {
-        colaboradoraRepository = { guardar: jest.fn(), obtenerPorCuentaGit: jest.fn() }
+        colaboradoraRepository = { guardar: jest.fn(), obtenerPorCuentaGit: jest.fn(), obtenerPorId: jest.fn() }
         habilidadService = { resolverCodigos: jest.fn() }
         colaboradoraService = new ColaboradoraService({ colaboradoraRepository, habilidadService })
     })
@@ -40,6 +40,27 @@ describe("ColaboradoraService", () => {
             colaboradoraRepository.obtenerPorCuentaGit.mockResolvedValue(null)
 
             await expect(colaboradoraService.obtenerPorCuentaGit("nadie")).rejects.toThrow(NotFoundError)
+        })
+    })
+
+    describe("obtenerPorId", () => {
+        test("rechaza con NotFoundError si no existe", async () => {
+            colaboradoraRepository.obtenerPorId.mockResolvedValue(null)
+
+            await expect(colaboradoraService.obtenerPorId("c1")).rejects.toThrow(NotFoundError)
+        })
+
+        test("rechaza con NotFoundError si está eliminada", async () => {
+            colaboradoraRepository.obtenerPorId.mockResolvedValue({ _id: "c1", eliminado: true })
+
+            await expect(colaboradoraService.obtenerPorId("c1")).rejects.toThrow(NotFoundError)
+        })
+
+        test("devuelve la colaboradora si existe", async () => {
+            const colaboradora = { _id: "c1", cuentaGit: "lucia-dev", eliminado: false }
+            colaboradoraRepository.obtenerPorId.mockResolvedValue(colaboradora)
+
+            await expect(colaboradoraService.obtenerPorId("c1")).resolves.toBe(colaboradora)
         })
     })
 })

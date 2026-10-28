@@ -7,12 +7,12 @@
   },
   "servers": [
     {
-      "url": "https://two026-2c-mxn-tp-backend-group-8.onrender.com",
-      "description": "Producción (Render)"
-    },
-    {
       "url": "http://localhost:3000",
       "description": "Local"
+    },
+    {
+      "url": "https://two026-2c-mxn-tp-backend-group-8.onrender.com",
+      "description": "Producción (Render)"
     }
   ],
   "paths": {
@@ -236,6 +236,26 @@
       }
     },
     "/colaboradoras/{cuentaGit}/colaboraciones": {
+      "get": {
+        "description": "",
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "parameters": [
+          {
+            "name": "cuentaGit",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/colaboradoras/{cuentaGit}/notificaciones": {
       "get": {
         "description": "",
         "responses": {
@@ -658,6 +678,119 @@
           }
         },
         "parameters": []
+      }
+    },
+    "/notificaciones/": {
+      "post": {
+        "description": "",
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "emisor": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "tipo": {
+                        "type": "string",
+                        "enum": [
+                          "Colectivo"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "tipo"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "receptor": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "tipo": {
+                        "type": "string",
+                        "enum": [
+                          "Colaboradora"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "tipo"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "mensaje": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "emisor",
+                  "receptor",
+                  "mensaje"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": []
+      }
+    },
+    "/notificaciones/{id}": {
+      "patch": {
+        "description": "",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "estado": {
+                    "type": "string",
+                    "enum": [
+                      "aceptada",
+                      "rechazada"
+                    ]
+                  }
+                },
+                "required": [
+                  "estado"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
       }
     }
   }
