@@ -8,6 +8,8 @@ import { ProyectoSchema } from "./src/dtos/proyectoDto.js"
 import { finalizarProyectoSchema } from "./src/dtos/finalizarProyectoDto.js"
 import { PerfilSchema } from "./src/dtos/perfilDto.js"
 import { ColaboracionSchema } from "./src/dtos/colaboracionDto.js"
+import { notificacionSchema } from "./src/dtos/notificacionDto.js"
+import { cambiarEstadoNotificacionSchema } from "./src/dtos/cambiarEstadoNotificacionDto.js"
 
 const salida = "./swagger-output.json"
 
@@ -33,6 +35,8 @@ const bodies = [
     { metodo: "post", ruta: "/perfiles/", dto: PerfilSchema },
     { metodo: "patch", ruta: "/perfiles/{id_perfil}", dto: PerfilSchema },
     { metodo: "post", ruta: "/colaboraciones/", dto: ColaboracionSchema },
+    { metodo: "post", ruta: "/notificaciones/", dto: notificacionSchema },
+    { metodo: "patch", ruta: "/notificaciones/{id}", dto: cambiarEstadoNotificacionSchema },
 ]
 
 await swaggerAutogen({ openapi: "3.0.0" })(salida, ["./src/routes/router.js"], doc)
