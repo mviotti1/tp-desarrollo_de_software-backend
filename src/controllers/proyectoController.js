@@ -9,7 +9,7 @@ export class ProyectoController {
 
     obtenerTodos = (req,res,next) => {
         //desp hagamos lo de paginacion en todos
-        return this.proyectoService.obtenerTodos()
+        return this.proyectoService.obtenerTodos(req.query.cuentaGit)
             .then(proyectos =>
                 res.status(200).json({ status: "success", data: proyectos })
             )

@@ -32,4 +32,12 @@ export class ColaboradoraRepository {
     eliminar(id){
         return this.model.findByIdAndUpdate(id, {eliminado: true}, {new: true});
     }
+
+    //un perfil sin habilidadesRequeridas lo cumple cualquiera, pero $all con lista vacia no matchea nada
+    obtenerPorHabilidades(habilidadesRequeridas) {
+        if (!habilidadesRequeridas || habilidadesRequeridas.length === 0) {
+            return this.obtenerTodos();
+        }
+        return this.model.find({habilidades: {$all: habilidadesRequeridas}, eliminado: false});
+    }
 }

@@ -50,4 +50,9 @@ export class ProyectoRepository {
     eliminar(id){
         return this.model.findByIdAndUpdate(id, {eliminado: true}, {new: true});
     }
+
+    //$in y no $all: alcanza con que el proyecto pida alguno de los perfiles que matchearon
+    obtenerProyectosPorPerfiles(perfiles_ids) {
+        return this.model.find({perfilesRequeridos: {$in: perfiles_ids}, eliminado: false});
+    }
 }

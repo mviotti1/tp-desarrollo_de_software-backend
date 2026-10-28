@@ -82,4 +82,8 @@ export class PerfilService {
         return this.obtenerPorId(idPerfil)
             .then(() => this.perfilRepository.eliminar(idPerfil))
     }
+
+    perfilesCubiertosPorHabilidades(habilidades) {
+        return this.perfilRepository.obtenerCubiertosPorHabilidades(habilidades)
+    }
 }

@@ -1,15 +1,18 @@
 import { Colaboradora } from "../domain/colaboradora.js"
 import { ColaboradoraRepository } from "../repositories/colaboradoraRepository.js";
+import { PerfilService } from "../services/perfilService.js";
 import { HabilidadService } from "../services/habilidadService.js"
 import { NotFoundError } from "../errors/AppError.js"
 
 export class ColaboradoraService {
     constructor({
         colaboradoraRepository = new ColaboradoraRepository(),
-        habilidadService = new HabilidadService()
+        habilidadService = new HabilidadService(),
+        perfilService = new PerfilService()
     } = {}) {
         this.colaboradoraRepository = colaboradoraRepository;
         this.habilidadService = habilidadService;
+        this.perfilService = perfilService;
     }
 
     crear(datosColaboradora) {
@@ -29,7 +32,14 @@ export class ColaboradoraService {
             })
     }
 
-    obtenerTodos(){
+    obtenerTodos(filtro_id_perfil){
+        if (filtro_id_perfil) {
+            return this.perfilService.obtenerPorId(filtro_id_perfil)
+                .then(perfil => {
+                    const habilidadesRequeridas = perfil.habilidadesRequeridas
+                    return this.colaboradoraRepository.obtenerPorHabilidades(habilidadesRequeridas)
+                })
+        }
         return this.colaboradoraRepository.obtenerTodos()
     }
 
