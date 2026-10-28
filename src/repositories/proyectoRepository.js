@@ -43,6 +43,12 @@ export class ProyectoRepository {
         return this.model.findById(idProyecto).populate({path: 'perfilesRequeridos', match: {eliminado: false}});
     }
 
+    //los proyectos de un colectivo con sus perfiles populados, sin los eliminados
+    obtenerPorColectivoConPerfiles(idColectivo){
+        return this.model.find({id_colectivo: idColectivo, eliminado: false})
+            .populate({path: 'perfilesRequeridos', match: {eliminado: false}});
+    }
+
     eliminar(id){
         return this.model.findByIdAndUpdate(id, {eliminado: true}, {new: true});
     }

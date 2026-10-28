@@ -42,4 +42,14 @@ export class ColaboradoraService {
                 return colaboradora
             })
     }
+
+    obtenerPorId(idColaboradora){
+        return this.colaboradoraRepository.obtenerPorId(idColaboradora)
+            .then(colaboradora => {
+                if(!colaboradora || colaboradora.eliminado){
+                    throw new NotFoundError(`No existe la colaboradora con id ${idColaboradora}`)
+                }
+                return colaboradora
+            })
+    }
 }
