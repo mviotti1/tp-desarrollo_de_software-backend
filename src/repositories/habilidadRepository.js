@@ -1,24 +1,31 @@
+import { HabilidadModel } from "../schemas/habilidadSchema.js"
+
 export class HabilidadRepository {
     constructor() {
-        this.habilidades = []
+        this.model = HabilidadModel
     }
 
     guardar(habilidad) {
-        this.habilidades.push(habilidad)
-        return Promise.resolve(habilidad);
+        return this.model.create({
+            titulo: habilidad.titulo,
+            codigo: habilidad.codigo,
+            descripcion: habilidad.descripcion,
+        })
     }
-    
+
     obtener(codigoHabilidad) {
-        return Promise.resolve(this.habilidades.find(habilidad => habilidad.codigo === codigoHabilidad));
+        return this.model.findOne({codigo: codigoHabilidad, eliminado: false});
     }
 
     obtenerPorCodigos(codigos) {
-        return Promise.resolve(this.habilidades.filter(habilidad => codigos.includes(habilidad.codigo)));
+        return this.model.find({codigo: {$in: codigos}, eliminado: false});
     }
 
     obtenerTodos(){
-        return Promise.resolve(this.habilidades);
+        return this.model.find({eliminado: false});
+    }
+
+    eliminar(id){
+        return this.model.findByIdAndUpdate(id, {eliminado: true}, {new: true});
     }
 }
-
-export const habilidadRepositoryCompartido = new HabilidadRepository()

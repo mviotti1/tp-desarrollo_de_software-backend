@@ -1,0 +1,1100 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Código a Voluntad - API",
+    "description": "API REST de la plataforma Código a Voluntad",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3000",
+      "description": "Local"
+    },
+    {
+      "url": "https://two026-2c-mxn-tp-backend-group-8.onrender.com",
+      "description": "Producción (Render)"
+    }
+  ],
+  "paths": {
+    "/colectivos/": {
+      "get": {
+        "description": "",
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "parameters": [],
+        "tags": [
+          "colectivos"
+        ]
+      },
+      "post": {
+        "description": "",
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "nombre": {
+                    "type": "string"
+                  },
+                  "descripcion": {
+                    "type": "string"
+                  },
+                  "ubicacion": {
+                    "type": "object",
+                    "properties": {
+                      "idLocalidad": {
+                        "type": "string"
+                      },
+                      "direccion": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "idLocalidad",
+                      "direccion"
+                    ]
+                  },
+                  "tipo": {
+                    "type": "string",
+                    "enum": [
+                      "fundacion",
+                      "asociacion barrial",
+                      "ONG",
+                      "asamblea"
+                    ]
+                  }
+                },
+                "required": [
+                  "nombre",
+                  "descripcion",
+                  "ubicacion",
+                  "tipo"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [],
+        "tags": [
+          "colectivos"
+        ]
+      }
+    },
+    "/colectivos/{id}/proyectos": {
+      "post": {
+        "description": "",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "titulo": {
+                    "type": "string"
+                  },
+                  "descripcion": {
+                    "type": "string"
+                  },
+                  "perfilesRequeridos": {
+                    "default": [],
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "titulo",
+                  "descripcion"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "tags": [
+          "colectivos"
+        ]
+      }
+    },
+    "/colectivos/{id}/proyectos/{id_proyecto}": {
+      "patch": {
+        "description": "",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id_proyecto",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "finalizado": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "finalizado"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "tags": [
+          "colectivos"
+        ]
+      }
+    },
+    "/colaboradoras/": {
+      "get": {
+        "description": "",
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "parameters": [
+          {
+            "name": "id_perfil",
+            "in": "query",
+            "required": false,
+            "description": "_id de un perfil: devuelve las colaboradoras que tienen todas sus habilidades requeridas",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "colaboradoras"
+        ]
+      },
+      "post": {
+        "description": "",
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "nombreFantasia": {
+                    "type": "string"
+                  },
+                  "cuentaGit": {
+                    "type": "string"
+                  },
+                  "nombre": {
+                    "type": "string"
+                  },
+                  "apellido": {
+                    "type": "string"
+                  },
+                  "habilidades": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "pronombres": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "presentacion": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "nombreFantasia",
+                  "cuentaGit",
+                  "habilidades"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [],
+        "tags": [
+          "colaboradoras"
+        ]
+      }
+    },
+    "/colaboradoras/{cuentaGit}/colaboraciones": {
+      "get": {
+        "description": "",
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "parameters": [
+          {
+            "name": "cuentaGit",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "colaboradoras"
+        ]
+      }
+    },
+    "/colaboradoras/{cuentaGit}/notificaciones": {
+      "get": {
+        "description": "",
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "parameters": [
+          {
+            "name": "cuentaGit",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "colaboradoras"
+        ]
+      }
+    },
+    "/proyectos/": {
+      "get": {
+        "description": "",
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "parameters": [
+          {
+            "name": "cuentaGit",
+            "in": "query",
+            "required": false,
+            "description": "Cuenta git de una colaboradora: devuelve los proyectos con algún perfil cuyas habilidades requeridas tenga",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "proyectos"
+        ]
+      }
+    },
+    "/proyectos/{id}/colaboraciones": {
+      "get": {
+        "description": "",
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "proyectos"
+        ]
+      }
+    },
+    "/proyectos/{id_proyecto}/perfiles": {
+      "get": {
+        "description": "",
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "parameters": [
+          {
+            "name": "id_proyecto",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "proyectos"
+        ]
+      }
+    },
+    "/proyectos/{id_proyecto}/perfiles/{id_perfil}": {
+      "put": {
+        "description": "",
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "parameters": [
+          {
+            "name": "id_proyecto",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id_perfil",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "proyectos"
+        ]
+      },
+      "delete": {
+        "description": "",
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "parameters": [
+          {
+            "name": "id_proyecto",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id_perfil",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "proyectos"
+        ]
+      }
+    },
+    "/proyectos/{id_proyecto}/logros": {
+      "get": {
+        "description": "",
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "parameters": [
+          {
+            "name": "id_proyecto",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "proyectos"
+        ]
+      },
+      "post": {
+        "description": "",
+        "parameters": [
+          {
+            "name": "id_proyecto",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "porcentajeConcrecion": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "hitos": {
+                    "type": "string"
+                  },
+                  "enlaceSistema": {
+                    "type": "string"
+                  },
+                  "enlaceCodigoFuente": {
+                    "type": "string"
+                  },
+                  "fecha": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "porcentajeConcrecion"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "tags": [
+          "proyectos"
+        ]
+      }
+    },
+    "/proyectos/{id_proyecto}/logros/{id_logro}": {
+      "delete": {
+        "description": "",
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "parameters": [
+          {
+            "name": "id_proyecto",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id_logro",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "proyectos"
+        ]
+      },
+      "patch": {
+        "description": "",
+        "parameters": [
+          {
+            "name": "id_proyecto",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id_logro",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "porcentajeConcrecion": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "hitos": {
+                    "type": "string"
+                  },
+                  "enlaceSistema": {
+                    "type": "string"
+                  },
+                  "enlaceCodigoFuente": {
+                    "type": "string"
+                  },
+                  "fecha": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "tags": [
+          "proyectos"
+        ]
+      }
+    },
+    "/perfiles/": {
+      "get": {
+        "description": "",
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "parameters": [],
+        "tags": [
+          "perfiles"
+        ]
+      },
+      "post": {
+        "description": "",
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "descripcion": {
+                    "type": "string"
+                  },
+                  "tipoCompromiso": {
+                    "type": "object",
+                    "properties": {
+                      "tipo": {
+                        "type": "string",
+                        "enum": [
+                          "horas_totales",
+                          "horas_semanales",
+                          "horas_mensuales"
+                        ]
+                      },
+                      "horas": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "tipo",
+                      "horas"
+                    ]
+                  },
+                  "habilidadesRequeridas": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "habilidadesOpcionales": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "modalidadColaboracion": {
+                    "type": "string",
+                    "enum": [
+                      "gratuita",
+                      "incentivada",
+                      "contratacion"
+                    ]
+                  }
+                },
+                "required": [
+                  "descripcion",
+                  "tipoCompromiso",
+                  "habilidadesRequeridas",
+                  "habilidadesOpcionales",
+                  "modalidadColaboracion"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [],
+        "tags": [
+          "perfiles"
+        ]
+      }
+    },
+    "/perfiles/{id_perfil}": {
+      "delete": {
+        "description": "",
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "parameters": [
+          {
+            "name": "id_perfil",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "perfiles"
+        ]
+      },
+      "patch": {
+        "description": "",
+        "parameters": [
+          {
+            "name": "id_perfil",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "descripcion": {
+                    "type": "string"
+                  },
+                  "tipoCompromiso": {
+                    "type": "object",
+                    "properties": {
+                      "tipo": {
+                        "type": "string",
+                        "enum": [
+                          "horas_totales",
+                          "horas_semanales",
+                          "horas_mensuales"
+                        ]
+                      },
+                      "horas": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "tipo",
+                      "horas"
+                    ]
+                  },
+                  "habilidadesRequeridas": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "habilidadesOpcionales": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "modalidadColaboracion": {
+                    "type": "string",
+                    "enum": [
+                      "gratuita",
+                      "incentivada",
+                      "contratacion"
+                    ]
+                  }
+                },
+                "required": [
+                  "descripcion",
+                  "tipoCompromiso",
+                  "habilidadesRequeridas",
+                  "habilidadesOpcionales",
+                  "modalidadColaboracion"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "tags": [
+          "perfiles"
+        ]
+      }
+    },
+    "/habilidades/": {
+      "post": {
+        "description": "",
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "titulo": {
+                    "type": "string"
+                  },
+                  "descripcion": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "titulo",
+                  "descripcion"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [],
+        "tags": [
+          "habilidades"
+        ]
+      },
+      "get": {
+        "description": "",
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "parameters": [],
+        "tags": [
+          "habilidades"
+        ]
+      }
+    },
+    "/colaboraciones/": {
+      "get": {
+        "description": "",
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "parameters": [],
+        "tags": [
+          "colaboraciones"
+        ]
+      },
+      "post": {
+        "description": "",
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "proyectoId": {
+                    "type": "string"
+                  },
+                  "cuentaGit": {
+                    "type": "string"
+                  },
+                  "anonima": {
+                    "default": false,
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "proyectoId",
+                  "cuentaGit"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [],
+        "tags": [
+          "colaboraciones"
+        ]
+      }
+    },
+    "/ubicaciones/provincias": {
+      "get": {
+        "description": "",
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "parameters": [],
+        "tags": [
+          "ubicaciones"
+        ]
+      }
+    },
+    "/ubicaciones/localidades": {
+      "get": {
+        "description": "",
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "parameters": [],
+        "tags": [
+          "ubicaciones"
+        ]
+      }
+    },
+    "/notificaciones/": {
+      "post": {
+        "description": "",
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "emisor": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "tipo": {
+                        "type": "string",
+                        "enum": [
+                          "Colectivo"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "tipo"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "receptor": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "tipo": {
+                        "type": "string",
+                        "enum": [
+                          "Colaboradora"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "tipo"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "mensaje": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "emisor",
+                  "receptor",
+                  "mensaje"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [],
+        "tags": [
+          "notificaciones"
+        ]
+      }
+    },
+    "/notificaciones/{id}": {
+      "patch": {
+        "description": "",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "estado": {
+                    "type": "string",
+                    "enum": [
+                      "aceptada",
+                      "rechazada"
+                    ]
+                  }
+                },
+                "required": [
+                  "estado"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "tags": [
+          "notificaciones"
+        ]
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "colectivos"
+    },
+    {
+      "name": "colaboradoras"
+    },
+    {
+      "name": "proyectos"
+    },
+    {
+      "name": "perfiles"
+    },
+    {
+      "name": "habilidades"
+    },
+    {
+      "name": "colaboraciones"
+    },
+    {
+      "name": "ubicaciones"
+    },
+    {
+      "name": "notificaciones"
+    }
+  ]
+}

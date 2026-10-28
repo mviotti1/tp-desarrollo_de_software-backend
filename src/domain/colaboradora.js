@@ -17,11 +17,12 @@ export class Colaboradora {
         this.presentacion= presentacion;
     }
 
-    tieneLaHabilidad(codigoHabilidad){
-        return this.habilidades.includes(codigoHabilidad);
+    //habilidades guarda ObjectId, asi que includes() no sirve: compara por identidad de objeto
+    tieneLaHabilidad(idHabilidad){
+        return this.habilidades.some(habilidad => habilidad.equals(idHabilidad));
     }
 
-    tieneAlgunaHabilidad(codigosHabilidad){
-        return codigosHabilidad.some(codigo => this.tieneLaHabilidad(codigo));
+    tieneTodasLasHabilidades(idsHabilidad){
+        return idsHabilidad.every(id => this.tieneLaHabilidad(id))
     }
 }

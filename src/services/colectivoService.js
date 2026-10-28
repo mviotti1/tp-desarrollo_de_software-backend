@@ -1,18 +1,21 @@
 import { Colectivo } from "../domain/colectivo.js"
 import { ColectivoRepository } from "../repositories/colectivoRepository.js";
 import { ProyectoService } from "../services/proyectoService.js";
-import { BadRequestError } from "../errors/AppError.js";
+import { UbicacionService } from "../services/ubicacionService.js";
+import { NotFoundError } from "../errors/AppError.js";
 import { ColaboracionService } from "../services/colaboracionService.js"
 
 export class ColectivoService {
     constructor({
         colectivoRepository = new ColectivoRepository(),
         proyectoService = new ProyectoService(),
-        colaboracionService = new ColaboracionService()
+        colaboracionService = new ColaboracionService(),
+        ubicacionService = new UbicacionService()
     } = {}) {
         this.colectivoRepository = colectivoRepository;
         this.proyectoService = proyectoService;
         this.colaboracionService = colaboracionService;
+        this.ubicacionService = ubicacionService;
     }
 
     crear(datosColectivo) {
@@ -23,14 +26,18 @@ export class ColectivoService {
                     datosColectivo.descripcion,
                     datosColectivo.ubicacion,
                     datosColectivo.tipo,
-                    this.colectivoRepository.generarId(),
                 )
                 return this.colectivoRepository.guardar(colectivo)
             })
     }
 
-    validarColectivo(/*datosColectivo*/) {
-        return Promise.resolve()
+    validarColectivo(colectivo) {
+        return this.ubicacionService.obtenerTodasLocalidades()
+            .then(localidades => {
+                if(!localidades.some(localidad => localidad.id === colectivo.ubicacion.idLocalidad)){
+                    throw new NotFoundError(`No existe la localidad con id ${colectivo.ubicacion.idLocalidad}`)
+                }
+            })
     }
 
     obtenerTodos(){
@@ -40,8 +47,8 @@ export class ColectivoService {
     obtenerPorId(idColectivo){
         return this.colectivoRepository.obtenerPorId(idColectivo)
             .then(colectivo => {
-                if(!colectivo){
-                    throw new BadRequestError(`No existe el colectivo con id ${idColectivo}`)
+                if(!colectivo || colectivo.eliminado){
+                    throw new NotFoundError(`No existe el colectivo con id ${idColectivo}`)
                 }
                 return colectivo
             })
@@ -49,7 +56,7 @@ export class ColectivoService {
 
     crearProyecto(idColectivo, datosProyecto){
         return this.obtenerPorId(idColectivo)
-            .then(colectivo => this.proyectoService.crear(datosProyecto, colectivo))
+            .then(colectivo => this.proyectoService.crear(datosProyecto, colectivo._id))
     }
 
     cambiarEstadoProyecto(idColectivo, idProyecto, nuevoEstado){
