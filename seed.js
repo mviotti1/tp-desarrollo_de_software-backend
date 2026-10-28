@@ -7,6 +7,7 @@ import { PerfilModel } from "./src/schemas/perfilSchema.js"
 import { ProyectoModel } from "./src/schemas/proyectoSchema.js"
 import { ColaboracionModel } from "./src/schemas/colaboracionSchema.js"
 import { NotificacionModel } from "./src/schemas/notificacionSchema.js"
+import { LogroModel } from "./src/schemas/logroSchema.js"
 
 /*
 Carga datos iniciales en MongoDB. BORRA todas las colecciones antes de cargar.
@@ -77,13 +78,43 @@ const colaboraciones = [
     { proyecto: "Registro de asambleas", cuentaGit: "nodo-norte" },
 ]
 
+//varios logros por proyecto para que se vea el avance en el tiempo. "Sitio institucional" queda sin ninguno a proposito
+const logros = [
+    { proyecto: "Portal de donaciones", porcentajeConcrecion: 25, hitos: "Diseño de pantallas y modelo de datos", fecha: "2026-03-10" },
+    { proyecto: "Portal de donaciones", porcentajeConcrecion: 60, hitos: "Alta de donaciones y panel de rendicion", enlaceCodigoFuente: "https://github.com/manos-abiertas/portal-donaciones", fecha: "2026-05-22" },
+    { proyecto: "Portal de donaciones", porcentajeConcrecion: 85, hitos: "Integracion con medios de pago", enlaceSistema: "https://donaciones.manosabiertas.org", enlaceCodigoFuente: "https://github.com/manos-abiertas/portal-donaciones", fecha: "2026-08-14" },
+    { proyecto: "Mapa de comedores", porcentajeConcrecion: 40, hitos: "Carga de los primeros 20 comedores", fecha: "2026-06-05" },
+    { proyecto: "Mapa de comedores", porcentajeConcrecion: 70, hitos: "Filtros por barrio y horario de atencion", enlaceSistema: "https://comedores.villaesperanza.ar", fecha: "2026-09-18" },
+    { proyecto: "Monitoreo de calidad del agua", porcentajeConcrecion: 15, hitos: "Relevamiento de puntos de medicion", fecha: "2026-07-01" },
+    { proyecto: "Monitoreo de calidad del agua", porcentajeConcrecion: 50, hitos: "Panel con las mediciones historicas", enlaceCodigoFuente: "https://github.com/agua-para-todos/monitoreo", fecha: "2026-10-09" },
+    { proyecto: "Registro de asambleas", porcentajeConcrecion: 100, hitos: "Actas y votaciones entregadas", enlaceSistema: "https://asambleadelsur.org/actas", fecha: "2026-09-30" },
+]
+
+/*
+el emisor puede ser un colectivo o el sistema (sin colectivo no lleva id, ver notificacionSchema).
+las colaboradoras elegidas cumplen algun perfil de algun proyecto del colectivo que las invita,
+que es lo que exige NotificacionService.validarNotificacion
+*/
+const notificaciones = [
+    { colectivo: "Fundación Manos Abiertas", cuentaGit: "lucia-dev", mensaje: "Hola Lucía, buscamos quien haga el frontend del Portal de donaciones. ¿Te sumas?", estado: "aceptada" },
+    { colectivo: "Fundación Manos Abiertas", cuentaGit: "nodo-norte", mensaje: "Necesitamos backend para el Portal de donaciones, son 15 horas mensuales.", estado: "aceptada" },
+    { colectivo: "Fundación Manos Abiertas", cuentaGit: "tester-anon", mensaje: "¿Nos darías una mano con las pruebas end to end del portal?", estado: "pendiente" },
+    { colectivo: "Fundación Manos Abiertas", cuentaGit: "docker-dani", mensaje: "Estamos armando la documentación del Sitio institucional.", estado: "rechazada" },
+    { colectivo: "Asociación Barrial Villa Esperanza", cuentaGit: "pixel-ux", mensaje: "Queremos rediseñar el Mapa de comedores, nos vendría bien tu mirada de UX.", estado: "aceptada" },
+    { colectivo: "ONG Agua para Todos", cuentaGit: "datamate", mensaje: "Mateo, ¿te interesa analizar las mediciones de calidad del agua?", estado: "pendiente" },
+    { colectivo: "ONG Agua para Todos", cuentaGit: "docker-dani", mensaje: "Buscamos quien nos ayude a desplegar el panel de monitoreo.", estado: "aceptada" },
+    { colectivo: "Asamblea Vecinal del Sur", cuentaGit: "nodo-norte", mensaje: "El Registro de asambleas quedó sin mantenimiento, ¿podrías colaborar?", estado: "rechazada" },
+    { cuentaGit: "lucia-dev", mensaje: "El proyecto Portal de donaciones sumó un nuevo logro: 85% de concreción." },
+    { cuentaGit: "pixel-ux", mensaje: "Se cargaron habilidades nuevas que coinciden con tu perfil." },
+]
+
 await MongoDBClient.connect()
 
 
 //delete
 
 await Promise.all([
-    HabilidadModel, ColaboradoraModel, ColectivoModel, PerfilModel, ProyectoModel, ColaboracionModel, NotificacionModel
+    HabilidadModel, ColaboradoraModel, ColectivoModel, PerfilModel, ProyectoModel, ColaboracionModel, NotificacionModel, LogroModel
 ].map(modelo => modelo.deleteMany({})))//borro toda la base de datos
 
 
@@ -135,7 +166,24 @@ await ColaboracionModel.insertMany(
     }))
 )
 
+await LogroModel.insertMany(
+    logros.map(({ proyecto, ...logro }) => ({
+        ...logro,
+        id_proyecto: idProyecto.get(proyecto),
+    }))
+)
+
+await NotificacionModel.insertMany(
+    notificaciones.map(({ colectivo, cuentaGit, mensaje, estado = "pendiente" }) => ({
+        emisor: colectivo ? { id: idColectivo.get(colectivo), tipo: "Colectivo" } : { tipo: "Sistema" },
+        receptor: { id: idColaboradora.get(cuentaGit), tipo: "Colaboradora" },
+        mensaje,
+        estado,
+    }))
+)
+
 console.log(`Seed listo: ${habilidades.length} habilidades, ${colectivos.length} colectivos, ${perfiles.length} perfiles, ` +
-    `${proyectos.length} proyectos, ${colaboradoras.length} colaboradoras, ${colaboraciones.length} colaboraciones`)
+    `${proyectos.length} proyectos, ${colaboradoras.length} colaboradoras, ${colaboraciones.length} colaboraciones, ` +
+    `${logros.length} logros, ${notificaciones.length} notificaciones`)
 
 await mongoose.disconnect()

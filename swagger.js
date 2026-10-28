@@ -26,7 +26,6 @@ const doc = {
     ],
 }
 
-//swagger-autogen lee las rutas pero no sabe qué body valida cada una: el body sale del DTO de zod
 const bodies = [
     { metodo: "post", ruta: "/habilidades/", dto: HabilidadSchema },
     { metodo: "post", ruta: "/colaboradoras/", dto: colaboradoraSchema },
@@ -42,6 +41,19 @@ const bodies = [
     { metodo: "patch", ruta: "/proyectos/{id_proyecto}/logros/{id_logro}", dto: LogroUpdateSchema },
 ]
 
+//zod no sabe convertir z.date() a json schema: se documenta como fecha ISO en vez de cortar la generacion
+const opcionesJsonSchema = {
+    io: "input",
+    target: "openapi-3.0",
+    unrepresentable: "any",
+    override: ({ zodSchema, jsonSchema }) => {
+        if (zodSchema._zod.def.type === "date") {
+            jsonSchema.type = "string"
+            jsonSchema.format = "date-time"
+        }
+    },
+}
+
 await swaggerAutogen({ openapi: "3.0.0" })(salida, ["./src/routes/router.js"], doc)
 
 const especificacion = JSON.parse(fs.readFileSync(salida, "utf8"))
@@ -51,7 +63,7 @@ bodies.forEach(({ metodo, ruta, dto }) => {
     if (!operacion) {
         throw new Error(`No se encontró ${metodo.toUpperCase()} ${ruta} en lo que generó swagger-autogen`)
     }
-    const { $schema, ...schema } = z.toJSONSchema(dto, { io: "input", target: "openapi-3.0" })
+    const { $schema, ...schema } = z.toJSONSchema(dto, opcionesJsonSchema)
     operacion.requestBody = {
         required: true,
         content: { "application/json": { schema } },
@@ -68,5 +80,19 @@ Object.entries(especificacion.paths).forEach(([ruta, operaciones]) => {
             .forEach(nombre => operacion.parameters.push({ name: nombre, in: "path", required: true, schema: { type: "string" } }))
     })
 })
+
+const recursos = []
+
+Object.entries(especificacion.paths).forEach(([ruta, operaciones]) => {
+    const recurso = ruta.split("/")[1]
+    if (!recursos.includes(recurso)) {
+        recursos.push(recurso)
+    }
+    Object.values(operaciones).forEach(operacion => {
+        operacion.tags = [recurso]
+    })
+})
+
+especificacion.tags = recursos.map(recurso => ({ name: recurso }))
 
 fs.writeFileSync(salida, JSON.stringify(especificacion, null, 2))
