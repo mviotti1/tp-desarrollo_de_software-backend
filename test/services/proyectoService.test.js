@@ -11,7 +11,7 @@ describe("ProyectoService", () => {
     let proyectoService
 
     beforeEach(() => {
-        proyectoRepository = { guardar: jest.fn(), obtenerPorId: jest.fn(), actualizarEstado: jest.fn() }
+        proyectoRepository = { guardar: jest.fn(), obtenerPorId: jest.fn(), actualizarEstado: jest.fn(), obtenerPorColectivoConPerfiles: jest.fn() }
         perfilService = { validarExistencia: jest.fn() }
         proyectoService = new ProyectoService({ proyectoRepository, perfilService })
     })
@@ -80,6 +80,17 @@ describe("ProyectoService", () => {
 
             await expect(proyectoService.cambiarEstado(colectivo, proyecto._id, false)).rejects.toThrow(ConflictError)
             expect(proyectoRepository.actualizarEstado).not.toHaveBeenCalled()
+        })
+    })
+
+    describe("obtenerPorColectivo", () => {
+        test("trae los proyectos del colectivo con sus perfiles", async () => {
+            const idColectivo = nuevoId()
+            const proyectos = [{ _id: nuevoId(), perfilesRequeridos: [] }]
+            proyectoRepository.obtenerPorColectivoConPerfiles.mockResolvedValue(proyectos)
+
+            await expect(proyectoService.obtenerPorColectivo(idColectivo)).resolves.toBe(proyectos)
+            expect(proyectoRepository.obtenerPorColectivoConPerfiles).toHaveBeenCalledWith(idColectivo)
         })
     })
 })
