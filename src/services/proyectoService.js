@@ -2,14 +2,17 @@ import { Proyecto } from "../domain/proyecto.js"
 import { ProyectoRepository } from "../repositories/proyectoRepository.js";
 import { ConflictError, NotFoundError } from "../errors/AppError.js";
 import { PerfilService } from "../services/perfilService.js"
+import { ColaboradoraService } from "../services/colaboradoraService.js"
 
 export class ProyectoService {
     constructor({
         proyectoRepository = new ProyectoRepository(),
-        perfilService = new PerfilService()
+        perfilService = new PerfilService(),
+        colaboradoraService = new ColaboradoraService()
     } = {}) {
         this.proyectoRepository = proyectoRepository;
         this.perfilService = perfilService;
+        this.colaboradoraService = colaboradoraService;
     }
 
     crear(datosProyecto, id_colectivo) {
@@ -31,7 +34,12 @@ export class ProyectoService {
         return this.perfilService.validarExistencia(datosProyecto.perfilesRequeridos)
     }
 
-    obtenerTodos(){
+    obtenerTodos(filtro_cuentaGit){
+        if (filtro_cuentaGit) {
+            return this.colaboradoraService.obtenerPorCuentaGit(filtro_cuentaGit)
+                .then(colaboradora => this.perfilService.perfilesCubiertosPorHabilidades(colaboradora.habilidades))
+                .then(perfiles => this.obtenerProyectosPorPerfiles(perfiles.map(perfil => perfil._id)))
+        }
         return this.proyectoRepository.obtenerTodos()
     }
 
@@ -81,5 +89,9 @@ export class ProyectoService {
     desasociarPerfil(idProyecto, idPerfil){
         return this.obtenerPorId(idProyecto)
             .then(() => this.proyectoRepository.desasociarPerfil(idProyecto, idPerfil))
+    }
+
+    obtenerProyectosPorPerfiles(perfiles_ids){
+        return this.proyectoRepository.obtenerProyectosPorPerfiles(perfiles_ids)
     }
 }

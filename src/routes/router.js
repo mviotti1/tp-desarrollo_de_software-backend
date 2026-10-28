@@ -10,7 +10,7 @@ import ubicacionRouter from "./ubicacionRouter.js"
 const router = express.Router()
 
 router.use('/colectivos', colectivoRouter)
-router.use('/colaboradoras', colaboradoraRouter)
+router.use('/colaboradoras', colaboradoraRouter) 
 router.use('/proyectos', proyectoRouter)
 router.use('/perfiles', perfilRouter)
 router.use('/habilidades', habilidadRouter)

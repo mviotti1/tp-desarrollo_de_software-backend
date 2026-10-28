@@ -15,7 +15,7 @@ export class ColaboradoraController {
 
 
     obtenerTodos = (req,res,next) => {
-        return this.colaboradoraService.obtenerTodos()
+        return this.colaboradoraService.obtenerTodos(req.query.id_perfil)
             .then(colaboradoras =>
                 res.status(200).json({ status: "success", data: colaboradoras })
             )

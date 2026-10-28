@@ -35,4 +35,8 @@ export class PerfilRepository {
     eliminar(id) {
         return this.model.findByIdAndUpdate(id, {eliminado: true}, {new: true});
     }
+
+    obtenerCubiertosPorHabilidades(habilidades) {
+        return this.model.find({$expr: {$setIsSubset: ["$habilidadesRequeridas", habilidades]}, eliminado: false});
+    }
 }
