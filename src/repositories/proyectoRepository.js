@@ -12,6 +12,10 @@ export class ProyectoRepository {
             id_colectivo: proyecto.id_colectivo,
             finalizado: proyecto.finalizado,
             perfilesRequeridos: proyecto.perfilesRequeridos,
+            porcentajeConcrecion: proyecto.porcentajeConcrecion,
+            logros: proyecto.logros,
+            enlaceSistema: proyecto.enlaceSistema,
+            enlaceCodigoFuente: proyecto.enlaceCodigoFuente,
         })
     }
 
