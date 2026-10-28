@@ -202,7 +202,17 @@
             "description": ""
           }
         },
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "id_perfil",
+            "in": "query",
+            "required": false,
+            "description": "_id de un perfil: devuelve las colaboradoras que tienen todas sus habilidades requeridas",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "tags": [
           "colaboradoras"
         ]
@@ -320,7 +330,17 @@
             "description": ""
           }
         },
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "cuentaGit",
+            "in": "query",
+            "required": false,
+            "description": "Cuenta git de una colaboradora: devuelve los proyectos con algún perfil cuyas habilidades requeridas tenga",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "tags": [
           "proyectos"
         ]
