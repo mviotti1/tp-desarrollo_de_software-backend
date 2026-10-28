@@ -41,6 +41,12 @@ const bodies = [
     { metodo: "patch", ruta: "/proyectos/{id_proyecto}/logros/{id_logro}", dto: LogroUpdateSchema },
 ]
 
+//los filtros de las busquedas se leen de req.query en el controller, y swagger-autogen solo mira los routers
+const filtros = [
+    { metodo: "get", ruta: "/proyectos/", nombre: "cuentaGit", descripcion: "Cuenta git de una colaboradora: devuelve los proyectos con algún perfil cuyas habilidades requeridas tenga" },
+    { metodo: "get", ruta: "/colaboradoras/", nombre: "id_perfil", descripcion: "_id de un perfil: devuelve las colaboradoras que tienen todas sus habilidades requeridas" },
+]
+
 //zod no sabe convertir z.date() a json schema: se documenta como fecha ISO en vez de cortar la generacion
 const opcionesJsonSchema = {
     io: "input",
@@ -68,6 +74,15 @@ bodies.forEach(({ metodo, ruta, dto }) => {
         required: true,
         content: { "application/json": { schema } },
     }
+})
+
+filtros.forEach(({ metodo, ruta, nombre, descripcion }) => {
+    const operacion = especificacion.paths[ruta]?.[metodo]
+    if (!operacion) {
+        throw new Error(`No se encontró ${metodo.toUpperCase()} ${ruta} en lo que generó swagger-autogen`)
+    }
+    operacion.parameters = operacion.parameters ?? []
+    operacion.parameters.push({ name: nombre, in: "query", required: false, description: descripcion, schema: { type: "string" } })
 })
 
 //swagger-autogen no declara algunos parametros de ruta ({id}, {id_perfil}): se completan desde la propia ruta
