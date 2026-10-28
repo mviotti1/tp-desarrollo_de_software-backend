@@ -1,0 +1,85 @@
+import { jest } from "@jest/globals"
+import mongoose from "mongoose"
+import { ProyectoService } from "../../src/services/proyectoService.js"
+import { ConflictError, NotFoundError } from "../../src/errors/AppError.js"
+
+const nuevoId = () => new mongoose.Types.ObjectId()
+
+describe("ProyectoService", () => {
+    let proyectoRepository
+    let perfilService
+    let proyectoService
+
+    beforeEach(() => {
+        proyectoRepository = { guardar: jest.fn(), obtenerPorId: jest.fn(), actualizarEstado: jest.fn() }
+        perfilService = { validarExistencia: jest.fn() }
+        proyectoService = new ProyectoService({ proyectoRepository, perfilService })
+    })
+
+    describe("crear", () => {
+        const datosProyecto = { titulo: "Portal", descripcion: "Sitio", perfilesRequeridos: [nuevoId()] }
+
+        test("guarda el proyecto del colectivo, sin finalizar, si los perfiles existen", async () => {
+            const idColectivo = nuevoId()
+            perfilService.validarExistencia.mockResolvedValue([])
+            proyectoRepository.guardar.mockResolvedValue({ _id: "p1" })
+
+            await proyectoService.crear(datosProyecto, idColectivo)
+
+            expect(proyectoRepository.guardar).toHaveBeenCalledWith(
+                expect.objectContaining({ titulo: "Portal", id_colectivo: idColectivo, finalizado: false })
+            )
+        })
+
+        test("no guarda nada si algún perfil no existe", async () => {
+            perfilService.validarExistencia.mockRejectedValue(new NotFoundError("No existen los perfiles"))
+
+            await expect(proyectoService.crear(datosProyecto, nuevoId())).rejects.toThrow(NotFoundError)
+            expect(proyectoRepository.guardar).not.toHaveBeenCalled()
+        })
+    })
+
+    describe("obtenerPorId", () => {
+        test("rechaza con NotFoundError si no existe", async () => {
+            proyectoRepository.obtenerPorId.mockResolvedValue(null)
+
+            await expect(proyectoService.obtenerPorId("p1")).rejects.toThrow(NotFoundError)
+        })
+
+        test("rechaza con NotFoundError si está eliminado", async () => {
+            proyectoRepository.obtenerPorId.mockResolvedValue({ _id: "p1", eliminado: true })
+
+            await expect(proyectoService.obtenerPorId("p1")).rejects.toThrow(NotFoundError)
+        })
+    })
+
+    describe("cambiarEstado", () => {
+        const colectivo = { _id: nuevoId(), nombre: "Mujeres Tech" }
+
+        test("actualiza el estado de un proyecto abierto del colectivo", async () => {
+            const proyecto = { _id: nuevoId(), titulo: "Portal", id_colectivo: colectivo._id, finalizado: false }
+            proyectoRepository.obtenerPorId.mockResolvedValue(proyecto)
+            proyectoRepository.actualizarEstado.mockResolvedValue({ ...proyecto, finalizado: true })
+
+            await proyectoService.cambiarEstado(colectivo, proyecto._id, true)
+
+            expect(proyectoRepository.actualizarEstado).toHaveBeenCalledWith(proyecto._id, true)
+        })
+
+        test("rechaza con NotFoundError si el proyecto es de otro colectivo", async () => {
+            const proyecto = { _id: nuevoId(), titulo: "Portal", id_colectivo: nuevoId(), finalizado: false }
+            proyectoRepository.obtenerPorId.mockResolvedValue(proyecto)
+
+            await expect(proyectoService.cambiarEstado(colectivo, proyecto._id, true)).rejects.toThrow(NotFoundError)
+            expect(proyectoRepository.actualizarEstado).not.toHaveBeenCalled()
+        })
+
+        test("rechaza con ConflictError si el proyecto ya está finalizado", async () => {
+            const proyecto = { _id: nuevoId(), titulo: "Portal", id_colectivo: colectivo._id, finalizado: true }
+            proyectoRepository.obtenerPorId.mockResolvedValue(proyecto)
+
+            await expect(proyectoService.cambiarEstado(colectivo, proyecto._id, false)).rejects.toThrow(ConflictError)
+            expect(proyectoRepository.actualizarEstado).not.toHaveBeenCalled()
+        })
+    })
+})
