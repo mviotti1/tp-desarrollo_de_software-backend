@@ -6,6 +6,7 @@ import { ColectivoModel } from "./src/schemas/colectivoSchema.js"
 import { PerfilModel } from "./src/schemas/perfilSchema.js"
 import { ProyectoModel } from "./src/schemas/proyectoSchema.js"
 import { ColaboracionModel } from "./src/schemas/colaboracionSchema.js"
+import { NotificacionModel } from "./src/schemas/notificacionSchema.js"
 
 /*
 Carga datos iniciales en MongoDB. BORRA todas las colecciones antes de cargar.
@@ -29,10 +30,11 @@ const habilidades = [
     { titulo: "Documentacion Tecnica", descripcion: "Redacción de documentación técnica y de usuario" },
 ]
 const colectivos = [
-    { nombre: "Fundación Manos Abiertas", descripcion: "Acompaña a familias en situación de vulnerabilidad", ubicacion: "CABA", tipo: "fundacion" },
-    { nombre: "Asociación Barrial Villa Esperanza", descripcion: "Organiza comedores y talleres del barrio", ubicacion: "Santa Fe", tipo: "asociacion barrial" },
-    { nombre: "ONG Agua para Todos", descripcion: "Garantiza el acceso al agua potable en comunidades rurales", ubicacion: "Argentina", tipo: "ONG" },
-    { nombre: "Asamblea Vecinal del Sur", descripcion: "Espacio de decisión colectiva de los vecinos de la zona sur", tipo: "asamblea" },
+    //idLocalidad son ids reales de la API de ubicaciones (GET /ubicaciones/localidades)
+    { nombre: "Fundación Manos Abiertas", descripcion: "Acompaña a familias en situación de vulnerabilidad", ubicacion: { idLocalidad: "0209801001", direccion: "Av. Santa Fe 3200, Palermo" }, tipo: "fundacion" },
+    { nombre: "Asociación Barrial Villa Esperanza", descripcion: "Organiza comedores y talleres del barrio", ubicacion: { idLocalidad: "82063170", direccion: "Bv. Gálvez 1500, Santa Fe" }, tipo: "asociacion barrial" },
+    { nombre: "ONG Agua para Todos", descripcion: "Garantiza el acceso al agua potable en comunidades rurales", ubicacion: { idLocalidad: "38021060", direccion: "Belgrano 450, San Salvador de Jujuy" }, tipo: "ONG" },
+    { nombre: "Asamblea Vecinal del Sur", descripcion: "Espacio de decisión colectiva de los vecinos de la zona sur", ubicacion: { idLocalidad: "0665801006", direccion: "Rivadavia 300, Quilmes" }, tipo: "asamblea" },
 ]
 
 const perfiles = [
@@ -81,7 +83,7 @@ await MongoDBClient.connect()
 //delete
 
 await Promise.all([
-    HabilidadModel, ColaboradoraModel, ColectivoModel, PerfilModel, ProyectoModel, ColaboracionModel
+    HabilidadModel, ColaboradoraModel, ColectivoModel, PerfilModel, ProyectoModel, ColaboracionModel, NotificacionModel
 ].map(modelo => modelo.deleteMany({})))//borro toda la base de datos
 
 
@@ -104,7 +106,9 @@ const perfilesCreados = await PerfilModel.insertMany(
         habilidadesOpcionales: idsDe(opcionales),
     }))
 )
-const idPerfil = porClave(perfilesCreados, "clave")
+//clave no existe en el schema de perfil, asi que no queda guardada: se toma del dato original
+//(insertMany devuelve los documentos en el mismo orden en que se insertaron)
+const idPerfil = new Map(perfiles.map((perfil, indice) => [perfil.clave, perfilesCreados[indice]._id]))
 
 const proyectosCreados = await ProyectoModel.insertMany(
     proyectos.map(({ colectivo, perfiles: clavesPerfiles, ...proyecto }) => ({
