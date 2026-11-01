@@ -1,26 +1,30 @@
 import { Colaboradora } from "../domain/colaboradora.js"
-import { colaboradoraRepositoryCompartido } from "../repositories/colaboradoraRepository.js";
+import { ColaboradoraRepository } from "../repositories/colaboradoraRepository.js";
+import { PerfilService } from "../services/perfilService.js";
 import { HabilidadService } from "../services/habilidadService.js"
 import { NotFoundError } from "../errors/AppError.js"
 
 export class ColaboradoraService {
     constructor({
-        colaboradoraRepository = colaboradoraRepositoryCompartido, //Usamos este por ahora para garantizar tener una unica instancia de el repository, cuando implementemos mongoose cambiamos
-        habilidadService = new HabilidadService()
+        colaboradoraRepository = new ColaboradoraRepository(),
+        habilidadService = new HabilidadService(),
+        perfilService = new PerfilService()
     } = {}) {
         this.colaboradoraRepository = colaboradoraRepository;
         this.habilidadService = habilidadService;
+        this.perfilService = perfilService;
     }
 
     crear(datosColaboradora) {
-        return this.validarColaboradora(datosColaboradora)
-            .then(() => {
+        //del front llegan codigos de habilidad, el schema guarda ObjectId
+        return this.habilidadService.resolverCodigos(datosColaboradora.habilidades)
+            .then(habilidades => {
                 const colaboradora = new Colaboradora(
                     datosColaboradora.nombreFantasia,
                     datosColaboradora.cuentaGit,
                     datosColaboradora.nombre,
                     datosColaboradora.apellido,
-                    datosColaboradora.habilidades,
+                    habilidades,
                     datosColaboradora.pronombres,
                     datosColaboradora.presentacion
                 )
@@ -28,11 +32,14 @@ export class ColaboradoraService {
             })
     }
 
-    validarColaboradora(datosColaboradora) {
-        return this.habilidadService.validarExistencia(datosColaboradora.habilidades)
-    }
-
-    obtenerTodos(){
+    obtenerTodos(filtro_id_perfil){
+        if (filtro_id_perfil) {
+            return this.perfilService.obtenerPorId(filtro_id_perfil)
+                .then(perfil => {
+                    const habilidadesRequeridas = perfil.habilidadesRequeridas
+                    return this.colaboradoraRepository.obtenerPorHabilidades(habilidadesRequeridas)
+                })
+        }
         return this.colaboradoraRepository.obtenerTodos()
     }
 
@@ -41,6 +48,16 @@ export class ColaboradoraService {
             .then(colaboradora => {
                 if(!colaboradora){
                     throw new NotFoundError(`No existe la colaboradora con cuenta git ${cuentaGitColaboradora}`)
+                }
+                return colaboradora
+            })
+    }
+
+    obtenerPorId(idColaboradora){
+        return this.colaboradoraRepository.obtenerPorId(idColaboradora)
+            .then(colaboradora => {
+                if(!colaboradora || colaboradora.eliminado){
+                    throw new NotFoundError(`No existe la colaboradora con id ${idColaboradora}`)
                 }
                 return colaboradora
             })

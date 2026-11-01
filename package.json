@@ -15,22 +15,27 @@
   "type": "module",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
     "lint": "eslint .",
-    "start": "node ./src/index.js"
+    "start": "node ./src/index.js",
+    "swagger": "node swagger.js",
+    "seed": "node seed.js"
   },
   "dependencies": {
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
     "lru-cache": "^11.5.3",
-    "mongoose": "^9.10.3",
+    "mongoose": "^9.11.4",
     "node-cron": "^4.6.0",
+    "swagger-ui-express": "^5.0.1",
     "zod": "^4.6.5"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "eslint": "^10.10.0",
-    "globals": "^17.12.0"
+    "globals": "^17.12.0",
+    "jest": "^30.5.2",
+    "swagger-autogen": "^2.23.7"
   }
 }

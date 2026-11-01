@@ -1,25 +1,64 @@
+import { ProyectoModel } from "../schemas/proyectoSchema.js"
+
 export class ProyectoRepository {
     constructor() {
-        this.proyectos = []
+        this.model = ProyectoModel
     }
 
     guardar(proyecto) {
-        this.proyectos.push(proyecto)
-        return Promise.resolve(proyecto);
+        return this.model.create({
+            titulo: proyecto.titulo,
+            descripcion: proyecto.descripcion,
+            id_colectivo: proyecto.id_colectivo,
+            finalizado: proyecto.finalizado,
+            perfilesRequeridos: proyecto.perfilesRequeridos,
+            porcentajeConcrecion: proyecto.porcentajeConcrecion,
+            logros: proyecto.logros,
+            enlaceSistema: proyecto.enlaceSistema,
+            enlaceCodigoFuente: proyecto.enlaceCodigoFuente,
+        })
     }
 
     obtenerTodos(){
-        return Promise.resolve(this.proyectos);
+        return this.model.find({eliminado: false});
     }
-    generarId(){
-        return this.proyectos.length+1;
-    }
+
     obtenerPorId(id){
-        return Promise.resolve(this.proyectos.find(p=>p.id == id));
+        return this.model.findById(id);
     }
-    actualizarProyecto(id, nuevoProyecto){
-        return Promise.resolve(this.proyectos[id-1] = nuevoProyecto);
+
+    //runValidators es para que verifique que cumple con el schema
+    actualizarEstado(id, finalizado){
+        return this.model.findByIdAndUpdate(id, {finalizado: finalizado}, {new: true, runValidators: true});
+    }
+
+    //$addToSet en vez de $push, para no asociar dos veces el mismo perfil
+    asociarPerfil(idProyecto, idPerfil){
+        return this.model.findByIdAndUpdate(idProyecto, {$addToSet: {perfilesRequeridos: idPerfil}}, {new: true});
+    }
+
+    //$pull elimina del array perfilesRequeridos todos los elementos que matcheen con idPerfil
+    desasociarPerfil(idProyecto, idPerfil){
+        return this.model.findByIdAndUpdate(idProyecto, {$pull: {perfilesRequeridos: idPerfil}}, {new: true});
+    }
+
+    //Trae al proyecto, su campo 'perfilesRequeridos' lo popula (reemplaza ids por objetos reales). Solo popula a los que no esten eliminados
+    obtenerPerfiles(idProyecto){
+        return this.model.findById(idProyecto).populate({path: 'perfilesRequeridos', match: {eliminado: false}});
+    }
+
+    //los proyectos de un colectivo con sus perfiles populados, sin los eliminados
+    obtenerPorColectivoConPerfiles(idColectivo){
+        return this.model.find({id_colectivo: idColectivo, eliminado: false})
+            .populate({path: 'perfilesRequeridos', match: {eliminado: false}});
+    }
+
+    eliminar(id){
+        return this.model.findByIdAndUpdate(id, {eliminado: true}, {new: true});
+    }
+
+    //$in y no $all: alcanza con que el proyecto pida alguno de los perfiles que matchearon
+    obtenerProyectosPorPerfiles(perfiles_ids) {
+        return this.model.find({perfilesRequeridos: {$in: perfiles_ids}, eliminado: false});
     }
 }
-
-export const proyectoRepositoryCompartido = new ProyectoRepository()

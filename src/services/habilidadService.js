@@ -1,10 +1,10 @@
 import { Habilidad } from "../domain/habilidad.js"
-import { habilidadRepositoryCompartido } from "../repositories/habilidadRepository.js";
-import { BadRequestError } from "../errors/AppError.js"
+import { HabilidadRepository } from "../repositories/habilidadRepository.js";
+import { ConflictError, NotFoundError } from "../errors/AppError.js"
 
 export class HabilidadService {
     constructor({
-        habilidadRepository = habilidadRepositoryCompartido //Usamos este por ahora para garantizar tener una unica instancia de el repository, cuando implementemos mongoose cambiamos
+        habilidadRepository = new HabilidadRepository()
     } = {}) {
         this.habilidadRepository = habilidadRepository;
     }
@@ -26,7 +26,7 @@ export class HabilidadService {
         return this.existeHabilidad(datosHabilidad.codigo)
             .then(existe => {
                 if(existe){
-                    throw new BadRequestError(`La habilidad con código ${datosHabilidad.codigo} ya existe`)
+                    throw new ConflictError(`La habilidad con código ${datosHabilidad.codigo} ya existe`)
                 }
             })
     }
@@ -36,21 +36,22 @@ export class HabilidadService {
             .then(habilidad => Boolean(habilidad))
     }
 
-    //valida una lista completa de codigos, usado al crear proyectos y colaboradoras
-    validarExistencia(codigosHabilidad) {
-        return Promise.all(
-            codigosHabilidad.map(codigo =>
-                this.existeHabilidad(codigo)
-                    .then(existe => {
-                        if(!existe){
-                            throw new BadRequestError(`No existe la habilidad con código ${codigo}`)
-                        }
-                    })
-            )
-        )
+    /*
+    valida una lista de codigos y devuelve los _id correspondientes, en una sola consulta.
+    el front conoce los codigos, pero los schemas guardan referencias, asi que la traduccion
+    la hace el service. usado al crear perfiles y colaboradoras
+    */
+    resolverCodigos(codigosHabilidad) {
+        return this.habilidadRepository.obtenerPorCodigos(codigosHabilidad)
+            .then(habilidades => {
+                const codigo_encontrados = habilidades.map(habilidad => habilidad.codigo)
+                const codigo_faltantes = codigosHabilidad.filter(codigo => !codigo_encontrados.includes(codigo))
+                if(codigo_faltantes.length > 0){
+                    throw new NotFoundError(`No existen las habilidades con código ${codigo_faltantes.join(", ")}`)
+                }
+                return habilidades.map(habilidad => habilidad._id)
+            })
     }
-
-   
 
     obtenerTodos(){
         return this.habilidadRepository.obtenerTodos()
