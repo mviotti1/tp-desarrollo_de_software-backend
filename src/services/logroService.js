@@ -24,12 +24,14 @@ export class LogroService {
                     datosLogro.fecha
                 )
                 return this.logroRepository.guardar(logro)
+                    .then(logro => this.toDTO(logro))
             })
     }
 
     obtenerPorProyecto(idProyecto) {
         return this.proyectoService.obtenerPorId(idProyecto)
             .then(() => this.logroRepository.obtenerPorProyecto(idProyecto))
+            .then(logros => logros.map(logro => this.toDTO(logro)))
     }
 
     obtenerPorId(idLogro) {
@@ -56,10 +58,24 @@ export class LogroService {
     actualizar(idProyecto, idLogro, datosLogro) {
         return this.obtenerLogroDelProyecto(idProyecto, idLogro)
             .then(() => this.logroRepository.actualizar(idLogro, datosLogro))
+            .then(logro => this.toDTO(logro))
     }
 
     eliminar(idProyecto, idLogro) {
         return this.obtenerLogroDelProyecto(idProyecto, idLogro)
             .then(() => this.logroRepository.eliminar(idLogro))
+            .then(logro => this.toDTO(logro))
+    }
+
+    toDTO(logro) {
+        return {
+            _id: logro._id,
+            id_proyecto: logro.id_proyecto,
+            porcentajeConcrecion: logro.porcentajeConcrecion,
+            hitos: logro.hitos,
+            enlaceSistema: logro.enlaceSistema,
+            enlaceCodigoFuente: logro.enlaceCodigoFuente,
+            fecha: logro.fecha,
+        }
     }
 }

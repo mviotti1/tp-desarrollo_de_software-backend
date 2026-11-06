@@ -11,8 +11,15 @@ describe("ProyectoService", () => {
     let proyectoService
 
     beforeEach(() => {
-        proyectoRepository = { guardar: jest.fn(), obtenerPorId: jest.fn(), actualizarEstado: jest.fn(), obtenerPorColectivoConPerfiles: jest.fn() }
-        perfilService = { validarExistencia: jest.fn() }
+        proyectoRepository = {
+            guardar: jest.fn(),
+            obtenerTodos: jest.fn(),
+            obtenerPorId: jest.fn(),
+            actualizarEstado: jest.fn(),
+            obtenerPerfiles: jest.fn(),
+            obtenerPorColectivoConPerfiles: jest.fn(),
+        }
+        perfilService = { validarExistencia: jest.fn(), toDTO: jest.fn(perfil => perfil) }
         proyectoService = new ProyectoService({ proyectoRepository, perfilService })
     })
 
@@ -80,6 +87,40 @@ describe("ProyectoService", () => {
 
             await expect(proyectoService.cambiarEstado(colectivo, proyecto._id, false)).rejects.toThrow(ConflictError)
             expect(proyectoRepository.actualizarEstado).not.toHaveBeenCalled()
+        })
+    })
+
+    describe("obtenerTodos", () => {
+        test("devuelve los proyectos como DTO", async () => {
+            const proyecto = {
+                _id: "p1",
+                titulo: "Portal",
+                descripcion: "Sitio",
+                id_colectivo: "c1",
+                finalizado: false,
+                perfilesRequeridos: [],
+                porcentajeConcrecion: 0,
+                logros: [],
+                enlaceSistema: "https://sistema.com",
+                enlaceCodigoFuente: "https://github.com/repo",
+            }
+            proyectoRepository.obtenerTodos.mockResolvedValue([proyecto])
+
+            await expect(proyectoService.obtenerTodos()).resolves.toEqual([proyecto])
+        })
+    })
+
+    describe("obtenerPerfilesDTO", () => {
+        test("devuelve los perfiles poblados como DTO", async () => {
+            const perfil = { _id: "pf1", descripcion: "Tester" }
+            proyectoRepository.obtenerPorId.mockResolvedValue({ _id: "p1", eliminado: false })
+            proyectoRepository.obtenerPerfiles.mockResolvedValue({ perfilesRequeridos: [perfil] })
+            perfilService.toDTO.mockReturnValue({ _id: "pf1", descripcion: "Tester" })
+
+            const resultado = await proyectoService.obtenerPerfilesDTO("p1")
+
+            expect(perfilService.toDTO).toHaveBeenCalledWith(perfil)
+            expect(resultado).toEqual([{ _id: "pf1", descripcion: "Tester" }])
         })
     })
 

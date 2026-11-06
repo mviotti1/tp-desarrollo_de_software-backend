@@ -13,6 +13,7 @@ describe("PerfilService", () => {
     beforeEach(() => {
         perfilRepository = {
             guardar: jest.fn(),
+            obtenerTodos: jest.fn(),
             obtenerPorId: jest.fn(),
             obtenerPorIds: jest.fn(),
             eliminar: jest.fn(),
@@ -26,9 +27,17 @@ describe("PerfilService", () => {
             habilidadService.resolverCodigos.mockImplementation(codigos =>
                 Promise.resolve(codigos.map(codigo => `id-${codigo}`))
             )
-            perfilRepository.guardar.mockResolvedValue({ _id: "pf1" })
+            const guardado = {
+                _id: "pf1",
+                descripcion: "Tester",
+                habilidadesRequeridas: ["id-React"],
+                habilidadesOpcionales: ["id-Node"],
+                tipoCompromiso: { tipo: "horas_mensuales", horas: 5 },
+                modalidadColaboracion: "gratuita",
+            }
+            perfilRepository.guardar.mockResolvedValue(guardado)
 
-            await perfilService.crear({
+            const resultado = await perfilService.crear({
                 descripcion: "Tester",
                 habilidadesRequeridas: ["React"],
                 habilidadesOpcionales: ["Node"],
@@ -42,6 +51,23 @@ describe("PerfilService", () => {
                     habilidadesOpcionales: ["id-Node"],
                 })
             )
+            expect(resultado).toEqual(guardado)
+        })
+    })
+
+    describe("obtenerTodos", () => {
+        test("devuelve los perfiles como DTO", async () => {
+            const perfil = {
+                _id: "pf1",
+                descripcion: "Tester",
+                habilidadesRequeridas: ["h1"],
+                habilidadesOpcionales: ["h2"],
+                tipoCompromiso: { tipo: "horas_totales", horas: 10 },
+                modalidadColaboracion: "gratuita",
+            }
+            perfilRepository.obtenerTodos.mockResolvedValue([perfil])
+
+            await expect(perfilService.obtenerTodos()).resolves.toEqual([perfil])
         })
     })
 

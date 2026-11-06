@@ -16,7 +16,7 @@ export class ProyectoController {
     }
 
     obtenerPerfiles = (req,res,next) => {
-        return this.proyectoService.obtenerPerfiles(req.params.id_proyecto)
+        return this.proyectoService.obtenerPerfilesDTO(req.params.id_proyecto)
             .then(perfiles =>
                 res.status(200).json({ status: "success", data: perfiles })
             )

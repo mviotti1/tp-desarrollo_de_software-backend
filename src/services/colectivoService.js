@@ -28,6 +28,9 @@ export class ColectivoService {
                     datosColectivo.tipo,
                 )
                 return this.colectivoRepository.guardar(colectivo)
+                    .then((c)=>{
+                        return this.toDTO(c)
+                    })
             })
     }
 
@@ -42,6 +45,9 @@ export class ColectivoService {
 
     obtenerTodos(){
         return this.colectivoRepository.obtenerTodos()
+        .then((colectivos)=>{
+            return colectivos.map(c=>this.toDTO(c))
+        })
     }
 
     obtenerPorId(idColectivo){
@@ -57,10 +63,25 @@ export class ColectivoService {
     crearProyecto(idColectivo, datosProyecto){
         return this.obtenerPorId(idColectivo)
             .then(colectivo => this.proyectoService.crear(datosProyecto, colectivo._id))
+            .then(proyecto => this.proyectoService.toDTO(proyecto))
     }
 
     cambiarEstadoProyecto(idColectivo, idProyecto, nuevoEstado){
         return this.obtenerPorId(idColectivo)
             .then(colectivo => this.proyectoService.cambiarEstado(colectivo, idProyecto, nuevoEstado.finalizado))
+            .then(proyecto => this.proyectoService.toDTO(proyecto))
+    }
+
+    toDTO(colectivo){
+        return {
+            _id: colectivo._id,
+            nombre: colectivo.nombre,
+            descripcion: colectivo.descripcion,
+            ubicacion: colectivo.ubicacion ? {
+                idLocalidad: colectivo.ubicacion.idLocalidad,
+                direccion: colectivo.ubicacion.direccion,
+            } : colectivo.ubicacion,
+            tipo: colectivo.tipo,
+        };
     }
 }

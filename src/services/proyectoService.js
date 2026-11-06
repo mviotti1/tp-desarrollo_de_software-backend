@@ -35,12 +35,13 @@ export class ProyectoService {
     }
 
     obtenerTodos(filtro_cuentaGit){
-        if (filtro_cuentaGit) {
-            return this.colaboradoraService.obtenerPorCuentaGit(filtro_cuentaGit)
+        const proyectos = filtro_cuentaGit
+            ? this.colaboradoraService.obtenerPorCuentaGit(filtro_cuentaGit)
                 .then(colaboradora => this.perfilService.perfilesCubiertosPorHabilidades(colaboradora.habilidades))
                 .then(perfiles => this.obtenerProyectosPorPerfiles(perfiles.map(perfil => perfil._id)))
-        }
-        return this.proyectoRepository.obtenerTodos()
+            : this.proyectoRepository.obtenerTodos()
+
+        return proyectos.then(proyectos => proyectos.map(proyecto => this.toDTO(proyecto)))
     }
 
     obtenerPorColectivo(idColectivo){
@@ -83,19 +84,43 @@ export class ProyectoService {
             .then(proyecto => proyecto.perfilesRequeridos)
     }
 
+    obtenerPerfilesDTO(idProyecto){
+        return this.obtenerPerfiles(idProyecto)
+            .then(perfiles => perfiles.map(perfil => this.perfilService.toDTO(perfil)))
+    }
+
     //asociar y desasociar no crean ni borran perfiles, solo tocan el array de referencias del proyecto
     asociarPerfil(idProyecto, idPerfil){
         return this.obtenerPorId(idProyecto)
             .then(() => this.perfilService.obtenerPorId(idPerfil))
             .then(() => this.proyectoRepository.asociarPerfil(idProyecto, idPerfil))
+            .then(proyecto => this.toDTO(proyecto))
     }
 
     desasociarPerfil(idProyecto, idPerfil){
         return this.obtenerPorId(idProyecto)
             .then(() => this.proyectoRepository.desasociarPerfil(idProyecto, idPerfil))
+            .then(proyecto => this.toDTO(proyecto))
     }
 
     obtenerProyectosPorPerfiles(perfiles_ids){
         return this.proyectoRepository.obtenerProyectosPorPerfiles(perfiles_ids)
+    }
+
+    toDTO(proyecto){
+        return {
+            _id: proyecto._id,
+            titulo: proyecto.titulo,
+            descripcion: proyecto.descripcion,
+            id_colectivo: proyecto.id_colectivo,
+            finalizado: proyecto.finalizado,
+            perfilesRequeridos: (proyecto.perfilesRequeridos || []).map(perfil =>
+                perfil && perfil.descripcion ? this.perfilService.toDTO(perfil) : perfil
+            ),
+            porcentajeConcrecion: proyecto.porcentajeConcrecion,
+            logros: proyecto.logros,
+            enlaceSistema: proyecto.enlaceSistema,
+            enlaceCodigoFuente: proyecto.enlaceCodigoFuente,
+        }
     }
 }

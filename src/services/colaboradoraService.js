@@ -30,18 +30,20 @@ export class ColaboradoraService {
                     datosColaboradora.aceptaNotificaciones
                 )
                 return this.colaboradoraRepository.guardar(colaboradora)
+                    .then(colaboradora => this.toDTO(colaboradora))
             })
     }
 
     obtenerTodos(filtro_id_perfil){
-        if (filtro_id_perfil) {
-            return this.perfilService.obtenerPorId(filtro_id_perfil)
+        const colaboradoras = filtro_id_perfil
+            ? this.perfilService.obtenerPorId(filtro_id_perfil)
                 .then(perfil => {
                     const habilidadesRequeridas = perfil.habilidadesRequeridas
                     return this.colaboradoraRepository.obtenerPorHabilidades(habilidadesRequeridas)
                 })
-        }
-        return this.colaboradoraRepository.obtenerTodos()
+            : this.colaboradoraRepository.obtenerTodos()
+
+        return colaboradoras.then(colaboradoras => colaboradoras.map(colaboradora => this.toDTO(colaboradora)))
     }
 
     obtenerPorCuentaGit(cuentaGitColaboradora){
@@ -62,5 +64,19 @@ export class ColaboradoraService {
                 }
                 return colaboradora
             })
+    }
+
+    toDTO(colaboradora){
+        return {
+            _id: colaboradora._id,
+            nombreFantasia: colaboradora.nombreFantasia,
+            cuentaGit: colaboradora.cuentaGit,
+            nombre: colaboradora.nombre,
+            apellido: colaboradora.apellido,
+            habilidades: colaboradora.habilidades,
+            pronombres: colaboradora.pronombres,
+            presentacion: colaboradora.presentacion,
+            aceptaNotificaciones: colaboradora.aceptaNotificaciones,
+        }
     }
 }

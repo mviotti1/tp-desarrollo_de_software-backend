@@ -74,13 +74,20 @@ describe("ColaboracionService", () => {
             proyectoService.obtenerPerfiles.mockResolvedValue([{ habilidadesRequeridas: [react] }])
             colaboradoraService.obtenerPorCuentaGit.mockResolvedValue(colaboradora)
             colaboracionRepository.obtener.mockResolvedValue(null)
-            colaboracionRepository.guardar.mockResolvedValue({ _id: "c1" })
+            const guardada = {
+                _id: "c1",
+                id_proyecto: proyecto._id,
+                id_colaboradora: colaboradora._id,
+                anonima: true,
+            }
+            colaboracionRepository.guardar.mockResolvedValue(guardada)
 
-            await colaboracionService.crear({ proyectoId: proyecto._id, cuentaGit: "lucia-dev", anonima: true })
+            const resultado = await colaboracionService.crear({ proyectoId: proyecto._id, cuentaGit: "lucia-dev", anonima: true })
 
             expect(colaboracionRepository.guardar).toHaveBeenCalledWith(
                 expect.objectContaining({ id_proyecto: proyecto._id, id_colaboradora: colaboradora._id, anonima: true })
             )
+            expect(resultado).toEqual({ ...guardada, id_colaboradora: null })
         })
     })
 

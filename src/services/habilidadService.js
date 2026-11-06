@@ -19,6 +19,7 @@ export class HabilidadService {
                     datosHabilidad.descripcion
                 )
                 return this.habilidadRepository.guardar(habilidad)
+                    .then(habilidad => this.toDTO(habilidad))
             })
     }
 
@@ -55,5 +56,15 @@ export class HabilidadService {
 
     obtenerTodos(){
         return this.habilidadRepository.obtenerTodos()
+            .then(habilidades => habilidades.map(habilidad => this.toDTO(habilidad)))
+    }
+
+    toDTO(habilidad){
+        return {
+            _id: habilidad._id,
+            titulo: habilidad.titulo,
+            codigo: habilidad.codigo,
+            descripcion: habilidad.descripcion,
+        }
     }
 }

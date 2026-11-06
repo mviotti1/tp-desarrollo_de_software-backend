@@ -27,6 +27,7 @@ export class ColaboracionService {
                     .then(() => {
                         const colaboracion = new Colaboracion(proyecto._id, colaboradora._id, datosColaboracion.anonima)
                         return this.colaboracionRepository.guardar(colaboracion)
+                            .then(colaboracion => this.toDTO(colaboracion))
                     })
             )
     }
@@ -57,13 +58,7 @@ export class ColaboracionService {
 
     //una colaboracion anonima figura, pero sin indicar quien la hizo
     filtrarVistaPublica(colaboraciones){
-        return colaboraciones.map(colaboracion => {
-            const vista = colaboracion.toObject()
-            if(vista.anonima){
-                vista.id_colaboradora = null
-            }
-            return vista
-        })
+        return colaboraciones.map(colaboracion => this.toDTO(colaboracion))
     }
 
     obtenerTodos(){
@@ -83,5 +78,14 @@ export class ColaboracionService {
             .then(colaboradora => this.colaboracionRepository.obtenerPorColaboradora(colaboradora._id))
             .then(colaboraciones => colaboraciones.filter(colaboracion => !colaboracion.anonima))
             .then(colaboraciones => this.filtrarVistaPublica(colaboraciones))
+    }
+
+    toDTO(colaboracion){
+        return {
+            _id: colaboracion._id,
+            id_proyecto: colaboracion.id_proyecto,
+            id_colaboradora: colaboracion.anonima ? null : colaboracion.id_colaboradora,
+            anonima: colaboracion.anonima,
+        }
     }
 }
