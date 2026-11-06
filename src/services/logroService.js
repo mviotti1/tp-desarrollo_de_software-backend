@@ -42,25 +42,24 @@ export class LogroService {
             })
     }
 
-    actualizar(idProyecto, idLogro, datosLogro) {
+    obtenerLogroDelProyecto(idProyecto, idLogro) {
         return this.proyectoService.obtenerPorId(idProyecto)
             .then(() => this.obtenerPorId(idLogro))
             .then(logro => {
                 if(logro.id_proyecto.toString() !== idProyecto.toString()){
                     throw new NotFoundError(`No existe el logro con id ${idLogro} para el proyecto ${idProyecto}`)
                 }
-                return this.logroRepository.actualizar(idLogro, datosLogro)
+                return logro
             })
     }
 
+    actualizar(idProyecto, idLogro, datosLogro) {
+        return this.obtenerLogroDelProyecto(idProyecto, idLogro)
+            .then(() => this.logroRepository.actualizar(idLogro, datosLogro))
+    }
+
     eliminar(idProyecto, idLogro) {
-        return this.proyectoService.obtenerPorId(idProyecto)
-            .then(() => this.obtenerPorId(idLogro))
-            .then(logro => {
-                if(logro.id_proyecto.toString() !== idProyecto.toString()){
-                    throw new NotFoundError(`No existe el logro con id ${idLogro} para el proyecto ${idProyecto}`)
-                }
-                return this.logroRepository.eliminar(idLogro)
-            })
+        return this.obtenerLogroDelProyecto(idProyecto, idLogro)
+            .then(() => this.logroRepository.eliminar(idLogro))
     }
 }
