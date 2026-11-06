@@ -36,8 +36,13 @@ export class NotificacionService {
             )
     }
 
-    //la colaboradora tiene que cumplir al menos un perfil de al menos un proyecto del colectivo
+    //la colaboradora tiene que aceptar notificaciones y cumplir al menos un perfil de al menos un proyecto del colectivo
     validarNotificacion(colectivo, colaboradora) {
+        if (colaboradora.aceptaNotificaciones === false) {
+            return Promise.reject(new UnprocessableEntityError(
+                `La colaboradora ${colaboradora.cuentaGit} no acepta recibir notificaciones`
+            ))
+        }
         return this.proyectoService.obtenerPorColectivo(colectivo._id)
             .then(proyectos => {
                 const perfiles = proyectos.flatMap(proyecto => proyecto.perfilesRequeridos)
@@ -63,7 +68,7 @@ export class NotificacionService {
         return this.obtenerPorId(idNotificacion)
             .then(notificacion => {
                 if(notificacion.estado !== 'pendiente'){
-                    throw new ConflictError(`La notificación ${idNotificacion} ya fue ${notificacion.estado}`)
+                    throw new ConflictError(`La notificación ${idNotificacion} ya fue leída`)
                 }
                 return this.notificacionRepository.actualizarEstado(idNotificacion, nuevoEstado.estado)
             })

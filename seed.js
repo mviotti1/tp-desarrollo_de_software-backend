@@ -58,12 +58,12 @@ const proyectos = [
 ]
 
 const colaboradoras = [
-    { nombreFantasia: "Lu Codea", cuentaGit: "lucia-dev", nombre: "Lucía", apellido: "Fernández", pronombres: ["ella"], presentacion: "Desarrolladora frontend, me gusta el diseño accesible", habilidades: ["Desarrollo Web React", "Diseño UX UI"] },
-    { nombreFantasia: "Nodo Norte", cuentaGit: "nodo-norte", habilidades: ["Desarrollo Backend Node", "Bases de Datos MongoDB", "DevOps con Docker"] },
-    { nombreFantasia: "Tester Anónimo", cuentaGit: "tester-anon", habilidades: ["Testing E2E con Cypress", "Uso de Soap UI"] },
-    { nombreFantasia: "Data Mate", cuentaGit: "datamate", nombre: "Mateo", apellido: "Ríos", pronombres: ["él"], presentacion: "Analista de datos", habilidades: ["Analisis de Datos con Pandas", "Bases de Datos MongoDB"] },
-    { nombreFantasia: "Pixel", cuentaGit: "pixel-ux", pronombres: ["elle"], habilidades: ["Diseño UX UI"] },
-    { nombreFantasia: "Docker Dani", cuentaGit: "docker-dani", nombre: "Daniela", apellido: "Gómez", pronombres: ["ella"], presentacion: "DevOps y documentación", habilidades: ["DevOps con Docker", "Documentacion Tecnica"] },
+    { nombreFantasia: "Lu Codea", cuentaGit: "lucia-dev", nombre: "Lucía", apellido: "Fernández", pronombres: ["ella"], presentacion: "Desarrolladora frontend, me gusta el diseño accesible", habilidades: ["Desarrollo Web React", "Diseño UX UI"], aceptaNotificaciones: true },
+    { nombreFantasia: "Nodo Norte", cuentaGit: "nodo-norte", habilidades: ["Desarrollo Backend Node", "Bases de Datos MongoDB", "DevOps con Docker"], aceptaNotificaciones: true },
+    { nombreFantasia: "Tester Anónimo", cuentaGit: "tester-anon", habilidades: ["Testing E2E con Cypress", "Uso de Soap UI"], aceptaNotificaciones: true },
+    { nombreFantasia: "Data Mate", cuentaGit: "datamate", nombre: "Mateo", apellido: "Ríos", pronombres: ["él"], presentacion: "Analista de datos", habilidades: ["Analisis de Datos con Pandas", "Bases de Datos MongoDB"], aceptaNotificaciones: true },
+    { nombreFantasia: "Pixel", cuentaGit: "pixel-ux", pronombres: ["elle"], habilidades: ["Diseño UX UI"], aceptaNotificaciones: true },
+    { nombreFantasia: "Docker Dani", cuentaGit: "docker-dani", nombre: "Daniela", apellido: "Gómez", pronombres: ["ella"], presentacion: "DevOps y documentación", habilidades: ["DevOps con Docker", "Documentacion Tecnica"], aceptaNotificaciones: true },
 ]
 
 //cada una cumple todas las habilidades requeridas de algun perfil del proyecto
@@ -96,14 +96,14 @@ las colaboradoras elegidas cumplen algun perfil de algun proyecto del colectivo 
 que es lo que exige NotificacionService.validarNotificacion
 */
 const notificaciones = [
-    { colectivo: "Fundación Manos Abiertas", cuentaGit: "lucia-dev", mensaje: "Hola Lucía, buscamos quien haga el frontend del Portal de donaciones. ¿Te sumas?", estado: "aceptada" },
-    { colectivo: "Fundación Manos Abiertas", cuentaGit: "nodo-norte", mensaje: "Necesitamos backend para el Portal de donaciones, son 15 horas mensuales.", estado: "aceptada" },
+    { colectivo: "Fundación Manos Abiertas", cuentaGit: "lucia-dev", mensaje: "Hola Lucía, buscamos quien haga el frontend del Portal de donaciones. ¿Te sumas?", estado: "leida" },
+    { colectivo: "Fundación Manos Abiertas", cuentaGit: "nodo-norte", mensaje: "Necesitamos backend para el Portal de donaciones, son 15 horas mensuales.", estado: "leida" },
     { colectivo: "Fundación Manos Abiertas", cuentaGit: "tester-anon", mensaje: "¿Nos darías una mano con las pruebas end to end del portal?", estado: "pendiente" },
-    { colectivo: "Fundación Manos Abiertas", cuentaGit: "docker-dani", mensaje: "Estamos armando la documentación del Sitio institucional.", estado: "rechazada" },
-    { colectivo: "Asociación Barrial Villa Esperanza", cuentaGit: "pixel-ux", mensaje: "Queremos rediseñar el Mapa de comedores, nos vendría bien tu mirada de UX.", estado: "aceptada" },
+    { colectivo: "Fundación Manos Abiertas", cuentaGit: "docker-dani", mensaje: "Estamos armando la documentación del Sitio institucional.", estado: "pendiente" },
+    { colectivo: "Asociación Barrial Villa Esperanza", cuentaGit: "pixel-ux", mensaje: "Queremos rediseñar el Mapa de comedores, nos vendría bien tu mirada de UX.", estado: "leida" },
     { colectivo: "ONG Agua para Todos", cuentaGit: "datamate", mensaje: "Mateo, ¿te interesa analizar las mediciones de calidad del agua?", estado: "pendiente" },
-    { colectivo: "ONG Agua para Todos", cuentaGit: "docker-dani", mensaje: "Buscamos quien nos ayude a desplegar el panel de monitoreo.", estado: "aceptada" },
-    { colectivo: "Asamblea Vecinal del Sur", cuentaGit: "nodo-norte", mensaje: "El Registro de asambleas quedó sin mantenimiento, ¿podrías colaborar?", estado: "rechazada" },
+    { colectivo: "ONG Agua para Todos", cuentaGit: "docker-dani", mensaje: "Buscamos quien nos ayude a desplegar el panel de monitoreo.", estado: "leida" },
+    { colectivo: "Asamblea Vecinal del Sur", cuentaGit: "nodo-norte", mensaje: "El Registro de asambleas quedó sin mantenimiento, ¿podrías colaborar?", estado: "pendiente" },
     { cuentaGit: "lucia-dev", mensaje: "El proyecto Portal de donaciones sumó un nuevo logro: 85% de concreción." },
     { cuentaGit: "pixel-ux", mensaje: "Se cargaron habilidades nuevas que coinciden con tu perfil." },
 ]

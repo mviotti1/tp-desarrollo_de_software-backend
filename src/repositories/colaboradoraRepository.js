@@ -14,6 +14,7 @@ export class ColaboradoraRepository {
             habilidades: colaboradora.habilidades,
             pronombres: colaboradora.pronombres,
             presentacion: colaboradora.presentacion,
+            aceptaNotificaciones: colaboradora.aceptaNotificaciones,
         })
     }
 

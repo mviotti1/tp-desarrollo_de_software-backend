@@ -26,7 +26,8 @@ export class ColaboradoraService {
                     datosColaboradora.apellido,
                     habilidades,
                     datosColaboradora.pronombres,
-                    datosColaboradora.presentacion
+                    datosColaboradora.presentacion,
+                    datosColaboradora.aceptaNotificaciones
                 )
                 return this.colaboradoraRepository.guardar(colaboradora)
             })

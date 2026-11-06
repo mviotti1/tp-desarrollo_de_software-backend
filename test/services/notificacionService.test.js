@@ -17,8 +17,8 @@ describe("NotificacionService", () => {
     let proyectoService
     let notificacionService
 
-    const crearColaboradora = habilidades =>
-        Object.assign(new Colaboradora("Lu Codea", "lucia-dev", "Lucía", "Fernández", habilidades, ["ella"], "Dev"), { _id: nuevoId() })
+    const crearColaboradora = (habilidades, aceptaNotificaciones = true) =>
+        Object.assign(new Colaboradora("Lu Codea", "lucia-dev", "Lucía", "Fernández", habilidades, ["ella"], "Dev", aceptaNotificaciones), { _id: nuevoId() })
 
     const colectivo = { _id: nuevoId(), nombre: "Fundación Manos Abiertas" }
 
@@ -90,6 +90,15 @@ describe("NotificacionService", () => {
             )
         })
 
+        test("no guarda nada si la colaboradora no acepta notificaciones", async () => {
+            const colaboradora = crearColaboradora([react], false)
+            colectivoService.obtenerPorId.mockResolvedValue(colectivo)
+            colaboradoraService.obtenerPorId.mockResolvedValue(colaboradora)
+
+            await expect(notificacionService.crear(datosNotificacion(colaboradora))).rejects.toThrow(UnprocessableEntityError)
+            expect(notificacionRepository.guardar).not.toHaveBeenCalled()
+        })
+
         test("no guarda nada si el colectivo no existe", async () => {
             const colaboradora = crearColaboradora([react])
             colectivoService.obtenerPorId.mockRejectedValue(new NotFoundError("No existe el colectivo"))
@@ -127,19 +136,19 @@ describe("NotificacionService", () => {
     describe("cambiarEstado", () => {
         const idNotificacion = nuevoId()
 
-        test("actualiza el estado de una notificación pendiente", async () => {
+        test("marca como leída una notificación pendiente", async () => {
             notificacionRepository.obtenerPorId.mockResolvedValue({ _id: idNotificacion, estado: "pendiente" })
-            notificacionRepository.actualizarEstado.mockResolvedValue({ _id: idNotificacion, estado: "aceptada" })
+            notificacionRepository.actualizarEstado.mockResolvedValue({ _id: idNotificacion, estado: "leida" })
 
-            await notificacionService.cambiarEstado(idNotificacion, { estado: "aceptada" })
+            await notificacionService.cambiarEstado(idNotificacion, { estado: "leida" })
 
-            expect(notificacionRepository.actualizarEstado).toHaveBeenCalledWith(idNotificacion, "aceptada")
+            expect(notificacionRepository.actualizarEstado).toHaveBeenCalledWith(idNotificacion, "leida")
         })
 
-        test("rechaza con ConflictError si ya fue respondida", async () => {
-            notificacionRepository.obtenerPorId.mockResolvedValue({ _id: idNotificacion, estado: "aceptada" })
+        test("rechaza con ConflictError si ya fue leída", async () => {
+            notificacionRepository.obtenerPorId.mockResolvedValue({ _id: idNotificacion, estado: "leida" })
 
-            await expect(notificacionService.cambiarEstado(idNotificacion, { estado: "rechazada" }))
+            await expect(notificacionService.cambiarEstado(idNotificacion, { estado: "leida" }))
                 .rejects.toThrow(ConflictError)
             expect(notificacionRepository.actualizarEstado).not.toHaveBeenCalled()
         })
