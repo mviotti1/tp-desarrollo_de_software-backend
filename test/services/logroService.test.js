@@ -36,9 +36,18 @@ describe("LogroService", () => {
                 fecha: new Date(),
             }
             proyectoService.obtenerPorId.mockResolvedValue({ _id: idProyecto })
-            logroRepository.guardar.mockResolvedValue({ _id: nuevoId() })
+            const guardado = {
+                _id: nuevoId(),
+                id_proyecto: idProyecto,
+                porcentajeConcrecion: 80,
+                hitos: ["hito1", "hito2"],
+                enlaceSistema: "http://sistema.com",
+                enlaceCodigoFuente: "http://github.com/repo",
+                fecha: datosLogro.fecha,
+            }
+            logroRepository.guardar.mockResolvedValue(guardado)
 
-            await logroService.crear(idProyecto, datosLogro)
+            const resultado = await logroService.crear(idProyecto, datosLogro)
 
             expect(proyectoService.obtenerPorId).toHaveBeenCalledWith(idProyecto)
             expect(logroRepository.guardar).toHaveBeenCalledWith(
@@ -50,6 +59,7 @@ describe("LogroService", () => {
                     enlaceCodigoFuente: "http://github.com/repo",
                 })
             )
+            expect(resultado).toEqual(guardado)
         })
 
         test("propaga el error si el proyecto no existe", async () => {
@@ -70,7 +80,15 @@ describe("LogroService", () => {
     describe("obtenerPorProyecto", () => {
         test("valida el proyecto y retorna los logros", async () => {
             const idProyecto = nuevoId()
-            const logros = [{ _id: nuevoId(), id_proyecto: idProyecto }]
+            const logros = [{
+                _id: nuevoId(),
+                id_proyecto: idProyecto,
+                porcentajeConcrecion: 80,
+                hitos: ["hito1"],
+                enlaceSistema: "http://sistema.com",
+                enlaceCodigoFuente: "http://github.com/repo",
+                fecha: new Date(),
+            }]
             proyectoService.obtenerPorId.mockResolvedValue({ _id: idProyecto })
             logroRepository.obtenerPorProyecto.mockResolvedValue(logros)
 

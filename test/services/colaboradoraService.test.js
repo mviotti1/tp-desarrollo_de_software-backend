@@ -16,9 +16,20 @@ describe("ColaboradoraService", () => {
     describe("crear", () => {
         test("convierte los códigos de habilidad en ids antes de guardar", async () => {
             habilidadService.resolverCodigos.mockResolvedValue(["h1", "h2"])
-            colaboradoraRepository.guardar.mockResolvedValue({ _id: "col1" })
+            const guardada = {
+                _id: "col1",
+                nombreFantasia: "Lu Codea",
+                cuentaGit: "lucia-dev",
+                nombre: "Lucía",
+                apellido: "Fernández",
+                habilidades: ["h1", "h2"],
+                pronombres: ["ella"],
+                presentacion: "Dev",
+                aceptaNotificaciones: true,
+            }
+            colaboradoraRepository.guardar.mockResolvedValue(guardada)
 
-            await colaboradoraService.crear({
+            const resultado = await colaboradoraService.crear({
                 nombreFantasia: "Lu Codea",
                 cuentaGit: "lucia-dev",
                 nombre: "Lucía",
@@ -26,12 +37,14 @@ describe("ColaboradoraService", () => {
                 habilidades: ["React", "Node"],
                 pronombres: ["ella"],
                 presentacion: "Dev",
+                aceptaNotificaciones: true,
             })
 
             expect(habilidadService.resolverCodigos).toHaveBeenCalledWith(["React", "Node"])
             expect(colaboradoraRepository.guardar).toHaveBeenCalledWith(
                 expect.objectContaining({ cuentaGit: "lucia-dev", habilidades: ["h1", "h2"] })
             )
+            expect(resultado).toEqual(guardada)
         })
     })
 

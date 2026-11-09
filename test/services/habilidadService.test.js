@@ -22,14 +22,20 @@ describe("HabilidadService", () => {
     describe("crear", () => {
         test("genera el código a partir del título y guarda la habilidad", async () => {
             habilidadRepository.obtener.mockResolvedValue(null)
-            habilidadRepository.guardar.mockResolvedValue({ _id: "h1" })
+            const guardada = {
+                _id: "h1",
+                titulo: " Testing E2E ",
+                codigo: "Testing_E2E",
+                descripcion: "Pruebas",
+            }
+            habilidadRepository.guardar.mockResolvedValue(guardada)
 
             const resultado = await habilidadService.crear({ titulo: " Testing E2E ", descripcion: "Pruebas" })
 
             expect(habilidadRepository.guardar).toHaveBeenCalledWith(
                 expect.objectContaining({ titulo: " Testing E2E ", codigo: "Testing_E2E", descripcion: "Pruebas" })
             )
-            expect(resultado).toEqual({ _id: "h1" })
+            expect(resultado).toEqual(guardada)
         })
 
         test("rechaza con ConflictError si ya existe una habilidad con ese código", async () => {
@@ -85,11 +91,14 @@ describe("HabilidadService", () => {
     })
 
     describe("obtenerTodos", () => {
-        test("devuelve lo que trae el repositorio", async () => {
-            const habilidades = [{ codigo: "React" }, { codigo: "Node" }]
+        test("devuelve las habilidades como DTO", async () => {
+            const habilidades = [
+                { _id: "h1", titulo: "React", codigo: "React", descripcion: "Interfaces" },
+                { _id: "h2", titulo: "Node", codigo: "Node", descripcion: "Backend" },
+            ]
             habilidadRepository.obtenerTodos.mockResolvedValue(habilidades)
 
-            await expect(habilidadService.obtenerTodos()).resolves.toBe(habilidades)
+            await expect(habilidadService.obtenerTodos()).resolves.toEqual(habilidades)
         })
     })
 })

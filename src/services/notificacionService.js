@@ -32,12 +32,18 @@ export class NotificacionService {
                             datosNotificacion.mensaje
                         )
                         return this.notificacionRepository.guardar(notificacion)
+                            .then(notificacion => this.toDTO(notificacion))
                     })
             )
     }
 
-    //la colaboradora tiene que cumplir al menos un perfil de al menos un proyecto del colectivo
+    //la colaboradora tiene que aceptar notificaciones y cumplir al menos un perfil de al menos un proyecto del colectivo
     validarNotificacion(colectivo, colaboradora) {
+        if (colaboradora.aceptaNotificaciones === false) {
+            return Promise.reject(new UnprocessableEntityError(
+                `La colaboradora ${colaboradora.cuentaGit} no acepta recibir notificaciones`
+            ))
+        }
         return this.proyectoService.obtenerPorColectivo(colectivo._id)
             .then(proyectos => {
                 const perfiles = proyectos.flatMap(proyecto => proyecto.perfilesRequeridos)
@@ -63,15 +69,33 @@ export class NotificacionService {
         return this.obtenerPorId(idNotificacion)
             .then(notificacion => {
                 if(notificacion.estado !== 'pendiente'){
-                    throw new ConflictError(`La notificación ${idNotificacion} ya fue ${notificacion.estado}`)
+                    throw new ConflictError(`La notificación ${idNotificacion} ya fue leída`)
                 }
                 return this.notificacionRepository.actualizarEstado(idNotificacion, nuevoEstado.estado)
             })
+            .then(notificacion => this.toDTO(notificacion))
     }
 
     //la colaboradora se identifica por cuentaGit, pero la notificacion guarda su _id
     obtenerPorColaboradora(cuentaGitColaboradora){
         return this.colaboradoraService.obtenerPorCuentaGit(cuentaGitColaboradora)
             .then(colaboradora => this.notificacionRepository.obtenerPorReceptor(colaboradora._id))
+            .then(notificaciones => notificaciones.map(notificacion => this.toDTO(notificacion)))
+    }
+
+    toDTO(notificacion){
+        return {
+            _id: notificacion._id,
+            emisor: notificacion.emisor ? {
+                id: notificacion.emisor.id,
+                tipo: notificacion.emisor.tipo,
+            } : notificacion.emisor,
+            receptor: notificacion.receptor ? {
+                id: notificacion.receptor.id,
+                tipo: notificacion.receptor.tipo,
+            } : notificacion.receptor,
+            mensaje: notificacion.mensaje,
+            estado: notificacion.estado,
+        }
     }
 }

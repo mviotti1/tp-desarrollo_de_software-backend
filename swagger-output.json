@@ -258,12 +258,16 @@
                   },
                   "presentacion": {
                     "type": "string"
+                  },
+                  "aceptaNotificaciones": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
                   "nombreFantasia",
                   "cuentaGit",
-                  "habilidades"
+                  "habilidades",
+                  "aceptaNotificaciones"
                 ],
                 "additionalProperties": false
               }
@@ -1052,8 +1056,7 @@
                   "estado": {
                     "type": "string",
                     "enum": [
-                      "aceptada",
-                      "rechazada"
+                      "leida"
                     ]
                   }
                 },

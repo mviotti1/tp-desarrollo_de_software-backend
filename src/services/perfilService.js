@@ -26,6 +26,7 @@ export class PerfilService {
                 )
 
                 return this.perfilRepository.guardar(perfil)
+                    .then(perfil => this.toDTO(perfil))
             })
     }
 
@@ -41,6 +42,7 @@ export class PerfilService {
                     modalidadColaboracion: datosPerfil.modalidadColaboracion,
                 })
             )
+            .then(perfil => this.toDTO(perfil))
     }
 
     //del front llegan codigos de habilidad, el schema guarda ObjectId
@@ -53,6 +55,7 @@ export class PerfilService {
 
     obtenerTodos(){
         return this.perfilRepository.obtenerTodos()
+            .then(perfiles => perfiles.map(perfil => this.toDTO(perfil)))
     }
 
     obtenerPorId(idPerfil){
@@ -81,9 +84,24 @@ export class PerfilService {
     eliminar(idPerfil){
         return this.obtenerPorId(idPerfil)
             .then(() => this.perfilRepository.eliminar(idPerfil))
+            .then(perfil => this.toDTO(perfil))
     }
 
     perfilesCubiertosPorHabilidades(habilidades) {
         return this.perfilRepository.obtenerCubiertosPorHabilidades(habilidades)
+    }
+
+    toDTO(perfil){
+        return {
+            _id: perfil._id,
+            descripcion: perfil.descripcion,
+            habilidadesRequeridas: perfil.habilidadesRequeridas,
+            habilidadesOpcionales: perfil.habilidadesOpcionales,
+            tipoCompromiso: perfil.tipoCompromiso ? {
+                tipo: perfil.tipoCompromiso.tipo,
+                horas: perfil.tipoCompromiso.horas,
+            } : perfil.tipoCompromiso,
+            modalidadColaboracion: perfil.modalidadColaboracion,
+        }
     }
 }

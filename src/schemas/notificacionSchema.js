@@ -14,7 +14,7 @@ const notificacionSchema = new mongoose.Schema({
         tipo: { type: String, enum: ['Colaboradora'], required: true }
     },
     mensaje: { type: String, required: true, trim: true },
-    estado: { type: String, enum: ['pendiente', 'aceptada', 'rechazada'], default: 'pendiente' },
+    estado: { type: String, enum: ['pendiente', 'leida'], default: 'pendiente' },
     eliminado: { type: Boolean, default: false }
 },{
     timestamps: true,
