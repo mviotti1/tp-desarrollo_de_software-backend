@@ -22,7 +22,9 @@ export class PerfilService {
                     habilidadesOpcionales,
                     datosPerfil.tipoCompromiso,
                     datosPerfil.modalidadColaboracion,
-                    false,
+                    datosPerfil.estadoPostulaciones,
+                    datosPerfil.fechaFinPostulaciones,
+                    datosPerfil.cantidadColaboradoras,
                 )
 
                 return this.perfilRepository.guardar(perfil)
@@ -40,6 +42,9 @@ export class PerfilService {
                     habilidadesOpcionales: habilidadesOpcionales,
                     tipoCompromiso: datosPerfil.tipoCompromiso,
                     modalidadColaboracion: datosPerfil.modalidadColaboracion,
+                    estadoPostulaciones: datosPerfil.estadoPostulaciones,
+                    fechaFinPostulaciones: datosPerfil.fechaFinPostulaciones,
+                    cantidadColaboradoras: datosPerfil.cantidadColaboradoras,
                 })
             )
             .then(perfil => this.toDTO(perfil))
@@ -102,6 +107,9 @@ export class PerfilService {
                 horas: perfil.tipoCompromiso.horas,
             } : perfil.tipoCompromiso,
             modalidadColaboracion: perfil.modalidadColaboracion,
+            estadoPostulaciones: perfil.estadoPostulaciones,
+            fechaFinPostulaciones: perfil.fechaFinPostulaciones,
+            cantidadColaboradoras: perfil.cantidadColaboradoras,
         }
     }
 }

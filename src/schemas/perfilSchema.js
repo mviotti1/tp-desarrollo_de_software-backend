@@ -12,6 +12,9 @@ const perfilSchema = new mongoose.Schema({
     habilidadesOpcionales: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Habilidad'}],
     tipoCompromiso: { type: tipoCompromisoSchema, required: true },
     modalidadColaboracion: { type: String, required: true, enum: ['gratuita', 'incentivada', 'contratacion'] },
+    estadoPostulaciones: { type: String, enum: ['abiertas', 'cerradas'], default: 'abiertas' },
+    fechaFinPostulaciones: { type: Date },
+    cantidadColaboradoras: { type: Number, required: true, min: 1 },
     eliminado: { type: Boolean, default: false }
 },{
     timestamps: true,
