@@ -34,6 +34,9 @@ describe("PerfilService", () => {
                 habilidadesOpcionales: ["id-Node"],
                 tipoCompromiso: { tipo: "horas_mensuales", horas: 5 },
                 modalidadColaboracion: "gratuita",
+                estadoPostulaciones: "abiertas",
+                fechaFinPostulaciones: undefined,
+                cantidadColaboradoras: 2,
             }
             perfilRepository.guardar.mockResolvedValue(guardado)
 
@@ -43,6 +46,8 @@ describe("PerfilService", () => {
                 habilidadesOpcionales: ["Node"],
                 tipoCompromiso: { tipo: "horas_mensuales", horas: 5 },
                 modalidadColaboracion: "gratuita",
+                estadoPostulaciones: "abiertas",
+                cantidadColaboradoras: 2,
             })
 
             expect(perfilRepository.guardar).toHaveBeenCalledWith(
@@ -64,6 +69,9 @@ describe("PerfilService", () => {
                 habilidadesOpcionales: ["h2"],
                 tipoCompromiso: { tipo: "horas_totales", horas: 10 },
                 modalidadColaboracion: "gratuita",
+                estadoPostulaciones: "abiertas",
+                fechaFinPostulaciones: undefined,
+                cantidadColaboradoras: 2,
             }
             perfilRepository.obtenerTodos.mockResolvedValue([perfil])
 

@@ -12,6 +12,9 @@ export class PerfilRepository {
             habilidadesOpcionales: perfil.habilidadesOpcionales,
             tipoCompromiso: perfil.tipoCompromiso,
             modalidadColaboracion: perfil.modalidadColaboracion,
+            estadoPostulaciones: perfil.estadoPostulaciones,
+            fechaFinPostulaciones: perfil.fechaFinPostulaciones,
+            cantidadColaboradoras: perfil.cantidadColaboradoras,
         })//devuelve una promesa con el documento ya guardado, con su _id
     }
 

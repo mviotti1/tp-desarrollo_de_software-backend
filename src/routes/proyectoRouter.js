@@ -5,11 +5,14 @@ import { ColaboracionController } from "../controllers/colaboracionController.js
 import { LogroController } from "../controllers/logroController.js"
 import { validadorBody } from "../middlewares/validadorBody.js"
 import { LogroSchema, LogroUpdateSchema } from "../dtos/logroDto.js"
+import { PostulacionController } from "../controllers/postulacionController.js"
+import { PostulacionSchema, CambiarEstadoPostulacion } from "../dtos/postulacionDto.js"
 
 
 const proyectoController = new ProyectoController()
 const colaboracionController = new ColaboracionController()
 const logroController = new LogroController()
+const postulacionController= new PostulacionController()
 const router = express.Router()
 
 router.route('/')
@@ -29,6 +32,13 @@ router.route('/:id_proyecto/perfiles')
 router.route('/:id_proyecto/perfiles/:id_perfil')
     .put(proyectoController.asociarPerfil)
     .delete(proyectoController.desasociarPerfil)
+
+router.route('/:id_proyecto/perfiles/:id_perfil/postulaciones')
+    .get(postulacionController.obtenerTodos)
+    .post(validadorBody(PostulacionSchema), postulacionController.crear)
+
+router.route('/:id_proyecto/perfiles/:id_perfil/postulaciones/:id_postulacion')
+    .patch(validadorBody(CambiarEstadoPostulacion), postulacionController.cambiarEstado)
 
 router.route('/:id_proyecto/logros')
     .post(validadorBody(LogroSchema), logroController.crear)

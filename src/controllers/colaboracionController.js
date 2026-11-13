@@ -7,13 +7,6 @@ export class ColaboracionController {
     } = {}) {
         this.colaboracionService = colaboracionService;
     }
-    crear = (req,res,next) => {
-        return this.colaboracionService.crear(req.body)
-            .then(colaboracionCreada =>
-                res.status(201).json({ status: "success", data: colaboracionCreada })
-            )
-    }
-
     obtenerTodos = (req,res,next) => {
         return this.colaboracionService.obtenerTodos()
             .then(colaboraciones =>
