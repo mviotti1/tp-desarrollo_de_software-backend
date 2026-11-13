@@ -16,7 +16,7 @@ describe("ColectivoService", () => {
     }
 
     beforeEach(() => {
-        colectivoRepository = { guardar: jest.fn(), obtenerTodos: jest.fn(), obtenerPorId: jest.fn() }
+        colectivoRepository = { guardar: jest.fn(), obtenerTodosPaginado: jest.fn(), obtenerPorId: jest.fn() }
         proyectoService = { crear: jest.fn(), cambiarEstado: jest.fn(), toDTO: jest.fn(proyecto => proyecto) }
         ubicacionService = { obtenerTodasLocalidades: jest.fn() }
         colectivoService = new ColectivoService({ colectivoRepository, proyectoService, ubicacionService })
@@ -51,7 +51,9 @@ describe("ColectivoService", () => {
     })
 
     describe("obtenerTodos", () => {
-        test("devuelve los colectivos como DTO", async () => {
+        const paginaVacia = { documentos: [], page: 1, limit: 5, total: 0, totalPages: 0 }
+
+        test("devuelve los colectivos como DTO junto con los datos de la pagina", async () => {
             const colectivo = {
                 _id: "c1",
                 nombre: "Mujeres Tech",
@@ -59,11 +61,30 @@ describe("ColectivoService", () => {
                 ubicacion: datosColectivo.ubicacion,
                 tipo: "ONG",
             }
-            colectivoRepository.obtenerTodos.mockResolvedValue([colectivo])
+            colectivoRepository.obtenerTodosPaginado.mockResolvedValue({
+                ...paginaVacia,
+                documentos: [colectivo],
+                total: 1,
+                totalPages: 1,
+            })
 
-            const resultado = await colectivoService.obtenerTodos()
+            const resultado = await colectivoService.obtenerTodos(1, 5)
 
-            expect(resultado).toEqual([colectivo])
+            expect(resultado).toEqual({
+                data: [colectivo],
+                page: 1,
+                limit: 5,
+                total: 1,
+                totalPages: 1,
+            })
+        })
+
+        test("le pasa la pagina y el limite pedidos al repositorio", async () => {
+            colectivoRepository.obtenerTodosPaginado.mockResolvedValue({ ...paginaVacia, page: 3, limit: 2 })
+
+            await colectivoService.obtenerTodos(3, 2)
+
+            expect(colectivoRepository.obtenerTodosPaginado).toHaveBeenCalledWith(3, 2)
         })
     })
 

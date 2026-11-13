@@ -1,6 +1,7 @@
 //import { colectivo } from "../domain/colectivo"
 
 import { ColectivoService } from "../services/colectivoService.js";
+import { leerPaginacion } from "./paginacion.js";
 
 
 export class ColectivoController {
@@ -17,9 +18,10 @@ export class ColectivoController {
     }
 
     obtenerTodos = (req,res,next) => {
-        return this.colectivoService.obtenerTodos()
-            .then(colectivos =>
-                res.status(200).json({ status: "success", data: colectivos })
+        const { page, limit } = leerPaginacion(req.query)
+        return this.colectivoService.obtenerTodos(page, limit)
+            .then(resultado =>
+                res.status(200).json({ status: "success", ...resultado })
             )
     }
 

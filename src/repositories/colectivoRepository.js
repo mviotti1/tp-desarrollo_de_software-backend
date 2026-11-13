@@ -1,4 +1,5 @@
 import { ColectivoModel } from "../schemas/colectivoSchema.js"
+import { paginar } from "./paginacion.js"
 
 export class ColectivoRepository {
     constructor() {
@@ -16,6 +17,11 @@ export class ColectivoRepository {
 
     obtenerTodos(){
         return this.model.find({eliminado: false});
+    }
+
+    //la pagina que se le responde al cliente: el skip, el limit y el total los hace Mongo
+    obtenerTodosPaginado(page, limit){
+        return paginar(this.model, {eliminado: false}, page, limit);
     }
 
     obtenerPorId(id){
