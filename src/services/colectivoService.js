@@ -43,11 +43,14 @@ export class ColectivoService {
             })
     }
 
-    obtenerTodos(){
-        return this.colectivoRepository.obtenerTodos()
-        .then((colectivos)=>{
-            return colectivos.map(c=>this.toDTO(c))
-        })
+    //el repositorio devuelve los documentos de la pagina mas sus datos de paginacion,
+    //y aca los documentos se traducen a DTO sin tocar el resto
+    obtenerTodos(page, limit){
+        return this.colectivoRepository.obtenerTodosPaginado(page, limit)
+            .then(({ documentos, ...paginacion })=>({
+                data: documentos.map(c=>this.toDTO(c)),
+                ...paginacion
+            }))
     }
 
     obtenerPorId(idColectivo){
