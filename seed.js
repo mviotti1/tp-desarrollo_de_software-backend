@@ -91,21 +91,20 @@ const logros = [
 ]
 
 /*
-el emisor puede ser un colectivo o el sistema (sin colectivo no lleva id, ver notificacionSchema).
-las colaboradoras elegidas cumplen algun perfil de algun proyecto del colectivo que las invita,
-que es lo que exige NotificacionService.validarNotificacion
+las notificaciones son avisos sueltos: el dueño guarda la referencia, asi que primero se
+insertan y despues se empuja cada id al array de su colaboradora o de su colectivo.
+los textos son los que redacta el dominio (ver domain/notificacion.js)
 */
 const notificaciones = [
-    { colectivo: "Fundación Manos Abiertas", cuentaGit: "lucia-dev", mensaje: "Hola Lucía, buscamos quien haga el frontend del Portal de donaciones. ¿Te sumas?", estado: "leida" },
-    { colectivo: "Fundación Manos Abiertas", cuentaGit: "nodo-norte", mensaje: "Necesitamos backend para el Portal de donaciones, son 15 horas mensuales.", estado: "leida" },
-    { colectivo: "Fundación Manos Abiertas", cuentaGit: "tester-anon", mensaje: "¿Nos darías una mano con las pruebas end to end del portal?", estado: "pendiente" },
-    { colectivo: "Fundación Manos Abiertas", cuentaGit: "docker-dani", mensaje: "Estamos armando la documentación del Sitio institucional.", estado: "pendiente" },
-    { colectivo: "Asociación Barrial Villa Esperanza", cuentaGit: "pixel-ux", mensaje: "Queremos rediseñar el Mapa de comedores, nos vendría bien tu mirada de UX.", estado: "leida" },
-    { colectivo: "ONG Agua para Todos", cuentaGit: "datamate", mensaje: "Mateo, ¿te interesa analizar las mediciones de calidad del agua?", estado: "pendiente" },
-    { colectivo: "ONG Agua para Todos", cuentaGit: "docker-dani", mensaje: "Buscamos quien nos ayude a desplegar el panel de monitoreo.", estado: "leida" },
-    { colectivo: "Asamblea Vecinal del Sur", cuentaGit: "nodo-norte", mensaje: "El Registro de asambleas quedó sin mantenimiento, ¿podrías colaborar?", estado: "pendiente" },
-    { cuentaGit: "lucia-dev", mensaje: "El proyecto Portal de donaciones sumó un nuevo logro: 85% de concreción." },
-    { cuentaGit: "pixel-ux", mensaje: "Se cargaron habilidades nuevas que coinciden con tu perfil." },
+    { cuentaGit: "lucia-dev", contenido: "Nuevo mensaje de Portal de donaciones", leido: true },
+    { cuentaGit: "nodo-norte", contenido: "Nuevo mensaje de Portal de donaciones", leido: true },
+    { cuentaGit: "tester-anon", contenido: "Nuevo mensaje de Portal de donaciones", leido: false },
+    { cuentaGit: "docker-dani", contenido: "Nuevo mensaje de Monitoreo de calidad del agua", leido: true },
+    { cuentaGit: "pixel-ux", contenido: "Nuevo proyecto Mapa de comedores compatible con tus habilidades", leido: false },
+    { cuentaGit: "datamate", contenido: "Nuevo proyecto Monitoreo de calidad del agua compatible con tus habilidades", leido: false },
+    { colectivo: "Fundación Manos Abiertas", contenido: "Nueva colaboradora lucia-dev compatible con el perfil Frontend del proyecto Portal de donaciones", leido: false },
+    { colectivo: "ONG Agua para Todos", contenido: "Nueva colaboradora datamate compatible con el perfil Analista de datos del proyecto Monitoreo de calidad del agua", leido: true },
+    { colectivo: "Asociación Barrial Villa Esperanza", contenido: "Nueva colaboradora pixel-ux compatible con el perfil UX del proyecto Mapa de comedores", leido: false },
 ]
 
 await MongoDBClient.connect()
@@ -173,14 +172,20 @@ await LogroModel.insertMany(
     }))
 )
 
-await NotificacionModel.insertMany(
-    notificaciones.map(({ colectivo, cuentaGit, mensaje, estado = "pendiente" }) => ({
-        emisor: colectivo ? { id: idColectivo.get(colectivo), tipo: "Colectivo" } : { tipo: "Sistema" },
-        receptor: { id: idColaboradora.get(cuentaGit), tipo: "Colaboradora" },
-        mensaje,
-        estado,
-    }))
+const notificacionesCreadas = await NotificacionModel.insertMany(
+    notificaciones.map(({ cuentaGit, colectivo, ...notificacion }) => notificacion)
 )
+
+/*
+cuentaGit y colectivo no son campos de la notificacion: dicen de quien es, y sirven para
+empujar el id al array del dueño (insertMany devuelve los documentos en el mismo orden)
+*/
+await Promise.all(notificaciones.map(({ cuentaGit, colectivo }, indice) => {
+    const referencia = { $addToSet: { notificaciones: notificacionesCreadas[indice]._id } }
+    return cuentaGit
+        ? ColaboradoraModel.findByIdAndUpdate(idColaboradora.get(cuentaGit), referencia)
+        : ColectivoModel.findByIdAndUpdate(idColectivo.get(colectivo), referencia)
+}))
 
 console.log(`Seed listo: ${habilidades.length} habilidades, ${colectivos.length} colectivos, ${perfiles.length} perfiles, ` +
     `${proyectos.length} proyectos, ${colaboradoras.length} colaboradoras, ${colaboraciones.length} colaboraciones, ` +

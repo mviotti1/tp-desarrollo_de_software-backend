@@ -1,20 +1,12 @@
 import mongoose from 'mongoose';
 
+/*
+la notificacion no sabe de quien es: la colaboradora y el colectivo guardan un array con
+las referencias a las suyas, asi que listar las de alguien es filtrar por esos ids
+*/
 const notificacionSchema = new mongoose.Schema({
-    emisor: {
-        id: {
-            type: mongoose.Schema.Types.ObjectId,
-            refPath: 'emisor.tipo',
-            required: function() { return this.emisor.tipo !== 'Sistema' }
-        },
-        tipo: { type: String, enum: ['Colectivo', 'Sistema'], required: true }
-    },
-    receptor: {
-        id: { type: mongoose.Schema.Types.ObjectId, refPath: 'receptor.tipo', required: true },
-        tipo: { type: String, enum: ['Colaboradora'], required: true }
-    },
-    mensaje: { type: String, required: true, trim: true },
-    estado: { type: String, enum: ['pendiente', 'leida'], default: 'pendiente' },
+    contenido: { type: String, required: true, trim: true },
+    leido: { type: Boolean, default: false },
     eliminado: { type: Boolean, default: false }
 },{
     timestamps: true,

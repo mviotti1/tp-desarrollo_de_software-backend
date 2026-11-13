@@ -7,6 +7,7 @@ export class Colaboradora {
     pronombres=[];
     presentacion;
     aceptaNotificaciones;
+    notificaciones=[];//solo las referencias a sus avisos
 
     constructor(nombreFantasia,cuentaGit, nombre, apellido, habilidades, pronombres,presentacion, aceptaNotificaciones){
         this.nombreFantasia=nombreFantasia;

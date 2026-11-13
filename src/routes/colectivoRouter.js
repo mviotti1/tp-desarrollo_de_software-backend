@@ -5,9 +5,12 @@ import { ColectivoSchema } from "../dtos/colectivoDto.js"
 import { finalizarProyectoSchema } from "../dtos/finalizarProyectoDto.js"
 import { ProyectoSchema } from "../dtos/proyectoDto.js"
 import { validadorBody } from "../middlewares/validadorBody.js"
+import { NotificacionController } from "../controllers/notificacionController.js"
+import { marcarLeidaSchema } from "../dtos/marcarLeidaDto.js"
 
 
 const colectivoController = new ColectivoController() 
+const notificacionController = new NotificacionController()
 const router = express.Router()
 
 router.route('/')
@@ -19,6 +22,13 @@ router.route('/:id/proyectos')
 
 router.route('/:id/proyectos/:id_proyecto')
     .patch(validadorBody(finalizarProyectoSchema), colectivoController.cambiarEstadoProyecto)
+
+//las notificaciones de un colectivo, delegadas al controller de notificacion
+router.route('/:id/notificaciones')
+    .get(notificacionController.obtenerPorColectivo)
+
+router.route('/:id/notificaciones/:id_notificacion')
+    .patch(validadorBody(marcarLeidaSchema), notificacionController.marcarLeidaDeColectivo)
 
     
 export default router

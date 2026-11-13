@@ -66,6 +66,11 @@ export class ColaboradoraService {
             })
     }
 
+    //el array de notificaciones es de la colaboradora, asi que la escritura pasa por aca
+    agregarNotificacion(idColaboradora, idNotificacion){
+        return this.colaboradoraRepository.agregarNotificacion(idColaboradora, idNotificacion)
+    }
+
     toDTO(colaboradora){
         return {
             _id: colaboradora._id,

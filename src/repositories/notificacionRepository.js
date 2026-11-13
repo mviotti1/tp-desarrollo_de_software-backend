@@ -1,4 +1,5 @@
 import { NotificacionModel } from "../schemas/notificacionSchema.js"
+import { paginar } from "./paginacion.js"
 
 export class NotificacionRepository {
     constructor() {
@@ -7,9 +8,8 @@ export class NotificacionRepository {
 
     guardar(notificacion) {
         return this.model.create({
-            emisor: notificacion.emisor,
-            receptor: notificacion.receptor,
-            mensaje: notificacion.mensaje,
+            contenido: notificacion.contenido,
+            leido: notificacion.leido,
         })
     }
 
@@ -17,11 +17,12 @@ export class NotificacionRepository {
         return this.model.findById(id);
     }
 
-    obtenerPorReceptor(idReceptor){
-        return this.model.find({'receptor.id': idReceptor, eliminado: false});
+    //el dueño tiene las referencias, asi que la pagina sale de filtrar por esos ids
+    obtenerPorIdsPaginado(ids, page, limit){
+        return paginar(this.model, {_id: {$in: ids}, eliminado: false}, page, limit);
     }
 
-    actualizarEstado(id, estado){
-        return this.model.findByIdAndUpdate(id, {estado: estado}, {new: true, runValidators: true});
+    marcarLeida(id){
+        return this.model.findByIdAndUpdate(id, {leido: true}, {new: true, runValidators: true});
     }
 }
