@@ -1074,6 +1074,29 @@
         ]
       }
     },
+    "/colaboraciones/{id}": {
+      "delete": {
+        "description": "",
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "colaboraciones"
+        ]
+      }
+    },
     "/ubicaciones/provincias": {
       "get": {
         "description": "",

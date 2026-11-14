@@ -11,6 +11,7 @@ describe("PostulacionService", () => {
     let proyectoService
     let habilidadService
     let colaboracionService
+    let colaboradoraService
     let postulacionService
 
     beforeEach(() => {
@@ -25,12 +26,14 @@ describe("PostulacionService", () => {
         proyectoService = { obtenerPorId: jest.fn() }
         habilidadService = { resolverCodigos: jest.fn() }
         colaboracionService = { crear: jest.fn() }
+        colaboradoraService = { obtenerPorId: jest.fn() }
         postulacionService = new PostulacionService({
             postulacionRepository,
             perfilService,
             proyectoService,
             habilidadService,
             colaboracionService,
+            colaboradoraService,
         })
     })
 
@@ -121,6 +124,39 @@ describe("PostulacionService", () => {
                 estado: "pendiente",
             })
             expect(resultado).not.toHaveProperty("cuentaGit")
+        })
+    })
+
+    describe("cancelarAceptada", () => {
+        const idProyecto = nuevoId()
+        const idPerfil = nuevoId()
+        const colaboracion = { _id: nuevoId(), id_proyecto: idProyecto, id_perfil: idPerfil, id_colaboradora: nuevoId() }
+
+        beforeEach(() => {
+            colaboradoraService.obtenerPorId.mockResolvedValue({ _id: colaboracion.id_colaboradora, cuentaGit: "lucia-dev" })
+        })
+
+        test("pasa a cancelada la postulación aceptada de ese perfil y esa colaboradora", async () => {
+            postulacionRepository.obtenerTodos.mockResolvedValue([{ _id: "p1" }])
+            postulacionRepository.actualizarEstado.mockResolvedValue({ _id: "p1", estado: "cancelada" })
+
+            await postulacionService.cancelarAceptada(colaboracion)
+
+            expect(postulacionRepository.obtenerTodos).toHaveBeenCalledWith({
+                id_proyecto: idProyecto,
+                id_perfil: idPerfil,
+                cuentaGit: "lucia-dev",
+                estado: "aceptada",
+            })
+            expect(postulacionRepository.actualizarEstado).toHaveBeenCalledWith("p1", "cancelada")
+        })
+
+        test("no cancela nada si la colaboración no nació de una postulación", async () => {
+            postulacionRepository.obtenerTodos.mockResolvedValue([])
+
+            await postulacionService.cancelarAceptada(colaboracion)
+
+            expect(postulacionRepository.actualizarEstado).not.toHaveBeenCalled()
         })
     })
 
@@ -230,6 +266,7 @@ describe("PostulacionService", () => {
             expect(postulacionRepository.contarAceptadas).toHaveBeenCalledWith(idProyecto, idPerfil)
             expect(colaboracionService.crear).toHaveBeenCalledWith({
                 proyectoId: idProyecto,
+                perfilId: idPerfil,
                 cuentaGit: "lucia-dev",
                 anonima: false,
             })

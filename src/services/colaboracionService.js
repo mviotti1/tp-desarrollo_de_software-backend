@@ -2,7 +2,7 @@ import { Colaboracion } from "../domain/colaboracion.js"
 import { ColaboracionRepository } from "../repositories/colaboracionRepository.js";
 import { ProyectoService } from "../services/proyectoService.js";
 import { ColaboradoraService } from "../services/colaboradoraService.js";
-import { ConflictError, UnprocessableEntityError } from "../errors/AppError.js"
+import { ConflictError, NotFoundError, UnprocessableEntityError } from "../errors/AppError.js"
 
 export class ColaboracionService {
     constructor({
@@ -22,14 +22,29 @@ export class ColaboracionService {
             this.proyectoService.obtenerPorId(datosColaboracion.proyectoId),
             this.colaboradoraService.obtenerPorCuentaGit(datosColaboracion.cuentaGit)
         ])
-            .then(([proyecto, colaboradora]) =>
-                this.validarColaboracion(proyecto, colaboradora)
+            .then(([proyecto, colaboradora]) => {
+                this.validarPerfilDelProyecto(proyecto, datosColaboracion.perfilId)
+
+                return this.validarColaboracion(proyecto, colaboradora)
                     .then(() => {
-                        const colaboracion = new Colaboracion(proyecto._id, colaboradora._id, datosColaboracion.anonima)
+                        const colaboracion = new Colaboracion(
+                            proyecto._id,
+                            datosColaboracion.perfilId,
+                            colaboradora._id,
+                            datosColaboracion.anonima
+                        )
                         return this.colaboracionRepository.guardar(colaboracion)
                             .then(colaboracion => this.toDTO(colaboracion))
                     })
-            )
+            })
+    }
+
+    //la colaboracion guarda por que perfil entro, y tiene que ser uno de los que pide el
+    //proyecto. mismo criterio que validarPostulacion: si no esta asociado, no existe
+    validarPerfilDelProyecto(proyecto, idPerfil) {
+        if(!(proyecto.perfilesRequeridos || []).some(id => id.equals(idPerfil))){
+            throw new NotFoundError(`El perfil ${idPerfil} no está asociado al proyecto ${proyecto._id}`)
+        }
     }
 
     cumpleAlgunPerfil(colaboradora, perfiles) {
@@ -53,6 +68,26 @@ export class ColaboracionService {
                 if(colaboracionExistente){
                     throw new ConflictError(`La colaboradora ${colaboradora.cuentaGit} ya está anotada en el proyecto ${proyecto._id}`)
                 }
+            })
+    }
+
+    /*
+    la baja es logica: la colaboracion deja de aparecer en los listados pero queda el
+    registro. devuelve la entidad y no el DTO a proposito, porque quien la llama necesita
+    el id_colaboradora para liberar el cupo y el DTO lo esconde si la colaboracion es anonima
+    */
+    eliminar(idColaboracion) {
+        return this.obtenerPorId(idColaboracion)
+            .then(() => this.colaboracionRepository.eliminar(idColaboracion))
+    }
+
+    obtenerPorId(idColaboracion) {
+        return this.colaboracionRepository.obtenerPorId(idColaboracion)
+            .then(colaboracion => {
+                if(!colaboracion || colaboracion.eliminado){
+                    throw new NotFoundError(`No existe la colaboración con id ${idColaboracion}`)
+                }
+                return colaboracion
             })
     }
 
@@ -84,6 +119,7 @@ export class ColaboracionService {
         return {
             _id: colaboracion._id,
             id_proyecto: colaboracion.id_proyecto,
+            id_perfil: colaboracion.id_perfil,
             id_colaboradora: colaboracion.anonima ? null : colaboracion.id_colaboradora,
             anonima: colaboracion.anonima,
         }

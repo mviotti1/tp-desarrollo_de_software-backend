@@ -5,6 +5,7 @@ import { PerfilService } from "./perfilService.js";
 import { ProyectoService } from "./proyectoService.js";
 import { HabilidadService } from "./habilidadService.js";
 import { ColaboracionService } from "./colaboracionService.js";
+import { ColaboradoraService } from "./colaboradoraService.js";
 
 const mismoId = (id, otroId) =>
     id && typeof id.equals === "function" ? id.equals(otroId) : String(id) === String(otroId)
@@ -15,13 +16,15 @@ export class PostulacionService {
         perfilService = new PerfilService(),
         proyectoService = new ProyectoService(),
         habilidadService = new HabilidadService(),
-        colaboracionService = new ColaboracionService()
+        colaboracionService = new ColaboracionService(),
+        colaboradoraService = new ColaboradoraService()
     } = {}) {
         this.postulacionRepository = postulacionRepository;
         this.perfilService = perfilService;
         this.proyectoService = proyectoService;
         this.habilidadService = habilidadService;
         this.colaboracionService = colaboracionService;
+        this.colaboradoraService = colaboradoraService;
     }
 
     crear(idProyecto, idPerfil, datosPostulacion) {
@@ -111,6 +114,7 @@ export class PostulacionService {
                 return this.validarCupoDisponible(postulacion.id_proyecto, postulacion.id_perfil)
                     .then(() => this.colaboracionService.crear({
                         proyectoId: postulacion.id_proyecto,
+                        perfilId: postulacion.id_perfil,
                         cuentaGit: postulacion.cuentaGit,
                         anonima: false
                     }))
@@ -120,6 +124,27 @@ export class PostulacionService {
                             .then(() => colaboracionCreada)
                     )
             })
+    }
+
+    /*
+    el cupo de un perfil se calcula contando postulaciones aceptadas, asi que cuando alguien
+    se desanota hay que sacar la suya de ese conteo: pasa a cancelada y el lugar queda libre.
+    cantidadColaboradoras no se toca, porque es el limite que fijo el colectivo.
+    la postulacion guarda la cuentaGit y la colaboracion el _id, de ahi la traduccion.
+    si la colaboracion no nacio de una postulacion, no hay nada que cancelar
+    */
+    cancelarAceptada(colaboracion){
+        return this.colaboradoraService.obtenerPorId(colaboracion.id_colaboradora)
+            .then(colaboradora => this.postulacionRepository.obtenerTodos({
+                id_proyecto: colaboracion.id_proyecto,
+                id_perfil: colaboracion.id_perfil,
+                cuentaGit: colaboradora.cuentaGit,
+                estado: 'aceptada',
+            }))
+            .then(postulaciones => Promise.all(
+                postulaciones.map(postulacion =>
+                    this.postulacionRepository.actualizarEstado(postulacion._id, 'cancelada'))
+            ))
     }
 
     obtenerPorId(idpostulacion){
