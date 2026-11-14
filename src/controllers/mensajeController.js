@@ -1,5 +1,6 @@
 import { MensajeService } from "../services/mensajeService.js";
 import { leerPaginacion } from "./paginacion.js";
+import { ROL_COLECTIVO } from "../domain/usuario.js";
 
 
 export class MensajeController {
@@ -10,15 +11,20 @@ export class MensajeController {
     }
 
     crear = (req,res,next) => {
-        return this.mensajeService.crear(req.body)
+        return this.mensajeService.crear(req.usuario.id, req.body)
             .then(mensajeCreado =>
                 res.status(201).json({ status: "success", data: mensajeCreado })
             )
     }
 
+    //cada uno ve su mensajeria: el rol del token decide cual de las dos consultas se hace
     obtenerTodos = (req,res,next) => {
         const { page, limit } = leerPaginacion(req.query)
-        return this.mensajeService.obtenerTodos(page, limit)
+        const pagina = req.usuario.rol === ROL_COLECTIVO
+            ? this.mensajeService.obtenerPorColectivo(req.usuario.id, page, limit)
+            : this.mensajeService.obtenerPorColaboradora(req.usuario.cuentaGit, page, limit)
+
+        return pagina
             .then(resultado =>
                 res.status(200).json({ status: "success", ...resultado })
             )

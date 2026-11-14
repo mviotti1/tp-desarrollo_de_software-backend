@@ -64,12 +64,16 @@ router.route('/:id_proyecto/perfiles/:id_perfil')
     .put(autenticar, autorizar(ROL_COLECTIVO), proyectoController.asociarPerfil)
     .delete(autenticar, autorizar(ROL_COLECTIVO), proyectoController.desasociarPerfil)
 
+/*
+se postula una colaboradora, y las revisa el colectivo: son dos roles distintos sobre la
+misma ruta. que sea el colectivo DE ESTE proyecto lo valida postulacionService
+*/
 router.route('/:id_proyecto/perfiles/:id_perfil/postulaciones')
-    .get(postulacionController.obtenerTodos)
-    .post(validadorBody(PostulacionSchema), postulacionController.crear)
+    .get(autenticar, autorizar(ROL_COLECTIVO), postulacionController.obtenerTodos)
+    .post(autenticar, autorizar(ROL_COLABORADORA), validadorBody(PostulacionSchema), postulacionController.crear)
 
 router.route('/:id_proyecto/perfiles/:id_perfil/postulaciones/:id_postulacion')
-    .patch(validadorBody(CambiarEstadoPostulacion), postulacionController.cambiarEstado)
+    .patch(autenticar, autorizar(ROL_COLECTIVO), validadorBody(CambiarEstadoPostulacion), postulacionController.cambiarEstado)
 
 //el avance del proyecto se ve publico, pero lo carga su colectivo
 router.route('/:id_proyecto/logros')
