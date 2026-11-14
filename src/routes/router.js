@@ -7,6 +7,7 @@ import perfilRouter from "./perfilRouter.js"
 import habilidadRouter from "./habilidadRouter.js"
 import colaboracionRouter from "./colaboracionRouter.js"
 import mensajeRouter from "./mensajeRouter.js"
+import notificacionRouter from "./notificacionRouter.js"
 import ubicacionRouter from "./ubicacionRouter.js"
 
 const router = express.Router()
@@ -21,8 +22,8 @@ router.use('/perfiles', perfilRouter)
 router.use('/habilidades', habilidadRouter)
 router.use('/colaboraciones', colaboracionRouter)
 router.use('/mensajes', mensajeRouter)
-//las notificaciones se piden por su dueño: /colaboradoras/:cuentaGit/notificaciones
-//y /colectivos/:id/notificaciones, asi que no tienen un router propio
+//las notificaciones son las de quien pregunta: el dueño sale del token y no de la ruta
+router.use('/notificaciones', notificacionRouter)
 router.use('/ubicaciones', ubicacionRouter)
 
 
