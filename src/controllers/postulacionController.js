@@ -1,4 +1,5 @@
 import { PostulacionService } from "../services/postulacionService.js";
+import { leerPaginacion } from "./paginacion.js";
 
 
 export class PostulacionController {
@@ -16,14 +17,17 @@ export class PostulacionController {
     }
 
     obtenerTodos = (req,res,next) => {
-        return this.postulacionService.obtenerTodos(req.params.id_proyecto, req.params.id_perfil)
-            .then(postulaciones =>
-                res.status(200).json({ status: "success", data: postulaciones })
+        const { page, limit } = leerPaginacion(req.query)
+        return this.postulacionService.obtenerTodos(req.params.id_proyecto, req.params.id_perfil, page, limit)
+            .then(resultado =>
+                res.status(200).json({ status: "success", ...resultado })
             )
     }
 
     cambiarEstado = (req, res, next) => {
-        return this.postulacionService.cambiarEstado(req.params.id_postulacion, req.body)
+        return this.postulacionService.cambiarEstado(
+            req.params.id_proyecto, req.params.id_perfil, req.params.id_postulacion, req.body
+        )
             .then(respuesta=>
                 res.status(200).json({ status: "success", data: respuesta })//uso respuesta por que puede devolver el rechazo o la colaboracion
             )

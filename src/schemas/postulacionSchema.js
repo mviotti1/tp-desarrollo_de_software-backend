@@ -9,6 +9,8 @@ const postulacionSchema = new mongoose.Schema({
     //no se puede setear por PATCH, solo se llega desanotandose
     estado: { type: String, enum: ['aceptada', 'rechazada', 'pendiente', 'cancelada'], default: 'pendiente' },
     id_proyecto: { type: mongoose.Schema.Types.ObjectId, ref: 'Proyecto', required: true },
+    //la decision se toma al postularse y se usa recien al aceptar, al crear la colaboracion
+    anonima: { type: Boolean, default: false },
     eliminado: { type: Boolean, default: false },
 },{
     timestamps: true,

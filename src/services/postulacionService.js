@@ -28,24 +28,28 @@ export class PostulacionService {
     }
 
     crear(idProyecto, idPerfil, datosPostulacion) {
-        return this.validarPostulacion(idProyecto, idPerfil)
+        return this.validarPostulacion(idProyecto, idPerfil, datosPostulacion.cuentaGit)
             .then(() => this.habilidadService.resolverCodigos(datosPostulacion.habilidades))
             .then(habilidades => {
                 const postulacion = new Postulacion(
                     idPerfil,
                     habilidades,
                     datosPostulacion.cuentaGit,
-                    idProyecto
+                    idProyecto,
+                    datosPostulacion.anonima
                 )
                 return this.postulacionRepository.guardar(postulacion)
                     .then(postulacion => this.toDTO(postulacion))
             })
     }
 
-    validarPostulacion(idProyecto, idPerfil) {
+    validarPostulacion(idProyecto, idPerfil, cuentaGit) {
         return Promise.all([
             this.proyectoService.obtenerPorId(idProyecto),
-            this.perfilService.obtenerPorId(idPerfil)
+            this.perfilService.obtenerPorId(idPerfil),
+            //la colaboradora tiene que existir: antes el problema recien aparecia cuando
+            //el colectivo intentaba aceptar, y la postulacion quedaba trabada
+            this.colaboradoraService.obtenerPorCuentaGit(cuentaGit)
         ])
             .then(([proyecto, perfil]) => {
                 if(proyecto.finalizado){
@@ -65,9 +69,28 @@ export class PostulacionService {
                     }
                 }
             })
+            .then(() => this.validarQueNoEsteYaPostulada(idProyecto, idPerfil, cuentaGit))
     }
 
-    obtenerTodos(idProyecto, idPerfil){
+    /*
+    no se puede postular dos veces al mismo perfil del mismo proyecto. una rechazada o una
+    cancelada no bloquean: puede volver a intentarlo, que es lo que corresponde despues de
+    un rechazo o de una baja
+    */
+    validarQueNoEsteYaPostulada(idProyecto, idPerfil, cuentaGit) {
+        return this.postulacionRepository.obtenerTodos({ id_proyecto: idProyecto, id_perfil: idPerfil, cuentaGit })
+            .then(postulaciones => {
+                const vigente = postulaciones.find(postulacion =>
+                    postulacion.estado === 'pendiente' || postulacion.estado === 'aceptada')
+                if(vigente){
+                    throw new ConflictError(
+                        `La colaboradora ${cuentaGit} ya tiene una postulación ${vigente.estado} para el perfil ${idPerfil}`
+                    )
+                }
+            })
+    }
+
+    obtenerTodos(idProyecto, idPerfil, page, limit){
         const filtro = {}
         if(idProyecto){
             filtro.id_proyecto = idProyecto
@@ -76,10 +99,11 @@ export class PostulacionService {
             filtro.id_perfil = idPerfil
         }
 
-        return this.postulacionRepository.obtenerTodos(filtro)
-            .then((postulaciones)=>{
-                return postulaciones.map(p => this.toDTO(p))
-            })
+        return this.postulacionRepository.obtenerTodosPaginado(filtro, page, limit)
+            .then(({ documentos, ...paginacion })=>({
+                data: documentos.map(postulacion => this.toDTO(postulacion)),
+                ...paginacion
+            }))
     }
 
     validarCupoDisponible(idProyecto, idPerfil){
@@ -88,6 +112,15 @@ export class PostulacionService {
             this.postulacionRepository.contarAceptadas(idProyecto, idPerfil)
         ])
             .then(([perfil, aceptadas]) => {
+                /*
+                el limite es opcional: sin cantidadColaboradoras el perfil no tiene tope.
+                el chequeo es explicito a proposito, porque la comparacion de abajo contra
+                undefined da false y "funcionaria" de casualidad
+                */
+                const sinLimite = perfil.cantidadColaboradoras === undefined || perfil.cantidadColaboradoras === null
+                if(sinLimite){
+                    return
+                }
                 if(aceptadas >= perfil.cantidadColaboradoras){
                     throw new ConflictError(
                         `El perfil ${idPerfil} ya tiene ocupados sus ${perfil.cantidadColaboradoras} cupos`
@@ -96,9 +129,11 @@ export class PostulacionService {
             })
     }
 
-    cambiarEstado(idPostulacion, nuevoEstado){
+    cambiarEstado(idProyecto, idPerfil, idPostulacion, nuevoEstado){
         return this.obtenerPorId(idPostulacion)
             .then(postulacion => {
+                this.validarQueSeaDelPerfil(postulacion, idProyecto, idPerfil)
+
                 if(postulacion.estado !== 'pendiente'){
                     throw new ConflictError(
                         `La postulación ${idPostulacion} ya está ${postulacion.estado}`
@@ -116,7 +151,7 @@ export class PostulacionService {
                         proyectoId: postulacion.id_proyecto,
                         perfilId: postulacion.id_perfil,
                         cuentaGit: postulacion.cuentaGit,
-                        anonima: false
+                        anonima: postulacion.anonima
                     }))
                     .then(colaboracionCreada =>
                         this.postulacionRepository
@@ -147,6 +182,19 @@ export class PostulacionService {
             ))
     }
 
+    /*
+    el PATCH viaja anidado en /proyectos/:id_proyecto/perfiles/:id_perfil/postulaciones/:id,
+    asi que la postulacion tiene que ser de ese proyecto y de ese perfil. sin esto se podia
+    aceptar la postulacion de un proyecto entrando por la URL de otro
+    */
+    validarQueSeaDelPerfil(postulacion, idProyecto, idPerfil){
+        if(!mismoId(postulacion.id_proyecto, idProyecto) || !mismoId(postulacion.id_perfil, idPerfil)){
+            throw new NotFoundError(
+                `No existe la postulación ${postulacion._id} para el perfil ${idPerfil} del proyecto ${idProyecto}`
+            )
+        }
+    }
+
     obtenerPorId(idpostulacion){
         return this.postulacionRepository.obtenerPorId(idpostulacion)
             .then(postulacion => {
@@ -163,7 +211,8 @@ export class PostulacionService {
             id_perfil: postulacion.id_perfil,
             habilidades: postulacion.habilidades,
             estado: postulacion.estado,
-            id_proyecto: postulacion.id_proyecto
+            id_proyecto: postulacion.id_proyecto,
+            anonima: postulacion.anonima
         }
 
         //los datos personales recien se liberan cuando la postulacion fue aceptada

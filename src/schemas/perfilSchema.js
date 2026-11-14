@@ -14,7 +14,8 @@ const perfilSchema = new mongoose.Schema({
     modalidadColaboracion: { type: String, required: true, enum: ['gratuita', 'incentivada', 'contratacion'] },
     estadoPostulaciones: { type: String, enum: ['abiertas', 'cerradas'], default: 'abiertas' },
     fechaFinPostulaciones: { type: Date },
-    cantidadColaboradoras: { type: Number, required: true, min: 1 },
+    //sin valor significa sin tope, asi que no es required. el min evita un limite de 0
+    cantidadColaboradoras: { type: Number, min: 1 },
     eliminado: { type: Boolean, default: false }
 },{
     timestamps: true,

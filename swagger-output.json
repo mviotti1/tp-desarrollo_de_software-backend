@@ -528,6 +528,10 @@
                   "cuentaGit": {
                     "type": "string",
                     "minLength": 1
+                  },
+                  "anonima": {
+                    "default": false,
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -870,8 +874,7 @@
                   "tipoCompromiso",
                   "habilidadesRequeridas",
                   "habilidadesOpcionales",
-                  "modalidadColaboracion",
-                  "cantidadColaboradoras"
+                  "modalidadColaboracion"
                 ],
                 "additionalProperties": false
               }
@@ -998,8 +1001,7 @@
                   "tipoCompromiso",
                   "habilidadesRequeridas",
                   "habilidadesOpcionales",
-                  "modalidadColaboracion",
-                  "cantidadColaboradoras"
+                  "modalidadColaboracion"
                 ],
                 "additionalProperties": false
               }

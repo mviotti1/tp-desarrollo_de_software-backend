@@ -1,4 +1,5 @@
 import { PostulacionModel } from "../schemas/postulacionSchema.js";
+import { paginar } from "./paginacion.js";
 
 export class PostulacionRepository {
     constructor() {
@@ -12,11 +13,18 @@ export class PostulacionRepository {
             cuentaGit: postulacion.cuentaGit,
             estado: postulacion.estado,
             id_proyecto: postulacion.id_proyecto,
+            anonima: postulacion.anonima,
         })
     }
 
     obtenerTodos(filtro = {}){
         return this.model.find({ ...filtro, eliminado: false });
+    }
+
+    //la version paginada va al lado: a obtenerTodos lo siguen usando las validaciones
+    //internas, que necesitan el conjunto completo
+    obtenerTodosPaginado(filtro, page, limit){
+        return paginar(this.model, { ...filtro, eliminado: false }, page, limit);
     }
 
     actualizarEstado(id, nuevoEstado){

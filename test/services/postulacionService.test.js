@@ -19,6 +19,7 @@ describe("PostulacionService", () => {
             guardar: jest.fn(),
             obtenerTodos: jest.fn(),
             obtenerPorId: jest.fn(),
+            obtenerTodosPaginado: jest.fn(),
             actualizarEstado: jest.fn(),
             contarAceptadas: jest.fn(),
         }
@@ -26,7 +27,7 @@ describe("PostulacionService", () => {
         proyectoService = { obtenerPorId: jest.fn() }
         habilidadService = { resolverCodigos: jest.fn() }
         colaboracionService = { crear: jest.fn() }
-        colaboradoraService = { obtenerPorId: jest.fn() }
+        colaboradoraService = { obtenerPorId: jest.fn(), obtenerPorCuentaGit: jest.fn() }
         postulacionService = new PostulacionService({
             postulacionRepository,
             perfilService,
@@ -50,37 +51,70 @@ describe("PostulacionService", () => {
             perfil = { _id: idPerfil, estadoPostulaciones: "abiertas" }
             proyectoService.obtenerPorId.mockResolvedValue(proyecto)
             perfilService.obtenerPorId.mockResolvedValue(perfil)
+            colaboradoraService.obtenerPorCuentaGit.mockResolvedValue({ _id: nuevoId(), cuentaGit: "lucia-dev" })
+            postulacionRepository.obtenerTodos.mockResolvedValue([])
         })
 
         test("acepta cuando el perfil pertenece al proyecto y las postulaciones están abiertas", async () => {
-            await expect(postulacionService.validarPostulacion(idProyecto, idPerfil)).resolves.toBeUndefined()
+            await expect(postulacionService.validarPostulacion(idProyecto, idPerfil, "lucia-dev")).resolves.toBeUndefined()
+        })
+
+        test("rechaza con NotFoundError si la colaboradora no existe", async () => {
+            colaboradoraService.obtenerPorCuentaGit.mockRejectedValue(new NotFoundError("No existe la colaboradora"))
+
+            await expect(postulacionService.validarPostulacion(idProyecto, idPerfil, "no-existe"))
+                .rejects.toThrow(NotFoundError)
+        })
+
+        test("rechaza con ConflictError si ya tiene una postulación pendiente para ese perfil", async () => {
+            postulacionRepository.obtenerTodos.mockResolvedValue([{ _id: "p1", estado: "pendiente" }])
+
+            await expect(postulacionService.validarPostulacion(idProyecto, idPerfil, "lucia-dev"))
+                .rejects.toThrow(ConflictError)
+        })
+
+        test("rechaza con ConflictError si ya tiene una aceptada para ese perfil", async () => {
+            postulacionRepository.obtenerTodos.mockResolvedValue([{ _id: "p1", estado: "aceptada" }])
+
+            await expect(postulacionService.validarPostulacion(idProyecto, idPerfil, "lucia-dev"))
+                .rejects.toThrow(ConflictError)
+        })
+
+        test("deja postularse de nuevo si la anterior fue rechazada o cancelada", async () => {
+            postulacionRepository.obtenerTodos.mockResolvedValue([
+                { _id: "p1", estado: "rechazada" },
+                { _id: "p2", estado: "cancelada" },
+            ])
+
+            await expect(postulacionService.validarPostulacion(idProyecto, idPerfil, "lucia-dev"))
+                .resolves.toBeUndefined()
         })
 
         test("rechaza con ConflictError si el proyecto está finalizado", async () => {
             proyecto.finalizado = true
 
-            await expect(postulacionService.validarPostulacion(idProyecto, idPerfil))
+            await expect(postulacionService.validarPostulacion(idProyecto, idPerfil, "lucia-dev"))
                 .rejects.toThrow(ConflictError)
         })
 
         test("rechaza con NotFoundError si el perfil no está asociado al proyecto", async () => {
             proyecto.perfilesRequeridos = [nuevoId()]
 
-            await expect(postulacionService.validarPostulacion(idProyecto, idPerfil))
+            await expect(postulacionService.validarPostulacion(idProyecto, idPerfil, "lucia-dev"))
                 .rejects.toThrow(NotFoundError)
         })
 
         test("rechaza con ConflictError si las postulaciones están cerradas", async () => {
             perfil.estadoPostulaciones = "cerradas"
 
-            await expect(postulacionService.validarPostulacion(idProyecto, idPerfil))
+            await expect(postulacionService.validarPostulacion(idProyecto, idPerfil, "lucia-dev"))
                 .rejects.toThrow(ConflictError)
         })
 
         test("rechaza con ConflictError si pasó la fecha fin de postulaciones", async () => {
             perfil.fechaFinPostulaciones = new Date(Date.now() - 24 * 60 * 60 * 1000)
 
-            await expect(postulacionService.validarPostulacion(idProyecto, idPerfil))
+            await expect(postulacionService.validarPostulacion(idProyecto, idPerfil, "lucia-dev"))
                 .rejects.toThrow(ConflictError)
         })
     })
@@ -96,6 +130,8 @@ describe("PostulacionService", () => {
                 perfilesRequeridos: [idPerfil],
             })
             perfilService.obtenerPorId.mockResolvedValue({ _id: idPerfil, estadoPostulaciones: "abiertas" })
+            colaboradoraService.obtenerPorCuentaGit.mockResolvedValue({ _id: nuevoId(), cuentaGit: "lucia-dev" })
+            postulacionRepository.obtenerTodos.mockResolvedValue([])
             habilidadService.resolverCodigos.mockResolvedValue([idHabilidad])
             postulacionRepository.guardar.mockImplementation(postulacion =>
                 Promise.resolve({ ...postulacion, _id: "p1" })
@@ -122,6 +158,7 @@ describe("PostulacionService", () => {
                 id_proyecto: idProyecto,
                 habilidades: [idHabilidad],
                 estado: "pendiente",
+                anonima: false,
             })
             expect(resultado).not.toHaveProperty("cuentaGit")
         })
@@ -161,22 +198,25 @@ describe("PostulacionService", () => {
     })
 
     describe("obtenerTodos", () => {
-        test("filtra por proyecto y perfil, y oculta la cuenta git de las pendientes", async () => {
+        test("filtra por proyecto y perfil, pagina, y oculta la cuenta git de las pendientes", async () => {
             const idProyecto = nuevoId()
             const idPerfil = nuevoId()
-            postulacionRepository.obtenerTodos.mockResolvedValue([
-                { _id: "p1", id_perfil: idPerfil, id_proyecto: idProyecto, habilidades: ["h1"], estado: "pendiente", cuentaGit: "lucia-dev" },
-                { _id: "p2", id_perfil: idPerfil, id_proyecto: idProyecto, habilidades: ["h2"], estado: "aceptada", cuentaGit: "lucia-dev" },
-            ])
-
-            const [pendiente, aceptada] = await postulacionService.obtenerTodos(idProyecto, idPerfil)
-
-            expect(postulacionRepository.obtenerTodos).toHaveBeenCalledWith({
-                id_proyecto: idProyecto,
-                id_perfil: idPerfil,
+            postulacionRepository.obtenerTodosPaginado.mockResolvedValue({
+                documentos: [
+                    { _id: "p1", id_perfil: idPerfil, id_proyecto: idProyecto, habilidades: ["h1"], estado: "pendiente", cuentaGit: "lucia-dev" },
+                    { _id: "p2", id_perfil: idPerfil, id_proyecto: idProyecto, habilidades: ["h2"], estado: "aceptada", cuentaGit: "lucia-dev" },
+                ],
+                page: 1, limit: 5, total: 2, totalPages: 1,
             })
-            expect(pendiente).not.toHaveProperty("cuentaGit")
-            expect(aceptada.cuentaGit).toBe("lucia-dev")
+
+            const resultado = await postulacionService.obtenerTodos(idProyecto, idPerfil, 1, 5)
+
+            expect(postulacionRepository.obtenerTodosPaginado).toHaveBeenCalledWith(
+                { id_proyecto: idProyecto, id_perfil: idPerfil }, 1, 5
+            )
+            expect(resultado.total).toBe(2)
+            expect(resultado.data[0]).not.toHaveProperty("cuentaGit")
+            expect(resultado.data[1].cuentaGit).toBe("lucia-dev")
         })
     })
 
@@ -196,6 +236,14 @@ describe("PostulacionService", () => {
             await expect(postulacionService.validarCupoDisponible(idProyecto, idPerfil))
                 .resolves.toBeUndefined()
             expect(postulacionRepository.contarAceptadas).toHaveBeenCalledWith(idProyecto, idPerfil)
+        })
+
+        test("no rechaza nunca si el perfil no tiene límite", async () => {
+            perfilService.obtenerPorId.mockResolvedValue({ _id: idPerfil })
+            postulacionRepository.contarAceptadas.mockResolvedValue(47)
+
+            await expect(postulacionService.validarCupoDisponible(idProyecto, idPerfil))
+                .resolves.toBeUndefined()
         })
 
         test("rechaza con ConflictError cuando el cupo está lleno", async () => {
@@ -230,6 +278,7 @@ describe("PostulacionService", () => {
                 habilidades: ["h1"],
                 estado: "pendiente",
                 cuentaGit: "lucia-dev",
+                anonima: false,
             }
             postulacionRepository.obtenerPorId.mockResolvedValue(postulacion)
             perfilService.obtenerPorId.mockResolvedValue({ _id: idPerfil, cantidadColaboradoras: 2 })
@@ -246,7 +295,7 @@ describe("PostulacionService", () => {
         })
 
         test("rechaza la postulación sin crear colaboración", async () => {
-            const resultado = await postulacionService.cambiarEstado("p1", { estado: "rechazada" })
+            const resultado = await postulacionService.cambiarEstado(idProyecto, idPerfil, "p1", { estado: "rechazada" })
 
             expect(postulacionRepository.actualizarEstado).toHaveBeenCalledWith("p1", "rechazada")
             expect(colaboracionService.crear).not.toHaveBeenCalled()
@@ -257,11 +306,12 @@ describe("PostulacionService", () => {
                 id_proyecto: idProyecto,
                 habilidades: ["h1"],
                 estado: "rechazada",
+                anonima: false,
             })
         })
 
         test("acepta la postulación creando la colaboración", async () => {
-            const resultado = await postulacionService.cambiarEstado("p1", { estado: "aceptada" })
+            const resultado = await postulacionService.cambiarEstado(idProyecto, idPerfil, "p1", { estado: "aceptada" })
 
             expect(postulacionRepository.contarAceptadas).toHaveBeenCalledWith(idProyecto, idPerfil)
             expect(colaboracionService.crear).toHaveBeenCalledWith({
@@ -279,10 +329,20 @@ describe("PostulacionService", () => {
             })
         })
 
+        test("le pasa a la colaboración si la postulación era anónima", async () => {
+            postulacion.anonima = true
+
+            await postulacionService.cambiarEstado(idProyecto, idPerfil, "p1", { estado: "aceptada" })
+
+            expect(colaboracionService.crear).toHaveBeenCalledWith(
+                expect.objectContaining({ anonima: true })
+            )
+        })
+
         test("no acepta si el cupo está lleno", async () => {
             postulacionRepository.contarAceptadas.mockResolvedValue(2)
 
-            await expect(postulacionService.cambiarEstado("p1", { estado: "aceptada" }))
+            await expect(postulacionService.cambiarEstado(idProyecto, idPerfil, "p1", { estado: "aceptada" }))
                 .rejects.toThrow(ConflictError)
             expect(colaboracionService.crear).not.toHaveBeenCalled()
             expect(postulacionRepository.actualizarEstado).not.toHaveBeenCalled()
@@ -291,15 +351,27 @@ describe("PostulacionService", () => {
         test("no acepta si la colaboración no se pudo crear", async () => {
             colaboracionService.crear.mockRejectedValue(new ConflictError("La colaboradora ya está anotada"))
 
-            await expect(postulacionService.cambiarEstado("p1", { estado: "aceptada" }))
+            await expect(postulacionService.cambiarEstado(idProyecto, idPerfil, "p1", { estado: "aceptada" }))
                 .rejects.toThrow(ConflictError)
+            expect(postulacionRepository.actualizarEstado).not.toHaveBeenCalled()
+        })
+
+        test("rechaza con NotFoundError si la postulación no es de ese proyecto", async () => {
+            await expect(postulacionService.cambiarEstado(nuevoId(), idPerfil, "p1", { estado: "aceptada" }))
+                .rejects.toThrow(NotFoundError)
+            expect(postulacionRepository.actualizarEstado).not.toHaveBeenCalled()
+        })
+
+        test("rechaza con NotFoundError si la postulación no es de ese perfil", async () => {
+            await expect(postulacionService.cambiarEstado(idProyecto, nuevoId(), "p1", { estado: "aceptada" }))
+                .rejects.toThrow(NotFoundError)
             expect(postulacionRepository.actualizarEstado).not.toHaveBeenCalled()
         })
 
         test("rechaza con ConflictError si la postulación ya fue procesada", async () => {
             postulacion.estado = "aceptada"
 
-            await expect(postulacionService.cambiarEstado("p1", { estado: "rechazada" }))
+            await expect(postulacionService.cambiarEstado(idProyecto, idPerfil, "p1", { estado: "rechazada" }))
                 .rejects.toThrow(ConflictError)
             expect(postulacionRepository.actualizarEstado).not.toHaveBeenCalled()
         })
