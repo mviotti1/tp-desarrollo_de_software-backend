@@ -7,7 +7,7 @@ import { ColectivoSchema } from "./src/dtos/colectivoDto.js"
 import { ProyectoSchema } from "./src/dtos/proyectoDto.js"
 import { finalizarProyectoSchema } from "./src/dtos/finalizarProyectoDto.js"
 import { PerfilSchema } from "./src/dtos/perfilDto.js"
-import { ColaboracionSchema } from "./src/dtos/colaboracionDto.js"
+import { PostulacionSchema, CambiarEstadoPostulacion } from "./src/dtos/postulacionDto.js"
 import { notificacionSchema } from "./src/dtos/notificacionDto.js"
 import { cambiarEstadoNotificacionSchema } from "./src/dtos/cambiarEstadoNotificacionDto.js"
 import { LogroSchema, LogroUpdateSchema } from "./src/dtos/logroDto.js"
@@ -34,7 +34,8 @@ const bodies = [
     { metodo: "patch", ruta: "/colectivos/{id}/proyectos/{id_proyecto}", dto: finalizarProyectoSchema },
     { metodo: "post", ruta: "/perfiles/", dto: PerfilSchema },
     { metodo: "patch", ruta: "/perfiles/{id_perfil}", dto: PerfilSchema },
-    { metodo: "post", ruta: "/colaboraciones/", dto: ColaboracionSchema },
+    { metodo: "post", ruta: "/proyectos/{id_proyecto}/perfiles/{id_perfil}/postulaciones", dto: PostulacionSchema },
+    { metodo: "patch", ruta: "/proyectos/{id_proyecto}/perfiles/{id_perfil}/postulaciones/{id_postulacion}", dto: CambiarEstadoPostulacion },
     { metodo: "post", ruta: "/notificaciones/", dto: notificacionSchema },
     { metodo: "patch", ruta: "/notificaciones/{id}", dto: cambiarEstadoNotificacionSchema },
     { metodo: "post", ruta: "/proyectos/{id_proyecto}/logros", dto: LogroSchema },

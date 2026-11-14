@@ -8,6 +8,7 @@ export class ColaboracionRepository {
     guardar(colaboracion) {
         return this.model.create({
             id_proyecto: colaboracion.id_proyecto,
+            id_perfil: colaboracion.id_perfil,
             id_colaboradora: colaboracion.id_colaboradora,
             anonima: colaboracion.anonima,
         })
@@ -23,6 +24,10 @@ export class ColaboracionRepository {
 
     obtenerPorColaboradora(idColaboradora){
         return this.model.find({id_colaboradora: idColaboradora, eliminado: false});
+    }
+
+    obtenerPorId(id){
+        return this.model.findById(id);
     }
 
     obtener(idProyecto, idColaboradora){

@@ -456,6 +456,160 @@
         ]
       }
     },
+    "/proyectos/{id_proyecto}/perfiles/{id_perfil}/postulaciones": {
+      "get": {
+        "description": "",
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "parameters": [
+          {
+            "name": "id_proyecto",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id_perfil",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "proyectos"
+        ]
+      },
+      "post": {
+        "description": "",
+        "parameters": [
+          {
+            "name": "id_proyecto",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id_perfil",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "habilidades": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "cuentaGit": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "anonima": {
+                    "default": false,
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "habilidades",
+                  "cuentaGit"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "tags": [
+          "proyectos"
+        ]
+      }
+    },
+    "/proyectos/{id_proyecto}/perfiles/{id_perfil}/postulaciones/{id_postulacion}": {
+      "patch": {
+        "description": "",
+        "parameters": [
+          {
+            "name": "id_proyecto",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id_perfil",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id_postulacion",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "estado": {
+                    "type": "string",
+                    "enum": [
+                      "aceptada",
+                      "rechazada"
+                    ]
+                  }
+                },
+                "required": [
+                  "estado"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "tags": [
+          "proyectos"
+        ]
+      }
+    },
     "/proyectos/{id_proyecto}/logros": {
       "get": {
         "description": "",
@@ -696,6 +850,23 @@
                       "incentivada",
                       "contratacion"
                     ]
+                  },
+                  "estadoPostulaciones": {
+                    "default": "abiertas",
+                    "type": "string",
+                    "enum": [
+                      "abiertas",
+                      "cerradas"
+                    ]
+                  },
+                  "fechaFinPostulaciones": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "cantidadColaboradoras": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
                   }
                 },
                 "required": [
@@ -806,6 +977,23 @@
                       "incentivada",
                       "contratacion"
                     ]
+                  },
+                  "estadoPostulaciones": {
+                    "default": "abiertas",
+                    "type": "string",
+                    "enum": [
+                      "abiertas",
+                      "cerradas"
+                    ]
+                  },
+                  "fechaFinPostulaciones": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "cantidadColaboradoras": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
                   }
                 },
                 "required": [
@@ -886,42 +1074,26 @@
         "tags": [
           "colaboraciones"
         ]
-      },
-      "post": {
+      }
+    },
+    "/colaboraciones/{id}": {
+      "delete": {
         "description": "",
         "responses": {
           "default": {
             "description": ""
           }
         },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "proyectoId": {
-                    "type": "string"
-                  },
-                  "cuentaGit": {
-                    "type": "string"
-                  },
-                  "anonima": {
-                    "default": false,
-                    "type": "boolean"
-                  }
-                },
-                "required": [
-                  "proyectoId",
-                  "cuentaGit"
-                ],
-                "additionalProperties": false
-              }
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
             }
           }
-        },
-        "parameters": [],
+        ],
         "tags": [
           "colaboraciones"
         ]

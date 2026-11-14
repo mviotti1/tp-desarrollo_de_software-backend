@@ -6,8 +6,8 @@ import { ColectivoModel } from "./src/schemas/colectivoSchema.js"
 import { PerfilModel } from "./src/schemas/perfilSchema.js"
 import { ProyectoModel } from "./src/schemas/proyectoSchema.js"
 import { ColaboracionModel } from "./src/schemas/colaboracionSchema.js"
+import { PostulacionModel } from "./src/schemas/postulacionSchema.js"
 import { NotificacionModel } from "./src/schemas/notificacionSchema.js"
-import { MensajeModel } from "./src/schemas/mensajeSchema.js"
 import { LogroModel } from "./src/schemas/logroSchema.js"
 
 /*
@@ -40,13 +40,14 @@ const colectivos = [
 ]
 
 const perfiles = [
-    { clave: "frontend", descripcion: "Desarrollo frontend con React", requeridas: ["Desarrollo Web React"], opcionales: ["Diseño UX UI"], tipoCompromiso: { tipo: "horas_semanales", horas: 10 }, modalidadColaboracion: "gratuita" },
-    { clave: "backend", descripcion: "Desarrollo backend con Node", requeridas: ["Desarrollo Backend Node", "Bases de Datos MongoDB"], opcionales: ["DevOps con Docker"], tipoCompromiso: { tipo: "horas_mensuales", horas: 15 }, modalidadColaboracion: "incentivada" },
-    { clave: "tester", descripcion: "Tester", requeridas: ["Testing E2E con Cypress"], opcionales: ["Uso de Soap UI"], tipoCompromiso: { tipo: "horas_mensuales", horas: 5 }, modalidadColaboracion: "gratuita" },
-    { clave: "datos", descripcion: "Analista de datos", requeridas: ["Analisis de Datos con Pandas"], opcionales: ["Bases de Datos MongoDB"], tipoCompromiso: { tipo: "horas_mensuales", horas: 15 }, modalidadColaboracion: "incentivada" },
-    { clave: "ux", descripcion: "Diseño de experiencia de usuario", requeridas: ["Diseño UX UI"], opcionales: ["Desarrollo Web React"], tipoCompromiso: { tipo: "horas_totales", horas: 20 }, modalidadColaboracion: "gratuita" },
-    { clave: "devops", descripcion: "DevOps", requeridas: ["DevOps con Docker"], opcionales: ["Documentacion Tecnica"], tipoCompromiso: { tipo: "horas_semanales", horas: 8 }, modalidadColaboracion: "contratacion" },
-    { clave: "docs", descripcion: "Documentación técnica", requeridas: ["Documentacion Tecnica"], opcionales: ["Desarrollo Backend Node"], tipoCompromiso: { tipo: "horas_totales", horas: 30 }, modalidadColaboracion: "gratuita" },
+    { clave: "frontend", descripcion: "Desarrollo frontend con React", requeridas: ["Desarrollo Web React"], opcionales: ["Diseño UX UI"], tipoCompromiso: { tipo: "horas_semanales", horas: 10 }, modalidadColaboracion: "gratuita", estadoPostulaciones: "abiertas", cantidadColaboradoras: 3 },
+    { clave: "backend", descripcion: "Desarrollo backend con Node", requeridas: ["Desarrollo Backend Node", "Bases de Datos MongoDB"], opcionales: ["DevOps con Docker"], tipoCompromiso: { tipo: "horas_mensuales", horas: 15 }, modalidadColaboracion: "incentivada", estadoPostulaciones: "abiertas", cantidadColaboradoras: 2 },
+    { clave: "tester", descripcion: "Tester", requeridas: ["Testing E2E con Cypress"], opcionales: ["Uso de Soap UI"], tipoCompromiso: { tipo: "horas_mensuales", horas: 5 }, modalidadColaboracion: "gratuita", estadoPostulaciones: "abiertas", cantidadColaboradoras: 2 },
+    { clave: "datos", descripcion: "Analista de datos", requeridas: ["Analisis de Datos con Pandas"], opcionales: ["Bases de Datos MongoDB"], tipoCompromiso: { tipo: "horas_mensuales", horas: 15 }, modalidadColaboracion: "incentivada", estadoPostulaciones: "abiertas", cantidadColaboradoras: 1 },
+    { clave: "ux", descripcion: "Diseño de experiencia de usuario", requeridas: ["Diseño UX UI"], opcionales: ["Desarrollo Web React"], tipoCompromiso: { tipo: "horas_totales", horas: 20 }, modalidadColaboracion: "gratuita", estadoPostulaciones: "abiertas", cantidadColaboradoras: 2 },
+    { clave: "devops", descripcion: "DevOps", requeridas: ["DevOps con Docker"], opcionales: ["Documentacion Tecnica"], tipoCompromiso: { tipo: "horas_semanales", horas: 8 }, modalidadColaboracion: "contratacion", estadoPostulaciones: "abiertas", cantidadColaboradoras: 1 },
+    //docs queda sin cantidadColaboradoras a proposito: es el caso del perfil sin tope
+    { clave: "docs", descripcion: "Documentación técnica", requeridas: ["Documentacion Tecnica"], opcionales: ["Desarrollo Backend Node"], tipoCompromiso: { tipo: "horas_totales", horas: 30 }, modalidadColaboracion: "gratuita", estadoPostulaciones: "abiertas" },
 ]
 
 
@@ -69,14 +70,14 @@ const colaboradoras = [
 
 //cada una cumple todas las habilidades requeridas de algun perfil del proyecto
 const colaboraciones = [
-    { proyecto: "Portal de donaciones", cuentaGit: "lucia-dev" },
-    { proyecto: "Portal de donaciones", cuentaGit: "nodo-norte", anonima: true },
-    { proyecto: "Portal de donaciones", cuentaGit: "tester-anon" },
-    { proyecto: "Mapa de comedores", cuentaGit: "lucia-dev" },
-    { proyecto: "Mapa de comedores", cuentaGit: "pixel-ux" },
-    { proyecto: "Monitoreo de calidad del agua", cuentaGit: "datamate" },
-    { proyecto: "Monitoreo de calidad del agua", cuentaGit: "docker-dani", anonima: true },
-    { proyecto: "Registro de asambleas", cuentaGit: "nodo-norte" },
+    { proyecto: "Portal de donaciones", perfil: "frontend", cuentaGit: "lucia-dev" },
+    { proyecto: "Portal de donaciones", perfil: "backend", cuentaGit: "nodo-norte", anonima: true },
+    { proyecto: "Portal de donaciones", perfil: "tester", cuentaGit: "tester-anon" },
+    { proyecto: "Mapa de comedores", perfil: "frontend", cuentaGit: "lucia-dev" },
+    { proyecto: "Mapa de comedores", perfil: "ux", cuentaGit: "pixel-ux" },
+    { proyecto: "Monitoreo de calidad del agua", perfil: "datos", cuentaGit: "datamate" },
+    { proyecto: "Monitoreo de calidad del agua", perfil: "devops", cuentaGit: "docker-dani", anonima: true },
+    { proyecto: "Registro de asambleas", perfil: "backend", cuentaGit: "nodo-norte" },
 ]
 
 //varios logros por proyecto para que se vea el avance en el tiempo. "Sitio institucional" queda sin ninguno a proposito
@@ -92,31 +93,21 @@ const logros = [
 ]
 
 /*
-las notificaciones son avisos sueltos: el dueño guarda la referencia, asi que primero se
-insertan y despues se empuja cada id al array de su colaboradora o de su colectivo.
-los textos son los que redacta el dominio (ver domain/notificacion.js)
+el emisor puede ser un colectivo o el sistema (sin colectivo no lleva id, ver notificacionSchema).
+las colaboradoras elegidas cumplen algun perfil de algun proyecto del colectivo que las invita,
+que es lo que exige NotificacionService.validarNotificacion
 */
 const notificaciones = [
-    { cuentaGit: "lucia-dev", contenido: "Nuevo mensaje de Fundación Manos Abiertas", leido: true },
-    { cuentaGit: "nodo-norte", contenido: "Nuevo mensaje de Fundación Manos Abiertas", leido: true },
-    { cuentaGit: "tester-anon", contenido: "Nuevo mensaje de Fundación Manos Abiertas", leido: false },
-    { cuentaGit: "docker-dani", contenido: "Nuevo mensaje de ONG Agua para Todos", leido: true },
-    { cuentaGit: "pixel-ux", contenido: "Nuevo proyecto Mapa de comedores compatible con tus habilidades", leido: false },
-    { cuentaGit: "datamate", contenido: "Nuevo proyecto Monitoreo de calidad del agua compatible con tus habilidades", leido: false },
-    { colectivo: "Fundación Manos Abiertas", contenido: "Nueva colaboradora lucia-dev compatible con el perfil Frontend del proyecto Portal de donaciones", leido: false },
-    { colectivo: "ONG Agua para Todos", contenido: "Nueva colaboradora datamate compatible con el perfil Analista de datos del proyecto Monitoreo de calidad del agua", leido: true },
-    { colectivo: "Asociación Barrial Villa Esperanza", contenido: "Nueva colaboradora pixel-ux compatible con el perfil UX del proyecto Mapa de comedores", leido: false },
-]
-
-/*
-el mensaje relaciona un colectivo con una colaboradora y nada mas: no esta atado a un
-proyecto ni a un perfil. las notificaciones de "Nuevo mensaje de ..." son las de estos
-*/
-const mensajes = [
-    { colectivo: "Fundación Manos Abiertas", cuentaGit: "lucia-dev", contenido: "Hola Lucía, buscamos quien haga el frontend del Portal de donaciones. ¿Te sumás?" },
-    { colectivo: "Fundación Manos Abiertas", cuentaGit: "nodo-norte", contenido: "Necesitamos backend para el Portal de donaciones, son 15 horas mensuales." },
-    { colectivo: "Fundación Manos Abiertas", cuentaGit: "tester-anon", contenido: "¿Nos darías una mano con las pruebas end to end del portal?" },
-    { colectivo: "ONG Agua para Todos", cuentaGit: "docker-dani", contenido: "Buscamos quien nos ayude a desplegar el panel de monitoreo." },
+    { colectivo: "Fundación Manos Abiertas", cuentaGit: "lucia-dev", mensaje: "Hola Lucía, buscamos quien haga el frontend del Portal de donaciones. ¿Te sumas?", estado: "leida" },
+    { colectivo: "Fundación Manos Abiertas", cuentaGit: "nodo-norte", mensaje: "Necesitamos backend para el Portal de donaciones, son 15 horas mensuales.", estado: "leida" },
+    { colectivo: "Fundación Manos Abiertas", cuentaGit: "tester-anon", mensaje: "¿Nos darías una mano con las pruebas end to end del portal?", estado: "pendiente" },
+    { colectivo: "Fundación Manos Abiertas", cuentaGit: "docker-dani", mensaje: "Estamos armando la documentación del Sitio institucional.", estado: "pendiente" },
+    { colectivo: "Asociación Barrial Villa Esperanza", cuentaGit: "pixel-ux", mensaje: "Queremos rediseñar el Mapa de comedores, nos vendría bien tu mirada de UX.", estado: "leida" },
+    { colectivo: "ONG Agua para Todos", cuentaGit: "datamate", mensaje: "Mateo, ¿te interesa analizar las mediciones de calidad del agua?", estado: "pendiente" },
+    { colectivo: "ONG Agua para Todos", cuentaGit: "docker-dani", mensaje: "Buscamos quien nos ayude a desplegar el panel de monitoreo.", estado: "leida" },
+    { colectivo: "Asamblea Vecinal del Sur", cuentaGit: "nodo-norte", mensaje: "El Registro de asambleas quedó sin mantenimiento, ¿podrías colaborar?", estado: "pendiente" },
+    { cuentaGit: "lucia-dev", mensaje: "El proyecto Portal de donaciones sumó un nuevo logro: 85% de concreción." },
+    { cuentaGit: "pixel-ux", mensaje: "Se cargaron habilidades nuevas que coinciden con tu perfil." },
 ]
 
 await MongoDBClient.connect()
@@ -125,7 +116,7 @@ await MongoDBClient.connect()
 //delete
 
 await Promise.all([
-    HabilidadModel, ColaboradoraModel, ColectivoModel, PerfilModel, ProyectoModel, ColaboracionModel, NotificacionModel, LogroModel, MensajeModel
+    HabilidadModel, ColaboradoraModel, ColectivoModel, PerfilModel, ProyectoModel, ColaboracionModel, NotificacionModel, LogroModel, PostulacionModel
 ].map(modelo => modelo.deleteMany({})))//borro toda la base de datos
 
 
@@ -169,9 +160,28 @@ const colaboradorasCreadas = await ColaboradoraModel.insertMany(
 )
 const idColaboradora = porClave(colaboradorasCreadas, "cuentaGit")
 
-await ColaboracionModel.insertMany(
-    colaboraciones.map(({ proyecto, cuentaGit, anonima = false }) => ({
+/*
+cada colaboracion nace de una postulacion aceptada, asi que se cargan las dos a partir de
+la misma lista: sin las postulaciones, contarAceptadas daria 0 y los cupos de los perfiles
+arrancarian vacios aunque haya gente anotada
+*/
+const habilidadesDe = new Map(colaboradoras.map(colaboradora => [colaboradora.cuentaGit, colaboradora.habilidades]))
+
+await PostulacionModel.insertMany(
+    colaboraciones.map(({ proyecto, perfil, cuentaGit, anonima = false }) => ({
         id_proyecto: idProyecto.get(proyecto),
+        id_perfil: idPerfil.get(perfil),
+        cuentaGit,
+        habilidades: idsDe(habilidadesDe.get(cuentaGit)),
+        estado: "aceptada",
+        anonima,//la misma que la colaboracion que origina
+    }))
+)
+
+await ColaboracionModel.insertMany(
+    colaboraciones.map(({ proyecto, perfil, cuentaGit, anonima = false }) => ({
+        id_proyecto: idProyecto.get(proyecto),
+        id_perfil: idPerfil.get(perfil),
         id_colaboradora: idColaboradora.get(cuentaGit),
         anonima,
     }))
@@ -184,31 +194,17 @@ await LogroModel.insertMany(
     }))
 )
 
-const notificacionesCreadas = await NotificacionModel.insertMany(
-    notificaciones.map(({ cuentaGit, colectivo, ...notificacion }) => notificacion)
-)
-
-/*
-cuentaGit y colectivo no son campos de la notificacion: dicen de quien es, y sirven para
-empujar el id al array del dueño (insertMany devuelve los documentos en el mismo orden)
-*/
-await Promise.all(notificaciones.map(({ cuentaGit, colectivo }, indice) => {
-    const referencia = { $addToSet: { notificaciones: notificacionesCreadas[indice]._id } }
-    return cuentaGit
-        ? ColaboradoraModel.findByIdAndUpdate(idColaboradora.get(cuentaGit), referencia)
-        : ColectivoModel.findByIdAndUpdate(idColectivo.get(colectivo), referencia)
-}))
-
-await MensajeModel.insertMany(
-    mensajes.map(({ colectivo, cuentaGit, ...mensaje }) => ({
-        ...mensaje,
-        id_colectivo: idColectivo.get(colectivo),
-        id_colaboradora: idColaboradora.get(cuentaGit),
+await NotificacionModel.insertMany(
+    notificaciones.map(({ colectivo, cuentaGit, mensaje, estado = "pendiente" }) => ({
+        emisor: colectivo ? { id: idColectivo.get(colectivo), tipo: "Colectivo" } : { tipo: "Sistema" },
+        receptor: { id: idColaboradora.get(cuentaGit), tipo: "Colaboradora" },
+        mensaje,
+        estado,
     }))
 )
 
 console.log(`Seed listo: ${habilidades.length} habilidades, ${colectivos.length} colectivos, ${perfiles.length} perfiles, ` +
     `${proyectos.length} proyectos, ${colaboradoras.length} colaboradoras, ${colaboraciones.length} colaboraciones, ` +
-    `${logros.length} logros, ${notificaciones.length} notificaciones, ${mensajes.length} mensajes`)
+    `${logros.length} logros, ${notificaciones.length} notificaciones, ${colaboraciones.length} postulaciones aceptadas`)
 
 await mongoose.disconnect()

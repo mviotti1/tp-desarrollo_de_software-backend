@@ -16,6 +16,9 @@ El nombre id_proyecto es exacto la mitad del tiempo y mentiroso la otra mitad.
 
 const colaboracionSchema = new mongoose.Schema({
     id_proyecto: { type: mongoose.Schema.Types.ObjectId, ref: 'Proyecto', required: true},
+    //el perfil es obligatorio porque el unico alta posible es aceptar una postulacion,
+    //y una postulacion siempre es para un perfil
+    id_perfil: { type: mongoose.Schema.Types.ObjectId, ref: 'Perfil', required: true},
     id_colaboradora: { type: mongoose.Schema.Types.ObjectId, ref: 'Colaboradora', required: true},
     anonima: { type: Boolean, default: false },
     eliminado: { type: Boolean, default: false }

@@ -1,0 +1,36 @@
+import { PostulacionService } from "../services/postulacionService.js";
+import { leerPaginacion } from "./paginacion.js";
+
+
+export class PostulacionController {
+    constructor({
+        postulacionService = new PostulacionService() 
+    } = {}) {
+        this.postulacionService = postulacionService;
+    }
+    
+    crear = (req,res,next) => {
+        return this.postulacionService.crear(req.params.id_proyecto, req.params.id_perfil, req.body)
+            .then(postulacionCreada =>
+                res.status(201).json({ status: "success", data: postulacionCreada })
+            )
+    }
+
+    obtenerTodos = (req,res,next) => {
+        const { page, limit } = leerPaginacion(req.query)
+        return this.postulacionService.obtenerTodos(req.params.id_proyecto, req.params.id_perfil, page, limit)
+            .then(resultado =>
+                res.status(200).json({ status: "success", ...resultado })
+            )
+    }
+
+    cambiarEstado = (req, res, next) => {
+        return this.postulacionService.cambiarEstado(
+            req.params.id_proyecto, req.params.id_perfil, req.params.id_postulacion, req.body
+        )
+            .then(respuesta=>
+                res.status(200).json({ status: "success", data: respuesta })//uso respuesta por que puede devolver el rechazo o la colaboracion
+            )
+    }
+
+}
