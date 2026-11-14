@@ -1,4 +1,5 @@
 import express from "express"
+import authRouter from "./authRouter.js"
 import colectivoRouter from "./colectivoRouter.js"
 import colaboradoraRouter from "./colaboradoraRouter.js"
 import proyectoRouter from "./proyectoRouter.js"
@@ -9,6 +10,9 @@ import mensajeRouter from "./mensajeRouter.js"
 import ubicacionRouter from "./ubicacionRouter.js"
 
 const router = express.Router()
+
+//el login reparte el token con el que se entra al resto
+router.use('/login', authRouter)
 
 router.use('/colectivos', colectivoRouter)
 router.use('/colaboradoras', colaboradoraRouter) 
