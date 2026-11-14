@@ -7,6 +7,7 @@ import { PerfilModel } from "./src/schemas/perfilSchema.js"
 import { ProyectoModel } from "./src/schemas/proyectoSchema.js"
 import { ColaboracionModel } from "./src/schemas/colaboracionSchema.js"
 import { NotificacionModel } from "./src/schemas/notificacionSchema.js"
+import { MensajeModel } from "./src/schemas/mensajeSchema.js"
 import { LogroModel } from "./src/schemas/logroSchema.js"
 
 /*
@@ -96,15 +97,26 @@ insertan y despues se empuja cada id al array de su colaboradora o de su colecti
 los textos son los que redacta el dominio (ver domain/notificacion.js)
 */
 const notificaciones = [
-    { cuentaGit: "lucia-dev", contenido: "Nuevo mensaje de Portal de donaciones", leido: true },
-    { cuentaGit: "nodo-norte", contenido: "Nuevo mensaje de Portal de donaciones", leido: true },
-    { cuentaGit: "tester-anon", contenido: "Nuevo mensaje de Portal de donaciones", leido: false },
-    { cuentaGit: "docker-dani", contenido: "Nuevo mensaje de Monitoreo de calidad del agua", leido: true },
+    { cuentaGit: "lucia-dev", contenido: "Nuevo mensaje de Fundación Manos Abiertas", leido: true },
+    { cuentaGit: "nodo-norte", contenido: "Nuevo mensaje de Fundación Manos Abiertas", leido: true },
+    { cuentaGit: "tester-anon", contenido: "Nuevo mensaje de Fundación Manos Abiertas", leido: false },
+    { cuentaGit: "docker-dani", contenido: "Nuevo mensaje de ONG Agua para Todos", leido: true },
     { cuentaGit: "pixel-ux", contenido: "Nuevo proyecto Mapa de comedores compatible con tus habilidades", leido: false },
     { cuentaGit: "datamate", contenido: "Nuevo proyecto Monitoreo de calidad del agua compatible con tus habilidades", leido: false },
     { colectivo: "Fundación Manos Abiertas", contenido: "Nueva colaboradora lucia-dev compatible con el perfil Frontend del proyecto Portal de donaciones", leido: false },
     { colectivo: "ONG Agua para Todos", contenido: "Nueva colaboradora datamate compatible con el perfil Analista de datos del proyecto Monitoreo de calidad del agua", leido: true },
     { colectivo: "Asociación Barrial Villa Esperanza", contenido: "Nueva colaboradora pixel-ux compatible con el perfil UX del proyecto Mapa de comedores", leido: false },
+]
+
+/*
+el mensaje relaciona un colectivo con una colaboradora y nada mas: no esta atado a un
+proyecto ni a un perfil. las notificaciones de "Nuevo mensaje de ..." son las de estos
+*/
+const mensajes = [
+    { colectivo: "Fundación Manos Abiertas", cuentaGit: "lucia-dev", contenido: "Hola Lucía, buscamos quien haga el frontend del Portal de donaciones. ¿Te sumás?" },
+    { colectivo: "Fundación Manos Abiertas", cuentaGit: "nodo-norte", contenido: "Necesitamos backend para el Portal de donaciones, son 15 horas mensuales." },
+    { colectivo: "Fundación Manos Abiertas", cuentaGit: "tester-anon", contenido: "¿Nos darías una mano con las pruebas end to end del portal?" },
+    { colectivo: "ONG Agua para Todos", cuentaGit: "docker-dani", contenido: "Buscamos quien nos ayude a desplegar el panel de monitoreo." },
 ]
 
 await MongoDBClient.connect()
@@ -113,7 +125,7 @@ await MongoDBClient.connect()
 //delete
 
 await Promise.all([
-    HabilidadModel, ColaboradoraModel, ColectivoModel, PerfilModel, ProyectoModel, ColaboracionModel, NotificacionModel, LogroModel
+    HabilidadModel, ColaboradoraModel, ColectivoModel, PerfilModel, ProyectoModel, ColaboracionModel, NotificacionModel, LogroModel, MensajeModel
 ].map(modelo => modelo.deleteMany({})))//borro toda la base de datos
 
 
@@ -187,8 +199,16 @@ await Promise.all(notificaciones.map(({ cuentaGit, colectivo }, indice) => {
         : ColectivoModel.findByIdAndUpdate(idColectivo.get(colectivo), referencia)
 }))
 
+await MensajeModel.insertMany(
+    mensajes.map(({ colectivo, cuentaGit, ...mensaje }) => ({
+        ...mensaje,
+        id_colectivo: idColectivo.get(colectivo),
+        id_colaboradora: idColaboradora.get(cuentaGit),
+    }))
+)
+
 console.log(`Seed listo: ${habilidades.length} habilidades, ${colectivos.length} colectivos, ${perfiles.length} perfiles, ` +
     `${proyectos.length} proyectos, ${colaboradoras.length} colaboradoras, ${colaboraciones.length} colaboraciones, ` +
-    `${logros.length} logros, ${notificaciones.length} notificaciones`)
+    `${logros.length} logros, ${notificaciones.length} notificaciones, ${mensajes.length} mensajes`)
 
 await mongoose.disconnect()
