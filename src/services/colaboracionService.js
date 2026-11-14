@@ -22,10 +22,8 @@ export class ColaboracionService {
             this.proyectoService.obtenerPorId(datosColaboracion.proyectoId),
             this.colaboradoraService.obtenerPorCuentaGit(datosColaboracion.cuentaGit)
         ])
-            .then(([proyecto, colaboradora]) => {
-                this.validarPerfilDelProyecto(proyecto, datosColaboracion.perfilId)
-
-                return this.validarColaboracion(proyecto, colaboradora)
+            .then(([proyecto, colaboradora]) =>
+                this.validarColaboracion(proyecto, datosColaboracion.perfilId, colaboradora)
                     .then(() => {
                         const colaboracion = new Colaboracion(
                             proyecto._id,
@@ -36,30 +34,28 @@ export class ColaboracionService {
                         return this.colaboracionRepository.guardar(colaboracion)
                             .then(colaboracion => this.toDTO(colaboracion))
                     })
-            })
+            )
     }
 
-    //la colaboracion guarda por que perfil entro, y tiene que ser uno de los que pide el
-    //proyecto. mismo criterio que validarPostulacion: si no esta asociado, no existe
-    validarPerfilDelProyecto(proyecto, idPerfil) {
-        if(!(proyecto.perfilesRequeridos || []).some(id => id.equals(idPerfil))){
-            throw new NotFoundError(`El perfil ${idPerfil} no está asociado al proyecto ${proyecto._id}`)
-        }
-    }
-
-    cumpleAlgunPerfil(colaboradora, perfiles) {
-        return perfiles.some(perfil => colaboradora.tieneTodasLasHabilidades(perfil.habilidadesRequeridas));
-    }
-
-    validarColaboracion(proyecto, colaboradora) {
+    /*
+    la colaboracion nace de una postulacion a UN perfil, asi que se valida ese y no
+    "alguno del proyecto": quien se postulo a backend cumpliendo solo frontend no entra.
+    obtenerPerfiles trae los perfiles vigentes del proyecto, asi que el find cubre de una
+    vez los dos casos de 404: un perfil de otro proyecto y uno que fue dado de baja
+    */
+    validarColaboracion(proyecto, idPerfil, colaboradora) {
         if (proyecto.finalizado){
             return Promise.reject(new ConflictError(`El proyecto ${proyecto._id} está finalizado`))
         }
         return this.proyectoService.obtenerPerfiles(proyecto._id)
             .then(perfiles => {
-                if(!this.cumpleAlgunPerfil(colaboradora, perfiles)){
+                const perfil = perfiles.find(perfil => perfil._id.equals(idPerfil))
+                if(!perfil){
+                    throw new NotFoundError(`El perfil ${idPerfil} no está asociado al proyecto ${proyecto._id}`)
+                }
+                if(!colaboradora.tieneTodasLasHabilidades(perfil.habilidadesRequeridas)){
                     throw new UnprocessableEntityError(
-                        `La colaboradora ${colaboradora.cuentaGit} no cumple ningún perfil del proyecto`
+                        `La colaboradora ${colaboradora.cuentaGit} no tiene todas las habilidades requeridas del perfil ${idPerfil}`
                     )
                 }
                 return this.colaboracionRepository.obtener(proyecto._id, colaboradora._id)

@@ -39,31 +39,54 @@ describe("ColaboracionService", () => {
 
     describe("validarColaboracion", () => {
         const proyecto = { _id: nuevoId(), finalizado: false }
+        const backend = { _id: nuevoId(), habilidadesRequeridas: [react, node] }
+        const devops = { _id: nuevoId(), habilidadesRequeridas: [docker] }
+
+        beforeEach(() => {
+            proyectoService.obtenerPerfiles.mockResolvedValue([backend, devops])
+            colaboracionRepository.obtener.mockResolvedValue(null)
+        })
 
         test("rechaza con ConflictError si el proyecto está finalizado", async () => {
             const colaboradora = crearColaboradora([react])
 
-            await expect(colaboracionService.validarColaboracion({ ...proyecto, finalizado: true }, colaboradora))
+            await expect(colaboracionService.validarColaboracion({ ...proyecto, finalizado: true }, backend._id, colaboradora))
                 .rejects.toThrow(ConflictError)
         })
 
-        test("alcanza con cumplir un solo perfil de los del proyecto", async () => {
-            proyectoService.obtenerPerfiles.mockResolvedValue([
-                { habilidadesRequeridas: [docker] },
-                { habilidadesRequeridas: [react, node] },
-            ])
-            colaboracionRepository.obtener.mockResolvedValue(null)
+        test("acepta si tiene todas las habilidades requeridas de ese perfil", async () => {
             const colaboradora = crearColaboradora([react, node])
 
-            await expect(colaboracionService.validarColaboracion(proyecto, colaboradora)).resolves.toBeUndefined()
+            await expect(colaboracionService.validarColaboracion(proyecto, backend._id, colaboradora))
+                .resolves.toBeUndefined()
+        })
+
+        test("rechaza con UnprocessableEntityError si cumple otro perfil del proyecto pero no ese", async () => {
+            const colaboradora = crearColaboradora([docker])
+
+            await expect(colaboracionService.validarColaboracion(proyecto, backend._id, colaboradora))
+                .rejects.toThrow(UnprocessableEntityError)
+        })
+
+        test("rechaza con UnprocessableEntityError si cumple sólo una parte de las habilidades del perfil", async () => {
+            const colaboradora = crearColaboradora([react])
+
+            await expect(colaboracionService.validarColaboracion(proyecto, backend._id, colaboradora))
+                .rejects.toThrow(UnprocessableEntityError)
+        })
+
+        test("rechaza con NotFoundError si el perfil no es de los que pide el proyecto", async () => {
+            const colaboradora = crearColaboradora([react, node])
+
+            await expect(colaboracionService.validarColaboracion(proyecto, nuevoId(), colaboradora))
+                .rejects.toThrow(NotFoundError)
         })
 
         test("rechaza con ConflictError si ya está anotada en el proyecto", async () => {
-            proyectoService.obtenerPerfiles.mockResolvedValue([{ habilidadesRequeridas: [react] }])
             colaboracionRepository.obtener.mockResolvedValue({ _id: nuevoId() })
-            const colaboradora = crearColaboradora([react])
+            const colaboradora = crearColaboradora([react, node])
 
-            await expect(colaboracionService.validarColaboracion(proyecto, colaboradora))
+            await expect(colaboracionService.validarColaboracion(proyecto, backend._id, colaboradora))
                 .rejects.toThrow(ConflictError)
         })
     })
@@ -76,7 +99,7 @@ describe("ColaboracionService", () => {
             const proyecto = { _id: nuevoId(), finalizado: false, perfilesRequeridos: [idPerfil] }
             const colaboradora = crearColaboradora([react])
             proyectoService.obtenerPorId.mockResolvedValue(proyecto)
-            proyectoService.obtenerPerfiles.mockResolvedValue([{ habilidadesRequeridas: [react] }])
+            proyectoService.obtenerPerfiles.mockResolvedValue([{ _id: idPerfil, habilidadesRequeridas: [react] }])
             colaboradoraService.obtenerPorCuentaGit.mockResolvedValue(colaboradora)
             colaboracionRepository.obtener.mockResolvedValue(null)
             return { proyecto, colaboradora }
