@@ -87,13 +87,22 @@ export class ColaboradoraService {
             )
     }
 
-    obtenerTodos(filtro_id_perfil){
+    /*
+    devuelve todas, pero los datos de contacto fila por fila: solo salen en las cuentas que
+    recibe en cuentasConContacto, que arma el controller. es el punto del enunciado que pide
+    que consultar los datos de contacto falle cuando quien pregunta no tiene acceso
+    */
+    obtenerTodos(filtro_id_perfil, cuentasConContacto = []){
         const colaboradoras = filtro_id_perfil
             ? this.perfilService.obtenerPorId(filtro_id_perfil)
                 .then(perfil => this.obtenerCompatiblesConPerfil(perfil))
             : this.colaboradoraRepository.obtenerTodos()
 
-        return colaboradoras.then(colaboradoras => colaboradoras.map(colaboradora => this.toDTO(colaboradora)))
+        return colaboradoras.then(colaboradoras => colaboradoras.map(colaboradora =>
+            cuentasConContacto.includes(colaboradora.cuentaGit)
+                ? this.toDTO(colaboradora)
+                : this.toDTOSinContacto(colaboradora)
+        ))
     }
 
     /*
@@ -165,6 +174,11 @@ export class ColaboradoraService {
         return this.colaboradoraRepository.agregarNotificacion(idColaboradora, idNotificacion)
     }
 
+    /*
+    el DTO completo. la cuentaGit, el nombre y el apellido son los datos de contacto que el
+    enunciado libera recien cuando la postulacion es aceptada, asi que esto lo recibe quien
+    tiene derecho: ella misma y el colectivo que la acepto
+    */
     toDTO(colaboradora){
         return {
             _id: colaboradora._id,
@@ -172,6 +186,22 @@ export class ColaboradoraService {
             cuentaGit: colaboradora.cuentaGit,
             nombre: colaboradora.nombre,
             apellido: colaboradora.apellido,
+            habilidades: colaboradora.habilidades,
+            pronombres: colaboradora.pronombres,
+            presentacion: colaboradora.presentacion,
+            aceptaNotificaciones: colaboradora.aceptaNotificaciones,
+        }
+    }
+
+    /*
+    la misma colaboradora sin sus datos de contacto. alcanza para buscarla por perfil y para
+    escribirle (el mensaje la identifica por _id), que es lo que el enunciado permite antes
+    de aceptar la postulacion
+    */
+    toDTOSinContacto(colaboradora){
+        return {
+            _id: colaboradora._id,
+            nombreFantasia: colaboradora.nombreFantasia,
             habilidades: colaboradora.habilidades,
             pronombres: colaboradora.pronombres,
             presentacion: colaboradora.presentacion,

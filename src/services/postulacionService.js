@@ -206,6 +206,20 @@ export class PostulacionService {
         }
     }
 
+    /*
+    las cuentas git de las colaboradoras que el colectivo acepto en alguno de sus proyectos:
+    son las unicas de las que puede ver los datos de contacto. la postulacion ya guarda la
+    cuentaGit, asi que no hace falta pasar por colaboradora
+    */
+    cuentasGitAceptadasDe(idColectivo){
+        return this.proyectoService.obtenerPorColectivo(idColectivo)
+            .then(proyectos => this.postulacionRepository.obtenerTodos({
+                id_proyecto: { $in: proyectos.map(proyecto => proyecto._id) },
+                estado: 'aceptada',
+            }))
+            .then(postulaciones => postulaciones.map(postulacion => postulacion.cuentaGit))
+    }
+
     obtenerPorId(idpostulacion){
         return this.postulacionRepository.obtenerPorId(idpostulacion)
             .then(postulacion => {

@@ -24,7 +24,7 @@ describe("PostulacionService", () => {
             contarAceptadas: jest.fn(),
         }
         perfilService = { obtenerPorId: jest.fn() }
-        proyectoService = { obtenerPorId: jest.fn(), validarDuenio: jest.fn() }
+        proyectoService = { obtenerPorId: jest.fn(), validarDuenio: jest.fn(), obtenerPorColectivo: jest.fn() }
         habilidadService = { resolverCodigos: jest.fn() }
         colaboracionService = { crear: jest.fn() }
         colaboradoraService = { obtenerPorId: jest.fn(), obtenerPorCuentaGit: jest.fn() }
@@ -236,6 +236,38 @@ describe("PostulacionService", () => {
             await expect(postulacionService.cambiarEstado(nuevoId(), nuevoId(), nuevoId(), "p1", { estado: "aceptada" }))
                 .rejects.toThrow(ForbiddenError)
             expect(postulacionRepository.actualizarEstado).not.toHaveBeenCalled()
+        })
+    })
+
+    describe("cuentasGitAceptadasDe", () => {
+        /*
+        las cuentas de las que el colectivo puede ver los datos de contacto: las que acepto
+        en alguno de sus proyectos. la postulacion ya guarda la cuentaGit, asi que no hay que
+        pasar por colaboradora
+        */
+        test("junta las cuentas aceptadas de todos los proyectos del colectivo", async () => {
+            const idProyecto = nuevoId()
+            const otroProyecto = nuevoId()
+            proyectoService.obtenerPorColectivo.mockResolvedValue([{ _id: idProyecto }, { _id: otroProyecto }])
+            postulacionRepository.obtenerTodos.mockResolvedValue([
+                { cuentaGit: "lucia-dev" },
+                { cuentaGit: "nodo-norte" },
+            ])
+
+            const cuentas = await postulacionService.cuentasGitAceptadasDe(nuevoId())
+
+            expect(postulacionRepository.obtenerTodos).toHaveBeenCalledWith({
+                id_proyecto: { $in: [idProyecto, otroProyecto] },
+                estado: "aceptada",
+            })
+            expect(cuentas).toEqual(["lucia-dev", "nodo-norte"])
+        })
+
+        test("sin proyectos no habilita ninguna cuenta", async () => {
+            proyectoService.obtenerPorColectivo.mockResolvedValue([])
+            postulacionRepository.obtenerTodos.mockResolvedValue([])
+
+            await expect(postulacionService.cuentasGitAceptadasDe(nuevoId())).resolves.toEqual([])
         })
     })
 

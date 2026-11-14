@@ -15,11 +15,18 @@ describe("ColaboradoraService", () => {
     let colaboradoraService
 
     beforeEach(() => {
-        colaboradoraRepository = { guardar: jest.fn(), obtenerPorCuentaGit: jest.fn(), obtenerPorId: jest.fn(), obtenerPorHabilidades: jest.fn(), eliminar: jest.fn() }
+        colaboradoraRepository = {
+            guardar: jest.fn(),
+            obtenerTodos: jest.fn(),
+            obtenerPorCuentaGit: jest.fn(),
+            obtenerPorId: jest.fn(),
+            obtenerPorHabilidades: jest.fn(),
+            eliminar: jest.fn(),
+        }
         proyectoService = { obtenerProyectosPorPerfiles: jest.fn() }
         habilidadService = { resolverCodigos: jest.fn() }
         //por defecto no cubre ningun perfil, asi que el alta no dispara avisos
-        perfilService = { perfilesCubiertosPorHabilidades: jest.fn().mockResolvedValue([]) }
+        perfilService = { perfilesCubiertosPorHabilidades: jest.fn().mockResolvedValue([]), obtenerPorId: jest.fn() }
         notificacionService = { crearParaColectivo: jest.fn().mockResolvedValue({ _id: "n1" }) }
         usuarioService = {
             validarDisponible: jest.fn().mockResolvedValue(undefined),
@@ -124,6 +131,66 @@ describe("ColaboradoraService", () => {
 
             expect(dto).not.toHaveProperty("password")
             expect(dto).not.toHaveProperty("usuario")
+        })
+    })
+
+    describe("obtenerTodos: datos de contacto", () => {
+        const lucia = {
+            _id: nuevoId(), nombreFantasia: "Lu Codea", cuentaGit: "lucia-dev",
+            nombre: "Lucía", apellido: "Fernández", habilidades: ["h1"],
+            pronombres: ["ella"], presentacion: "Dev", aceptaNotificaciones: true,
+        }
+        const pixel = {
+            _id: nuevoId(), nombreFantasia: "Pixel", cuentaGit: "pixel-ux",
+            habilidades: ["h2"], pronombres: ["elle"], aceptaNotificaciones: true,
+        }
+
+        beforeEach(() => {
+            colaboradoraRepository.obtenerTodos.mockResolvedValue([lucia, pixel])
+        })
+
+        /*
+        el enunciado libera los datos de contacto recien cuando la postulacion es aceptada,
+        asi que la misma consulta devuelve filas distintas segun quien pregunte
+        */
+        test("muestra el contacto solo de las cuentas habilitadas", async () => {
+            const [conContacto, sinContacto] = await colaboradoraService.obtenerTodos(undefined, ["lucia-dev"])
+
+            expect(conContacto.cuentaGit).toBe("lucia-dev")
+            expect(conContacto.nombre).toBe("Lucía")
+            expect(conContacto.apellido).toBe("Fernández")
+
+            expect(sinContacto).not.toHaveProperty("cuentaGit")
+            expect(sinContacto).not.toHaveProperty("nombre")
+            expect(sinContacto).not.toHaveProperty("apellido")
+        })
+
+        //lo que queda alcanza para buscarla por perfil y para escribirle: el mensaje usa el _id
+        test("la fila sin contacto conserva lo que necesita la búsqueda", async () => {
+            const [, sinContacto] = await colaboradoraService.obtenerTodos(undefined, ["lucia-dev"])
+
+            expect(sinContacto._id).toBe(pixel._id)
+            expect(sinContacto.nombreFantasia).toBe("Pixel")
+            expect(sinContacto.habilidades).toEqual(["h2"])
+            expect(sinContacto.pronombres).toEqual(["elle"])
+        })
+
+        test("sin cuentas habilitadas ninguna muestra contacto", async () => {
+            const colaboradoras = await colaboradoraService.obtenerTodos()
+
+            colaboradoras.forEach(colaboradora => expect(colaboradora).not.toHaveProperty("cuentaGit"))
+        })
+
+        test("la regla es la misma en la búsqueda por perfil", async () => {
+            const perfil = { _id: nuevoId(), habilidadesRequeridas: ["h1"] }
+            perfilService.obtenerPorId.mockResolvedValue(perfil)
+            colaboradoraRepository.obtenerPorHabilidades.mockResolvedValue([lucia, pixel])
+
+            const [conContacto, sinContacto] = await colaboradoraService.obtenerTodos(perfil._id, ["lucia-dev"])
+
+            expect(colaboradoraRepository.obtenerPorHabilidades).toHaveBeenCalledWith(["h1"])
+            expect(conContacto.cuentaGit).toBe("lucia-dev")
+            expect(sinContacto).not.toHaveProperty("cuentaGit")
         })
     })
 
