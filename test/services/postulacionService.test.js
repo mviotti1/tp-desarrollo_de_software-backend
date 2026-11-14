@@ -19,6 +19,7 @@ describe("PostulacionService", () => {
             guardar: jest.fn(),
             obtenerTodos: jest.fn(),
             obtenerPorId: jest.fn(),
+            obtenerTodosPaginado: jest.fn(),
             actualizarEstado: jest.fn(),
             contarAceptadas: jest.fn(),
         }
@@ -157,6 +158,7 @@ describe("PostulacionService", () => {
                 id_proyecto: idProyecto,
                 habilidades: [idHabilidad],
                 estado: "pendiente",
+                anonima: false,
             })
             expect(resultado).not.toHaveProperty("cuentaGit")
         })
@@ -196,22 +198,25 @@ describe("PostulacionService", () => {
     })
 
     describe("obtenerTodos", () => {
-        test("filtra por proyecto y perfil, y oculta la cuenta git de las pendientes", async () => {
+        test("filtra por proyecto y perfil, pagina, y oculta la cuenta git de las pendientes", async () => {
             const idProyecto = nuevoId()
             const idPerfil = nuevoId()
-            postulacionRepository.obtenerTodos.mockResolvedValue([
-                { _id: "p1", id_perfil: idPerfil, id_proyecto: idProyecto, habilidades: ["h1"], estado: "pendiente", cuentaGit: "lucia-dev" },
-                { _id: "p2", id_perfil: idPerfil, id_proyecto: idProyecto, habilidades: ["h2"], estado: "aceptada", cuentaGit: "lucia-dev" },
-            ])
-
-            const [pendiente, aceptada] = await postulacionService.obtenerTodos(idProyecto, idPerfil)
-
-            expect(postulacionRepository.obtenerTodos).toHaveBeenCalledWith({
-                id_proyecto: idProyecto,
-                id_perfil: idPerfil,
+            postulacionRepository.obtenerTodosPaginado.mockResolvedValue({
+                documentos: [
+                    { _id: "p1", id_perfil: idPerfil, id_proyecto: idProyecto, habilidades: ["h1"], estado: "pendiente", cuentaGit: "lucia-dev" },
+                    { _id: "p2", id_perfil: idPerfil, id_proyecto: idProyecto, habilidades: ["h2"], estado: "aceptada", cuentaGit: "lucia-dev" },
+                ],
+                page: 1, limit: 5, total: 2, totalPages: 1,
             })
-            expect(pendiente).not.toHaveProperty("cuentaGit")
-            expect(aceptada.cuentaGit).toBe("lucia-dev")
+
+            const resultado = await postulacionService.obtenerTodos(idProyecto, idPerfil, 1, 5)
+
+            expect(postulacionRepository.obtenerTodosPaginado).toHaveBeenCalledWith(
+                { id_proyecto: idProyecto, id_perfil: idPerfil }, 1, 5
+            )
+            expect(resultado.total).toBe(2)
+            expect(resultado.data[0]).not.toHaveProperty("cuentaGit")
+            expect(resultado.data[1].cuentaGit).toBe("lucia-dev")
         })
     })
 
@@ -273,6 +278,7 @@ describe("PostulacionService", () => {
                 habilidades: ["h1"],
                 estado: "pendiente",
                 cuentaGit: "lucia-dev",
+                anonima: false,
             }
             postulacionRepository.obtenerPorId.mockResolvedValue(postulacion)
             perfilService.obtenerPorId.mockResolvedValue({ _id: idPerfil, cantidadColaboradoras: 2 })
@@ -300,6 +306,7 @@ describe("PostulacionService", () => {
                 id_proyecto: idProyecto,
                 habilidades: ["h1"],
                 estado: "rechazada",
+                anonima: false,
             })
         })
 
@@ -320,6 +327,16 @@ describe("PostulacionService", () => {
                 id_colaboradora: "col1",
                 anonima: false,
             })
+        })
+
+        test("le pasa a la colaboración si la postulación era anónima", async () => {
+            postulacion.anonima = true
+
+            await postulacionService.cambiarEstado(idProyecto, idPerfil, "p1", { estado: "aceptada" })
+
+            expect(colaboracionService.crear).toHaveBeenCalledWith(
+                expect.objectContaining({ anonima: true })
+            )
         })
 
         test("no acepta si el cupo está lleno", async () => {

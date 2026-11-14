@@ -168,12 +168,13 @@ arrancarian vacios aunque haya gente anotada
 const habilidadesDe = new Map(colaboradoras.map(colaboradora => [colaboradora.cuentaGit, colaboradora.habilidades]))
 
 await PostulacionModel.insertMany(
-    colaboraciones.map(({ proyecto, perfil, cuentaGit }) => ({
+    colaboraciones.map(({ proyecto, perfil, cuentaGit, anonima = false }) => ({
         id_proyecto: idProyecto.get(proyecto),
         id_perfil: idPerfil.get(perfil),
         cuentaGit,
         habilidades: idsDe(habilidadesDe.get(cuentaGit)),
         estado: "aceptada",
+        anonima,//la misma que la colaboracion que origina
     }))
 )
 

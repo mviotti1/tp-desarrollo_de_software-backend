@@ -35,7 +35,8 @@ export class PostulacionService {
                     idPerfil,
                     habilidades,
                     datosPostulacion.cuentaGit,
-                    idProyecto
+                    idProyecto,
+                    datosPostulacion.anonima
                 )
                 return this.postulacionRepository.guardar(postulacion)
                     .then(postulacion => this.toDTO(postulacion))
@@ -89,7 +90,7 @@ export class PostulacionService {
             })
     }
 
-    obtenerTodos(idProyecto, idPerfil){
+    obtenerTodos(idProyecto, idPerfil, page, limit){
         const filtro = {}
         if(idProyecto){
             filtro.id_proyecto = idProyecto
@@ -98,10 +99,11 @@ export class PostulacionService {
             filtro.id_perfil = idPerfil
         }
 
-        return this.postulacionRepository.obtenerTodos(filtro)
-            .then((postulaciones)=>{
-                return postulaciones.map(p => this.toDTO(p))
-            })
+        return this.postulacionRepository.obtenerTodosPaginado(filtro, page, limit)
+            .then(({ documentos, ...paginacion })=>({
+                data: documentos.map(postulacion => this.toDTO(postulacion)),
+                ...paginacion
+            }))
     }
 
     validarCupoDisponible(idProyecto, idPerfil){
@@ -149,7 +151,7 @@ export class PostulacionService {
                         proyectoId: postulacion.id_proyecto,
                         perfilId: postulacion.id_perfil,
                         cuentaGit: postulacion.cuentaGit,
-                        anonima: false
+                        anonima: postulacion.anonima
                     }))
                     .then(colaboracionCreada =>
                         this.postulacionRepository
@@ -209,7 +211,8 @@ export class PostulacionService {
             id_perfil: postulacion.id_perfil,
             habilidades: postulacion.habilidades,
             estado: postulacion.estado,
-            id_proyecto: postulacion.id_proyecto
+            id_proyecto: postulacion.id_proyecto,
+            anonima: postulacion.anonima
         }
 
         //los datos personales recien se liberan cuando la postulacion fue aceptada

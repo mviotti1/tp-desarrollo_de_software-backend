@@ -21,9 +21,16 @@ describe("Postulacion", () => {
         expect(postulacion.estado).toBe("pendiente")
     })
 
-    test("permite indicar el estado", () => {
-        const postulacion = new Postulacion(idPerfil, habilidades, "lucia-dev", idProyecto, "aceptada")
+    test("no es anónima si no se indica", () => {
+        const postulacion = new Postulacion(idPerfil, habilidades, "lucia-dev", idProyecto)
 
+        expect(postulacion.anonima).toBe(false)
+    })
+
+    test("permite indicar que es anónima y el estado", () => {
+        const postulacion = new Postulacion(idPerfil, habilidades, "lucia-dev", idProyecto, true, "aceptada")
+
+        expect(postulacion.anonima).toBe(true)
         expect(postulacion.estado).toBe("aceptada")
     })
 })
