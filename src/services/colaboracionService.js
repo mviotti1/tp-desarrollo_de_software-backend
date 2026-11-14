@@ -71,6 +71,26 @@ export class ColaboracionService {
             })
     }
 
+    /*
+    la baja es logica: la colaboracion deja de aparecer en los listados pero queda el
+    registro. devuelve la entidad y no el DTO a proposito, porque quien la llama necesita
+    el id_colaboradora para liberar el cupo y el DTO lo esconde si la colaboracion es anonima
+    */
+    eliminar(idColaboracion) {
+        return this.obtenerPorId(idColaboracion)
+            .then(() => this.colaboracionRepository.eliminar(idColaboracion))
+    }
+
+    obtenerPorId(idColaboracion) {
+        return this.colaboracionRepository.obtenerPorId(idColaboracion)
+            .then(colaboracion => {
+                if(!colaboracion || colaboracion.eliminado){
+                    throw new NotFoundError(`No existe la colaboración con id ${idColaboracion}`)
+                }
+                return colaboracion
+            })
+    }
+
     //una colaboracion anonima figura, pero sin indicar quien la hizo
     filtrarVistaPublica(colaboraciones){
         return colaboraciones.map(colaboracion => this.toDTO(colaboracion))

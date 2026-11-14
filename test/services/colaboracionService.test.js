@@ -27,8 +27,10 @@ describe("ColaboracionService", () => {
         colaboracionRepository = {
             guardar: jest.fn(),
             obtener: jest.fn(),
+            obtenerPorId: jest.fn(),
             obtenerTodos: jest.fn(),
             obtenerPorColaboradora: jest.fn(),
+            eliminar: jest.fn(),
         }
         proyectoService = { obtenerPorId: jest.fn(), obtenerPerfiles: jest.fn() }
         colaboradoraService = { obtenerPorCuentaGit: jest.fn() }
@@ -113,6 +115,36 @@ describe("ColaboracionService", () => {
                 proyectoId: proyecto._id, perfilId: nuevoId(), cuentaGit: "lucia-dev", anonima: false,
             })).rejects.toThrow(NotFoundError)
             expect(colaboracionRepository.guardar).not.toHaveBeenCalled()
+        })
+    })
+
+    describe("eliminar", () => {
+        const idColaboracion = nuevoId()
+
+        test("da de baja la colaboración y devuelve la entidad, no el DTO", async () => {
+            const colaboracion = { _id: idColaboracion, id_colaboradora: nuevoId(), anonima: true, eliminado: false }
+            colaboracionRepository.obtenerPorId.mockResolvedValue(colaboracion)
+            colaboracionRepository.eliminar.mockResolvedValue({ ...colaboracion, eliminado: true })
+
+            const resultado = await colaboracionService.eliminar(idColaboracion)
+
+            expect(colaboracionRepository.eliminar).toHaveBeenCalledWith(idColaboracion)
+            //el id_colaboradora tiene que sobrevivir aunque sea anonima: lo necesita el cupo
+            expect(resultado.id_colaboradora).toBe(colaboracion.id_colaboradora)
+        })
+
+        test("rechaza con NotFoundError si no existe", async () => {
+            colaboracionRepository.obtenerPorId.mockResolvedValue(null)
+
+            await expect(colaboracionService.eliminar(idColaboracion)).rejects.toThrow(NotFoundError)
+            expect(colaboracionRepository.eliminar).not.toHaveBeenCalled()
+        })
+
+        test("rechaza con NotFoundError si ya estaba dada de baja", async () => {
+            colaboracionRepository.obtenerPorId.mockResolvedValue({ _id: idColaboracion, eliminado: true })
+
+            await expect(colaboracionService.eliminar(idColaboracion)).rejects.toThrow(NotFoundError)
+            expect(colaboracionRepository.eliminar).not.toHaveBeenCalled()
         })
     })
 

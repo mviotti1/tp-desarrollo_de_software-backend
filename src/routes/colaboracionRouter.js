@@ -8,4 +8,8 @@ const router = express.Router()
 router.route('/')
     .get(colaboracionController.obtenerTodos)
 
+//desanotar: lo usan los dos lados, el colectivo y la propia colaboradora
+router.route('/:id')
+    .delete(colaboracionController.eliminar)
+
 export default router
