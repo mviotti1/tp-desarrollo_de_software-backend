@@ -16,7 +16,7 @@ describe("NotificacionService", () => {
     let notificacionService
 
     const colaboradora = { _id: nuevoId(), cuentaGit: "lucia-dev", notificaciones: [idNotificacion] }
-    const colectivo = { _id: nuevoId(), nombre: "Fundación Manos Abiertas", notificaciones: [idNotificacion] }
+    const colectivo = { _id: nuevoId(), nombre: "Fundación Manos Abiertas", eliminado: false, notificaciones: [idNotificacion] }
 
     beforeEach(() => {
         notificacionRepository = {
@@ -32,16 +32,16 @@ describe("NotificacionService", () => {
 
     describe("crearParaColaboradora", () => {
         test("guarda el aviso y después lo referencia en la colaboradora", async () => {
-            const guardada = { _id: idNotificacion, contenido: "Nuevo mensaje de Portal de donaciones", leido: false }
+            const guardada = { _id: idNotificacion, contenido: "Nuevo mensaje de Fundación Manos Abiertas", leido: false }
             notificacionRepository.guardar.mockResolvedValue(guardada)
             colaboradoraService.agregarNotificacion.mockResolvedValue(colaboradora)
 
             const resultado = await notificacionService.crearParaColaboradora(
-                colaboradora._id, Notificacion.deMensaje("Portal de donaciones")
+                colaboradora._id, Notificacion.deMensaje("Fundación Manos Abiertas")
             )
 
             expect(notificacionRepository.guardar).toHaveBeenCalledWith(
-                expect.objectContaining({ contenido: "Nuevo mensaje de Portal de donaciones", leido: false })
+                expect.objectContaining({ contenido: "Nuevo mensaje de Fundación Manos Abiertas", leido: false })
             )
             expect(colaboradoraService.agregarNotificacion).toHaveBeenCalledWith(colaboradora._id, idNotificacion)
             expect(resultado).toEqual(guardada)
@@ -82,6 +82,12 @@ describe("NotificacionService", () => {
             expect(notificacionRepository.obtenerPorIdsPaginado).toHaveBeenCalledWith([idNotificacion], 1, 5)
             expect(resultado).toEqual({ data: [notificacion], page: 1, limit: 5, total: 1, totalPages: 1 })
         })
+
+        test("rechaza con NotFoundError si la colaboradora no existe", async () => {
+            colaboradoraService.obtenerPorCuentaGit.mockRejectedValue(new NotFoundError("No existe la colaboradora"))
+
+            await expect(notificacionService.obtenerPorColaboradora("nadie", 1, 5)).rejects.toThrow(NotFoundError)
+        })
     })
 
     describe("obtenerPorColectivo", () => {
@@ -94,6 +100,12 @@ describe("NotificacionService", () => {
             await notificacionService.obtenerPorColectivo(colectivo._id, 2, 3)
 
             expect(notificacionRepository.obtenerPorIdsPaginado).toHaveBeenCalledWith([idNotificacion], 2, 3)
+        })
+
+        test("rechaza con NotFoundError si el colectivo no existe", async () => {
+            colectivoService.obtenerPorId.mockRejectedValue(new NotFoundError("No existe el colectivo"))
+
+            await expect(notificacionService.obtenerPorColectivo(colectivo._id, 1, 5)).rejects.toThrow(NotFoundError)
         })
     })
 

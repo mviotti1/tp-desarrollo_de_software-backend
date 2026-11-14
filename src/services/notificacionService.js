@@ -4,10 +4,11 @@ import { ColectivoService } from "../services/colectivoService.js";
 import { ConflictError, NotFoundError } from "../errors/AppError.js"
 
 /*
-las notificaciones no se crean por HTTP: son consecuencia de un mensaje o de una
-compatibilidad, asi que a crearPara* las llaman otros services.
-el dueño es el que guarda las referencias, por eso para listar o para marcar como leida
-siempre hay que traerlo primero
+las notificaciones no se crean por HTTP: son consecuencia de un mensaje, de un proyecto
+nuevo o de una colaboradora nueva, asi que a crearPara* las llaman otros services.
+el dueño (colaboradora o colectivo) es el que guarda las referencias, asi que para listar,
+marcar como leida o referenciar una notificacion siempre se pasa por SU service: cada
+service es el unico que le habla a su repositorio
 */
 export class NotificacionService {
     constructor({
@@ -40,6 +41,7 @@ export class NotificacionService {
             )
     }
 
+    //obtenerPorCuentaGit y obtenerPorId ya rechazan con NotFoundError si no existen
     obtenerPorColaboradora(cuentaGit, page, limit){
         return this.colaboradoraService.obtenerPorCuentaGit(cuentaGit)
             .then(colaboradora => this.obtenerDelDuenio(colaboradora, page, limit))

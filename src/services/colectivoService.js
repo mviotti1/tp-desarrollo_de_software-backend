@@ -75,7 +75,7 @@ export class ColectivoService {
             .then(proyecto => this.proyectoService.toDTO(proyecto))
     }
 
-    //el array de notificaciones es del colectivo, asi que la escritura pasa por aca
+    //el array de notificaciones es del colectivo: la escritura pasa por su service
     agregarNotificacion(idColectivo, idNotificacion){
         return this.colectivoRepository.agregarNotificacion(idColectivo, idNotificacion)
     }
