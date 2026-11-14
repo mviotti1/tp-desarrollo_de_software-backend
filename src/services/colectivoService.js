@@ -3,7 +3,6 @@ import { ColectivoRepository } from "../repositories/colectivoRepository.js";
 import { ProyectoService } from "../services/proyectoService.js";
 import { UbicacionService } from "../services/ubicacionService.js";
 import { NotFoundError } from "../errors/AppError.js";
-import { ColaboracionService } from "../services/colaboracionService.js"
 import { UsuarioService } from "../services/usuarioService.js";
 import { ROL_COLECTIVO } from "../domain/usuario.js"
 
@@ -11,13 +10,11 @@ export class ColectivoService {
     constructor({
         colectivoRepository = new ColectivoRepository(),
         proyectoService = new ProyectoService(),
-        colaboracionService = new ColaboracionService(),
         ubicacionService = new UbicacionService(),
         usuarioService = new UsuarioService()
     } = {}) {
         this.colectivoRepository = colectivoRepository;
         this.proyectoService = proyectoService;
-        this.colaboracionService = colaboracionService;
         this.ubicacionService = ubicacionService;
         this.usuarioService = usuarioService;
     }
