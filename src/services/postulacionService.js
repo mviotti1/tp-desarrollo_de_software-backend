@@ -111,6 +111,7 @@ export class PostulacionService {
                 return this.validarCupoDisponible(postulacion.id_proyecto, postulacion.id_perfil)
                     .then(() => this.colaboracionService.crear({
                         proyectoId: postulacion.id_proyecto,
+                        perfilId: postulacion.id_perfil,
                         cuentaGit: postulacion.cuentaGit,
                         anonima: false
                     }))

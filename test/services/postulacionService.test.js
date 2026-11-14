@@ -230,6 +230,7 @@ describe("PostulacionService", () => {
             expect(postulacionRepository.contarAceptadas).toHaveBeenCalledWith(idProyecto, idPerfil)
             expect(colaboracionService.crear).toHaveBeenCalledWith({
                 proyectoId: idProyecto,
+                perfilId: idPerfil,
                 cuentaGit: "lucia-dev",
                 anonima: false,
             })

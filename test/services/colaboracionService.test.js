@@ -2,7 +2,7 @@ import { jest } from "@jest/globals"
 import mongoose from "mongoose"
 import { ColaboracionService } from "../../src/services/colaboracionService.js"
 import { Colaboradora } from "../../src/domain/colaboradora.js"
-import { ConflictError, UnprocessableEntityError } from "../../src/errors/AppError.js"
+import { ConflictError, NotFoundError, UnprocessableEntityError } from "../../src/errors/AppError.js"
 
 const nuevoId = () => new mongoose.Types.ObjectId()
 
@@ -67,27 +67,52 @@ describe("ColaboracionService", () => {
     })
 
     describe("crear", () => {
-        test("guarda la colaboración con el proyecto, la colaboradora y si es anónima", async () => {
-            const proyecto = { _id: nuevoId(), finalizado: false }
+        const idPerfil = nuevoId()
+
+        //el proyecto pide ese perfil: es la precondicion de la colaboracion
+        const prepararAlta = () => {
+            const proyecto = { _id: nuevoId(), finalizado: false, perfilesRequeridos: [idPerfil] }
             const colaboradora = crearColaboradora([react])
             proyectoService.obtenerPorId.mockResolvedValue(proyecto)
             proyectoService.obtenerPerfiles.mockResolvedValue([{ habilidadesRequeridas: [react] }])
             colaboradoraService.obtenerPorCuentaGit.mockResolvedValue(colaboradora)
             colaboracionRepository.obtener.mockResolvedValue(null)
+            return { proyecto, colaboradora }
+        }
+
+        test("guarda la colaboración con el proyecto, el perfil, la colaboradora y si es anónima", async () => {
+            const { proyecto, colaboradora } = prepararAlta()
             const guardada = {
                 _id: "c1",
                 id_proyecto: proyecto._id,
+                id_perfil: idPerfil,
                 id_colaboradora: colaboradora._id,
                 anonima: true,
             }
             colaboracionRepository.guardar.mockResolvedValue(guardada)
 
-            const resultado = await colaboracionService.crear({ proyectoId: proyecto._id, cuentaGit: "lucia-dev", anonima: true })
+            const resultado = await colaboracionService.crear({
+                proyectoId: proyecto._id, perfilId: idPerfil, cuentaGit: "lucia-dev", anonima: true,
+            })
 
             expect(colaboracionRepository.guardar).toHaveBeenCalledWith(
-                expect.objectContaining({ id_proyecto: proyecto._id, id_colaboradora: colaboradora._id, anonima: true })
+                expect.objectContaining({
+                    id_proyecto: proyecto._id,
+                    id_perfil: idPerfil,
+                    id_colaboradora: colaboradora._id,
+                    anonima: true,
+                })
             )
             expect(resultado).toEqual({ ...guardada, id_colaboradora: null })
+        })
+
+        test("rechaza con NotFoundError si el perfil no es de ese proyecto", async () => {
+            const { proyecto } = prepararAlta()
+
+            await expect(colaboracionService.crear({
+                proyectoId: proyecto._id, perfilId: nuevoId(), cuentaGit: "lucia-dev", anonima: false,
+            })).rejects.toThrow(NotFoundError)
+            expect(colaboracionRepository.guardar).not.toHaveBeenCalled()
         })
     })
 

@@ -6,6 +6,7 @@ import { ColectivoModel } from "./src/schemas/colectivoSchema.js"
 import { PerfilModel } from "./src/schemas/perfilSchema.js"
 import { ProyectoModel } from "./src/schemas/proyectoSchema.js"
 import { ColaboracionModel } from "./src/schemas/colaboracionSchema.js"
+import { PostulacionModel } from "./src/schemas/postulacionSchema.js"
 import { NotificacionModel } from "./src/schemas/notificacionSchema.js"
 import { LogroModel } from "./src/schemas/logroSchema.js"
 
@@ -68,14 +69,14 @@ const colaboradoras = [
 
 //cada una cumple todas las habilidades requeridas de algun perfil del proyecto
 const colaboraciones = [
-    { proyecto: "Portal de donaciones", cuentaGit: "lucia-dev" },
-    { proyecto: "Portal de donaciones", cuentaGit: "nodo-norte", anonima: true },
-    { proyecto: "Portal de donaciones", cuentaGit: "tester-anon" },
-    { proyecto: "Mapa de comedores", cuentaGit: "lucia-dev" },
-    { proyecto: "Mapa de comedores", cuentaGit: "pixel-ux" },
-    { proyecto: "Monitoreo de calidad del agua", cuentaGit: "datamate" },
-    { proyecto: "Monitoreo de calidad del agua", cuentaGit: "docker-dani", anonima: true },
-    { proyecto: "Registro de asambleas", cuentaGit: "nodo-norte" },
+    { proyecto: "Portal de donaciones", perfil: "frontend", cuentaGit: "lucia-dev" },
+    { proyecto: "Portal de donaciones", perfil: "backend", cuentaGit: "nodo-norte", anonima: true },
+    { proyecto: "Portal de donaciones", perfil: "tester", cuentaGit: "tester-anon" },
+    { proyecto: "Mapa de comedores", perfil: "frontend", cuentaGit: "lucia-dev" },
+    { proyecto: "Mapa de comedores", perfil: "ux", cuentaGit: "pixel-ux" },
+    { proyecto: "Monitoreo de calidad del agua", perfil: "datos", cuentaGit: "datamate" },
+    { proyecto: "Monitoreo de calidad del agua", perfil: "devops", cuentaGit: "docker-dani", anonima: true },
+    { proyecto: "Registro de asambleas", perfil: "backend", cuentaGit: "nodo-norte" },
 ]
 
 //varios logros por proyecto para que se vea el avance en el tiempo. "Sitio institucional" queda sin ninguno a proposito
@@ -114,7 +115,7 @@ await MongoDBClient.connect()
 //delete
 
 await Promise.all([
-    HabilidadModel, ColaboradoraModel, ColectivoModel, PerfilModel, ProyectoModel, ColaboracionModel, NotificacionModel, LogroModel
+    HabilidadModel, ColaboradoraModel, ColectivoModel, PerfilModel, ProyectoModel, ColaboracionModel, NotificacionModel, LogroModel, PostulacionModel
 ].map(modelo => modelo.deleteMany({})))//borro toda la base de datos
 
 
@@ -158,9 +159,27 @@ const colaboradorasCreadas = await ColaboradoraModel.insertMany(
 )
 const idColaboradora = porClave(colaboradorasCreadas, "cuentaGit")
 
-await ColaboracionModel.insertMany(
-    colaboraciones.map(({ proyecto, cuentaGit, anonima = false }) => ({
+/*
+cada colaboracion nace de una postulacion aceptada, asi que se cargan las dos a partir de
+la misma lista: sin las postulaciones, contarAceptadas daria 0 y los cupos de los perfiles
+arrancarian vacios aunque haya gente anotada
+*/
+const habilidadesDe = new Map(colaboradoras.map(colaboradora => [colaboradora.cuentaGit, colaboradora.habilidades]))
+
+await PostulacionModel.insertMany(
+    colaboraciones.map(({ proyecto, perfil, cuentaGit }) => ({
         id_proyecto: idProyecto.get(proyecto),
+        id_perfil: idPerfil.get(perfil),
+        cuentaGit,
+        habilidades: idsDe(habilidadesDe.get(cuentaGit)),
+        estado: "aceptada",
+    }))
+)
+
+await ColaboracionModel.insertMany(
+    colaboraciones.map(({ proyecto, perfil, cuentaGit, anonima = false }) => ({
+        id_proyecto: idProyecto.get(proyecto),
+        id_perfil: idPerfil.get(perfil),
         id_colaboradora: idColaboradora.get(cuentaGit),
         anonima,
     }))
@@ -184,6 +203,6 @@ await NotificacionModel.insertMany(
 
 console.log(`Seed listo: ${habilidades.length} habilidades, ${colectivos.length} colectivos, ${perfiles.length} perfiles, ` +
     `${proyectos.length} proyectos, ${colaboradoras.length} colaboradoras, ${colaboraciones.length} colaboraciones, ` +
-    `${logros.length} logros, ${notificaciones.length} notificaciones`)
+    `${logros.length} logros, ${notificaciones.length} notificaciones, ${colaboraciones.length} postulaciones aceptadas`)
 
 await mongoose.disconnect()
