@@ -1,58 +1,88 @@
-import { Notificacion } from "../domain/notificacion.js"
 import { NotificacionRepository } from "../repositories/notificacionRepository.js";
-import { ColectivoService } from "../services/colectivoService.js";
 import { ColaboradoraService } from "../services/colaboradoraService.js";
-import { ProyectoService } from "../services/proyectoService.js";
-import { ConflictError, NotFoundError, UnprocessableEntityError } from "../errors/AppError.js"
+import { ColectivoService } from "../services/colectivoService.js";
+import { ConflictError, NotFoundError } from "../errors/AppError.js"
 
+/*
+las notificaciones no se crean por HTTP: son consecuencia de un mensaje, de un proyecto
+nuevo o de una colaboradora nueva, asi que a crearPara* las llaman otros services.
+el dueño (colaboradora o colectivo) es el que guarda las referencias, asi que para listar,
+marcar como leida o referenciar una notificacion siempre se pasa por SU service: cada
+service es el unico que le habla a su repositorio
+*/
 export class NotificacionService {
     constructor({
         notificacionRepository = new NotificacionRepository(),
-        colectivoService = new ColectivoService(),
         colaboradoraService = new ColaboradoraService(),
-        proyectoService = new ProyectoService()
+        colectivoService = new ColectivoService()
     } = {}) {
         this.notificacionRepository = notificacionRepository;
-        this.colectivoService = colectivoService;
         this.colaboradoraService = colaboradoraService;
-        this.proyectoService = proyectoService;
+        this.colectivoService = colectivoService;
     }
 
-    crear(datosNotificacion) {
-        return Promise.all([
-            this.colectivoService.obtenerPorId(datosNotificacion.emisor.id),
-            this.colaboradoraService.obtenerPorId(datosNotificacion.receptor.id)
-        ])
-            .then(([colectivo, colaboradora]) =>
-                this.validarNotificacion(colectivo, colaboradora)
-                    .then(() => {
-                        const notificacion = new Notificacion(
-                            datosNotificacion.emisor,
-                            datosNotificacion.receptor,
-                            datosNotificacion.mensaje
-                        )
-                        return this.notificacionRepository.guardar(notificacion)
-                            .then(notificacion => this.toDTO(notificacion))
-                    })
+    crearParaColaboradora(idColaboradora, notificacion){
+        return this.guardarYReferenciar(notificacion, idNotificacion =>
+            this.colaboradoraService.agregarNotificacion(idColaboradora, idNotificacion))
+    }
+
+    crearParaColectivo(idColectivo, notificacion){
+        return this.guardarYReferenciar(notificacion, idNotificacion =>
+            this.colectivoService.agregarNotificacion(idColectivo, idNotificacion))
+    }
+
+    //primero el documento y despues la referencia: si fallara la referencia queda una
+    //notificacion que nadie lista, en vez de un array apuntando a algo que no existe
+    guardarYReferenciar(notificacion, referenciar){
+        return this.notificacionRepository.guardar(notificacion)
+            .then(guardada =>
+                referenciar(guardada._id)
+                    .then(() => this.toDTO(guardada))
             )
     }
 
-    //la colaboradora tiene que aceptar notificaciones y cumplir al menos un perfil de al menos un proyecto del colectivo
-    validarNotificacion(colectivo, colaboradora) {
-        if (colaboradora.aceptaNotificaciones === false) {
-            return Promise.reject(new UnprocessableEntityError(
-                `La colaboradora ${colaboradora.cuentaGit} no acepta recibir notificaciones`
-            ))
+    //obtenerPorCuentaGit y obtenerPorId ya rechazan con NotFoundError si no existen
+    obtenerPorColaboradora(cuentaGit, page, limit){
+        return this.colaboradoraService.obtenerPorCuentaGit(cuentaGit)
+            .then(colaboradora => this.obtenerDelDuenio(colaboradora, page, limit))
+    }
+
+    obtenerPorColectivo(idColectivo, page, limit){
+        return this.colectivoService.obtenerPorId(idColectivo)
+            .then(colectivo => this.obtenerDelDuenio(colectivo, page, limit))
+    }
+
+    obtenerDelDuenio(duenio, page, limit){
+        return this.notificacionRepository.obtenerPorIdsPaginado(duenio.notificaciones, page, limit)
+            .then(({ documentos, ...paginacion })=>({
+                data: documentos.map(notificacion=>this.toDTO(notificacion)),
+                ...paginacion
+            }))
+    }
+
+    marcarLeidaDeColaboradora(cuentaGit, idNotificacion){
+        return this.colaboradoraService.obtenerPorCuentaGit(cuentaGit)
+            .then(colaboradora => this.marcarLeida(colaboradora, idNotificacion))
+    }
+
+    marcarLeidaDeColectivo(idColectivo, idNotificacion){
+        return this.colectivoService.obtenerPorId(idColectivo)
+            .then(colectivo => this.marcarLeida(colectivo, idNotificacion))
+    }
+
+    //si la notificacion no esta en el array del dueño, para el no existe
+    marcarLeida(duenio, idNotificacion){
+        if(!duenio.notificaciones.some(id => id.equals(idNotificacion))){
+            return Promise.reject(new NotFoundError(`No existe la notificación con id ${idNotificacion} para ese destinatario`))
         }
-        return this.proyectoService.obtenerPorColectivo(colectivo._id)
-            .then(proyectos => {
-                const perfiles = proyectos.flatMap(proyecto => proyecto.perfilesRequeridos)
-                if(!perfiles.some(perfil => colaboradora.tieneTodasLasHabilidades(perfil.habilidadesRequeridas))){
-                    throw new UnprocessableEntityError(
-                        `La colaboradora ${colaboradora.cuentaGit} no cumple ningún perfil de los proyectos del colectivo ${colectivo.nombre}`
-                    )
+        return this.obtenerPorId(idNotificacion)
+            .then(notificacion => {
+                if(notificacion.leido){
+                    throw new ConflictError(`La notificación ${idNotificacion} ya fue leída`)
                 }
+                return this.notificacionRepository.marcarLeida(idNotificacion)
             })
+            .then(notificacion => this.toDTO(notificacion))
     }
 
     obtenerPorId(idNotificacion){
@@ -65,37 +95,11 @@ export class NotificacionService {
             })
     }
 
-    cambiarEstado(idNotificacion, nuevoEstado){
-        return this.obtenerPorId(idNotificacion)
-            .then(notificacion => {
-                if(notificacion.estado !== 'pendiente'){
-                    throw new ConflictError(`La notificación ${idNotificacion} ya fue leída`)
-                }
-                return this.notificacionRepository.actualizarEstado(idNotificacion, nuevoEstado.estado)
-            })
-            .then(notificacion => this.toDTO(notificacion))
-    }
-
-    //la colaboradora se identifica por cuentaGit, pero la notificacion guarda su _id
-    obtenerPorColaboradora(cuentaGitColaboradora){
-        return this.colaboradoraService.obtenerPorCuentaGit(cuentaGitColaboradora)
-            .then(colaboradora => this.notificacionRepository.obtenerPorReceptor(colaboradora._id))
-            .then(notificaciones => notificaciones.map(notificacion => this.toDTO(notificacion)))
-    }
-
     toDTO(notificacion){
         return {
             _id: notificacion._id,
-            emisor: notificacion.emisor ? {
-                id: notificacion.emisor.id,
-                tipo: notificacion.emisor.tipo,
-            } : notificacion.emisor,
-            receptor: notificacion.receptor ? {
-                id: notificacion.receptor.id,
-                tipo: notificacion.receptor.tipo,
-            } : notificacion.receptor,
-            mensaje: notificacion.mensaje,
-            estado: notificacion.estado,
+            contenido: notificacion.contenido,
+            leido: notificacion.leido,
         }
     }
 }

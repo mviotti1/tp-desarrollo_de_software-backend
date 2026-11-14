@@ -34,6 +34,11 @@ export class ColaboradoraRepository {
         return this.model.findByIdAndUpdate(id, {eliminado: true}, {new: true});
     }
 
+    //$addToSet para no referenciar dos veces la misma notificacion
+    agregarNotificacion(id, idNotificacion){
+        return this.model.findByIdAndUpdate(id, {$addToSet: {notificaciones: idNotificacion}}, {new: true});
+    }
+
     //un perfil sin habilidadesRequeridas lo cumple cualquiera, pero $all con lista vacia no matchea nada
     obtenerPorHabilidades(habilidadesRequeridas) {
         if (!habilidadesRequeridas || habilidadesRequeridas.length === 0) {

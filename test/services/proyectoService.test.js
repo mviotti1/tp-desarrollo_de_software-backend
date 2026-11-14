@@ -8,6 +8,8 @@ const nuevoId = () => new mongoose.Types.ObjectId()
 describe("ProyectoService", () => {
     let proyectoRepository
     let perfilService
+    let colaboradoraService
+    let notificacionService
     let proyectoService
 
     beforeEach(() => {
@@ -20,7 +22,12 @@ describe("ProyectoService", () => {
             obtenerPorColectivoConPerfiles: jest.fn(),
         }
         perfilService = { validarExistencia: jest.fn(), toDTO: jest.fn(perfil => perfil) }
-        proyectoService = new ProyectoService({ proyectoRepository, perfilService })
+        //por defecto nadie es compatible, asi que el alta no dispara avisos
+        colaboradoraService = { obtenerCompatiblesConPerfil: jest.fn().mockResolvedValue([]) }
+        notificacionService = { crearParaColaboradora: jest.fn().mockResolvedValue({ _id: nuevoId() }) }
+        proyectoService = new ProyectoService({
+            proyectoRepository, perfilService, colaboradoraService, notificacionService,
+        })
     })
 
     describe("crear", () => {
@@ -30,6 +37,9 @@ describe("ProyectoService", () => {
             const idColectivo = nuevoId()
             perfilService.validarExistencia.mockResolvedValue([])
             proyectoRepository.guardar.mockResolvedValue({ _id: "p1" })
+            //guardar dispara las notificaciones automaticas: sin perfiles no hay a quien avisar
+            proyectoRepository.obtenerPorId.mockResolvedValue({ _id: "p1", eliminado: false })
+            proyectoRepository.obtenerPerfiles.mockResolvedValue({ perfilesRequeridos: [] })
 
             await proyectoService.crear(datosProyecto, idColectivo)
 
@@ -121,6 +131,55 @@ describe("ProyectoService", () => {
 
             expect(perfilService.toDTO).toHaveBeenCalledWith(perfil)
             expect(resultado).toEqual([{ _id: "pf1", descripcion: "Tester" }])
+        })
+    })
+
+    describe("notificarProyectoNuevo", () => {
+        const frontend = { _id: "pf1", descripcion: "Desarrollo frontend con React", habilidadesRequeridas: ["h1"] }
+        const ux = { _id: "pf2", descripcion: "Diseño de experiencia de usuario", habilidadesRequeridas: ["h2"] }
+        const proyecto = { _id: "p1", titulo: "Portal de donaciones" }
+
+        //ids de verdad: el filtro de repetidas compara con .equals()
+        const colaboradora = (cuentaGit, aceptaNotificaciones = true) =>
+            ({ _id: nuevoId(), cuentaGit, aceptaNotificaciones })
+
+        const prepararPerfiles = perfiles => {
+            proyectoRepository.obtenerPorId.mockResolvedValue({ _id: "p1", eliminado: false })
+            proyectoRepository.obtenerPerfiles.mockResolvedValue({ perfilesRequeridos: perfiles })
+        }
+
+        test("avisa a cada colaboradora compatible con algún perfil del proyecto", async () => {
+            prepararPerfiles([frontend, ux])
+            const lucia = colaboradora("lucia-dev")
+            colaboradoraService.obtenerCompatiblesConPerfil
+                .mockResolvedValueOnce([lucia])
+                .mockResolvedValueOnce([colaboradora("pixel-ux")])
+
+            await proyectoService.notificarProyectoNuevo(proyecto)
+
+            expect(notificacionService.crearParaColaboradora).toHaveBeenCalledTimes(2)
+            expect(notificacionService.crearParaColaboradora).toHaveBeenCalledWith(
+                lucia._id,
+                expect.objectContaining({ contenido: "Nuevo proyecto Portal de donaciones compatible con tus habilidades" })
+            )
+        })
+
+        test("avisa una sola vez a quien cumple más de un perfil del mismo proyecto", async () => {
+            prepararPerfiles([frontend, ux])
+            colaboradoraService.obtenerCompatiblesConPerfil.mockResolvedValue([colaboradora("lucia-dev")])
+
+            await proyectoService.notificarProyectoNuevo(proyecto)
+
+            expect(notificacionService.crearParaColaboradora).toHaveBeenCalledTimes(1)
+        })
+
+        test("saltea a las que no aceptan ser contactadas", async () => {
+            prepararPerfiles([frontend])
+            colaboradoraService.obtenerCompatiblesConPerfil.mockResolvedValue([colaboradora("tester-anon", false)])
+
+            await proyectoService.notificarProyectoNuevo(proyecto)
+
+            expect(notificacionService.crearParaColaboradora).not.toHaveBeenCalled()
         })
     })
 

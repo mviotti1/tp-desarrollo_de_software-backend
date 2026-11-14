@@ -3,6 +3,7 @@ import express from "express"
 import { ColaboradoraController } from "../controllers/colaboradoraController.js" 
 import { colaboradoraSchema } from "../dtos/colaboradoraDto.js"
 import { validadorBody } from "../middlewares/validadorBody.js"
+import { marcarLeidaSchema } from "../dtos/marcarLeidaDto.js"
 //el repositorio de colaboraciones ya es compartido, asi que basta con instanciar el controller
 import { ColaboracionController } from "../controllers/colaboracionController.js"
 import { NotificacionController } from "../controllers/notificacionController.js"
@@ -24,5 +25,8 @@ router.route('/:cuentaGit/colaboraciones')
 //las notificaciones de una colaboradora, delegadas al controller de notificacion
 router.route('/:cuentaGit/notificaciones')
     .get(notificacionController.obtenerPorColaboradora)
+
+router.route('/:cuentaGit/notificaciones/:id_notificacion')
+    .patch(validadorBody(marcarLeidaSchema), notificacionController.marcarLeidaDeColaboradora)
 
 export default router

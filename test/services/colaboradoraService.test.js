@@ -1,16 +1,28 @@
 import { jest } from "@jest/globals"
+import mongoose from "mongoose"
 import { ColaboradoraService } from "../../src/services/colaboradoraService.js"
 import { NotFoundError } from "../../src/errors/AppError.js"
 
+const nuevoId = () => new mongoose.Types.ObjectId()
+
 describe("ColaboradoraService", () => {
     let colaboradoraRepository
+    let proyectoService
     let habilidadService
+    let perfilService
+    let notificacionService
     let colaboradoraService
 
     beforeEach(() => {
-        colaboradoraRepository = { guardar: jest.fn(), obtenerPorCuentaGit: jest.fn(), obtenerPorId: jest.fn() }
+        colaboradoraRepository = { guardar: jest.fn(), obtenerPorCuentaGit: jest.fn(), obtenerPorId: jest.fn(), obtenerPorHabilidades: jest.fn() }
+        proyectoService = { obtenerProyectosPorPerfiles: jest.fn() }
         habilidadService = { resolverCodigos: jest.fn() }
-        colaboradoraService = new ColaboradoraService({ colaboradoraRepository, habilidadService })
+        //por defecto no cubre ningun perfil, asi que el alta no dispara avisos
+        perfilService = { perfilesCubiertosPorHabilidades: jest.fn().mockResolvedValue([]) }
+        notificacionService = { crearParaColectivo: jest.fn().mockResolvedValue({ _id: "n1" }) }
+        colaboradoraService = new ColaboradoraService({
+            colaboradoraRepository, proyectoService, habilidadService, perfilService, notificacionService,
+        })
     })
 
     describe("crear", () => {
@@ -45,6 +57,76 @@ describe("ColaboradoraService", () => {
                 expect.objectContaining({ cuentaGit: "lucia-dev", habilidades: ["h1", "h2"] })
             )
             expect(resultado).toEqual(guardada)
+        })
+    })
+
+    describe("obtenerCompatiblesConPerfil", () => {
+        test("busca por las habilidades requeridas del perfil y devuelve las entidades", async () => {
+            const compatibles = [{ _id: "col1", cuentaGit: "lucia-dev" }]
+            colaboradoraRepository.obtenerPorHabilidades.mockResolvedValue(compatibles)
+
+            const resultado = await colaboradoraService.obtenerCompatiblesConPerfil({ habilidadesRequeridas: ["h1"] })
+
+            expect(colaboradoraRepository.obtenerPorHabilidades).toHaveBeenCalledWith(["h1"])
+            expect(resultado).toBe(compatibles)
+        })
+    })
+
+    describe("notificarColaboradoraNueva", () => {
+        const idColectivo = nuevoId()
+        //ids de verdad: perfilesCubiertosDe compara con .equals()
+        const frontend = { _id: nuevoId(), descripcion: "Desarrollo frontend con React" }
+        const ux = { _id: nuevoId(), descripcion: "Diseño de experiencia de usuario" }
+        const proyecto = {
+            _id: nuevoId(),
+            titulo: "Portal de donaciones",
+            id_colectivo: idColectivo,
+            finalizado: false,
+            perfilesRequeridos: [frontend._id, ux._id],
+        }
+        const lucia = { _id: nuevoId(), cuentaGit: "lucia-dev", habilidades: [nuevoId()] }
+
+        test("avisa al colectivo por cada perfil del proyecto que la colaboradora cubre", async () => {
+            perfilService.perfilesCubiertosPorHabilidades.mockResolvedValue([frontend, ux])
+            proyectoService.obtenerProyectosPorPerfiles.mockResolvedValue([proyecto])
+
+            await colaboradoraService.notificarColaboradoraNueva(lucia)
+
+            expect(proyectoService.obtenerProyectosPorPerfiles).toHaveBeenCalledWith([frontend._id, ux._id])
+            expect(notificacionService.crearParaColectivo).toHaveBeenCalledTimes(2)
+            expect(notificacionService.crearParaColectivo).toHaveBeenCalledWith(
+                idColectivo,
+                expect.objectContaining({
+                    contenido: "Nueva colaboradora lucia-dev compatible con el perfil Desarrollo frontend con React del proyecto Portal de donaciones",
+                })
+            )
+        })
+
+        test("no avisa de un perfil del proyecto que la colaboradora no cubre", async () => {
+            perfilService.perfilesCubiertosPorHabilidades.mockResolvedValue([frontend])
+            proyectoService.obtenerProyectosPorPerfiles.mockResolvedValue([proyecto])
+
+            await colaboradoraService.notificarColaboradoraNueva(lucia)
+
+            expect(notificacionService.crearParaColectivo).toHaveBeenCalledTimes(1)
+        })
+
+        test("saltea los proyectos finalizados", async () => {
+            perfilService.perfilesCubiertosPorHabilidades.mockResolvedValue([frontend])
+            proyectoService.obtenerProyectosPorPerfiles.mockResolvedValue([{ ...proyecto, finalizado: true }])
+
+            await colaboradoraService.notificarColaboradoraNueva(lucia)
+
+            expect(notificacionService.crearParaColectivo).not.toHaveBeenCalled()
+        })
+
+        test("no busca proyectos si no cubre ningún perfil", async () => {
+            perfilService.perfilesCubiertosPorHabilidades.mockResolvedValue([])
+
+            await colaboradoraService.notificarColaboradoraNueva(lucia)
+
+            expect(proyectoService.obtenerProyectosPorPerfiles).not.toHaveBeenCalled()
+            expect(notificacionService.crearParaColectivo).not.toHaveBeenCalled()
         })
     })
 

@@ -1,18 +1,22 @@
 import { Proyecto } from "../domain/proyecto.js"
+import { Notificacion } from "../domain/notificacion.js"
 import { ProyectoRepository } from "../repositories/proyectoRepository.js";
 import { ConflictError, NotFoundError } from "../errors/AppError.js";
 import { PerfilService } from "../services/perfilService.js"
 import { ColaboradoraService } from "../services/colaboradoraService.js"
+import { NotificacionService } from "../services/notificacionService.js"
 
 export class ProyectoService {
     constructor({
         proyectoRepository = new ProyectoRepository(),
         perfilService = new PerfilService(),
-        colaboradoraService = new ColaboradoraService()
+        colaboradoraService = new ColaboradoraService(),
+        notificacionService = new NotificacionService()
     } = {}) {
         this.proyectoRepository = proyectoRepository;
         this.perfilService = perfilService;
         this.colaboradoraService = colaboradoraService;
+        this.notificacionService = notificacionService;
     }
 
     crear(datosProyecto, id_colectivo) {
@@ -26,7 +30,39 @@ export class ProyectoService {
                     datosProyecto.perfilesRequeridos
                 )
                 return this.proyectoRepository.guardar(proyecto)
+                    .then(guardado =>
+                        /*
+                        avisar a las colaboradoras compatibles es consecuencia del alta, pero
+                        que falle un aviso no tiene por que hacerla fallar: se loguea y sigue
+                        */
+                        this.notificarProyectoNuevo(guardado)
+                            .catch(error => console.error("Fallaron las notificaciones del proyecto nuevo", error))
+                            .then(() => guardado)
+                    )
             })
+    }
+
+    /*
+    proyecto nuevo: por cada perfil que pide se buscan las colaboradoras que lo cumplen.
+    una misma colaboradora puede cumplir varios perfiles del proyecto, y el texto del aviso
+    no nombra el perfil, asi que recibe uno solo
+    */
+    notificarProyectoNuevo(proyecto){
+        return this.obtenerPerfiles(proyecto._id)
+            .then(perfiles => Promise.all(
+                perfiles.map(perfil => this.colaboradoraService.obtenerCompatiblesConPerfil(perfil))
+            ))
+            .then(porPerfil => Promise.all(
+                porPerfil.flat()
+                    //cumplir dos perfiles del proyecto no son dos avisos: queda la primera aparicion
+                    .filter((colaboradora, indice, todas) =>
+                        todas.findIndex(otra => otra._id.equals(colaboradora._id)) === indice)
+                    .filter(colaboradora => colaboradora.aceptaNotificaciones !== false)
+                    .map(colaboradora => this.notificacionService.crearParaColaboradora(
+                        colaboradora._id,
+                        Notificacion.deProyectoCompatible(proyecto.titulo)
+                    ))
+            ))
     }
 
     //los perfiles se crean sueltos (POST /perfiles) antes que el proyecto, asi que ya se pueden validar

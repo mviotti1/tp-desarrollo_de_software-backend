@@ -31,4 +31,9 @@ export class ColectivoRepository {
     eliminar(id){
         return this.model.findByIdAndUpdate(id, {eliminado: true}, {new: true});
     }
+
+    //$addToSet para no referenciar dos veces la misma notificacion
+    agregarNotificacion(id, idNotificacion){
+        return this.model.findByIdAndUpdate(id, {$addToSet: {notificaciones: idNotificacion}}, {new: true});
+    }
 }
