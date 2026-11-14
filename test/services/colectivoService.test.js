@@ -1,11 +1,13 @@
 import { jest } from "@jest/globals"
 import { ColectivoService } from "../../src/services/colectivoService.js"
-import { NotFoundError } from "../../src/errors/AppError.js"
+import { NotFoundError, ConflictError } from "../../src/errors/AppError.js"
 
 describe("ColectivoService", () => {
     let colectivoRepository
     let proyectoService
     let ubicacionService
+    let colaboracionService
+    let usuarioService
     let colectivoService
 
     const datosColectivo = {
@@ -16,10 +18,18 @@ describe("ColectivoService", () => {
     }
 
     beforeEach(() => {
-        colectivoRepository = { guardar: jest.fn(), obtenerTodosPaginado: jest.fn(), obtenerPorId: jest.fn() }
+        colectivoRepository = { guardar: jest.fn(), obtenerTodosPaginado: jest.fn(), obtenerPorId: jest.fn(), eliminar: jest.fn() }
         proyectoService = { crear: jest.fn(), cambiarEstado: jest.fn(), toDTO: jest.fn(proyecto => proyecto) }
         ubicacionService = { obtenerTodasLocalidades: jest.fn() }
-        colectivoService = new ColectivoService({ colectivoRepository, proyectoService, ubicacionService })
+        //colectivoService no lo usa, pero sin el mock el constructor instancia el de verdad
+        colaboracionService = {}
+        usuarioService = {
+            validarDisponible: jest.fn().mockResolvedValue(undefined),
+            crear: jest.fn().mockResolvedValue({ _id: "u1" }),
+        }
+        colectivoService = new ColectivoService({
+            colectivoRepository, proyectoService, ubicacionService, colaboracionService, usuarioService,
+        })
     })
 
     describe("crear", () => {
@@ -47,6 +57,55 @@ describe("ColectivoService", () => {
 
             await expect(colectivoService.crear(datosColectivo)).rejects.toThrow(NotFoundError)
             expect(colectivoRepository.guardar).not.toHaveBeenCalled()
+        })
+    })
+
+    describe("crear: credenciales", () => {
+        const datosRegistro = { ...datosColectivo, usuario: "mujeres-tech", password: "codigo123" }
+        const guardado = { _id: "c1", nombre: "Mujeres Tech", descripcion: "Comunidad", ubicacion: datosColectivo.ubicacion, tipo: "ONG" }
+
+        beforeEach(() => {
+            ubicacionService.obtenerTodasLocalidades.mockResolvedValue([{ id: "1401401002" }])
+            colectivoRepository.guardar.mockResolvedValue(guardado)
+            colectivoRepository.eliminar.mockResolvedValue({ ...guardado, eliminado: true })
+        })
+
+        test("le crea el usuario con el rol colectivo y el id del colectivo guardado", async () => {
+            await colectivoService.crear(datosRegistro)
+
+            expect(usuarioService.validarDisponible).toHaveBeenCalledWith("mujeres-tech")
+            expect(usuarioService.crear).toHaveBeenCalledWith({
+                usuario: "mujeres-tech",
+                password: "codigo123",
+                rol: "colectivo",
+                id_duenio: "c1",
+            })
+        })
+
+        //validar antes de escribir: el caso frecuente no deja un colectivo sin credenciales
+        test("no guarda nada si el nombre de usuario está tomado", async () => {
+            usuarioService.validarDisponible.mockRejectedValue(new ConflictError("Ya existe el usuario mujeres-tech"))
+
+            await expect(colectivoService.crear(datosRegistro)).rejects.toThrow(ConflictError)
+            expect(colectivoRepository.guardar).not.toHaveBeenCalled()
+        })
+
+        /*
+        el alta son dos escrituras y no hay transaccion: si la segunda falla, la primera se
+        compensa con la baja logica, porque un colectivo al que nadie puede entrar no sirve
+        */
+        test("si falla el alta del usuario, da de baja el colectivo", async () => {
+            usuarioService.crear.mockRejectedValue(new ConflictError("Ya existe el usuario mujeres-tech"))
+
+            await expect(colectivoService.crear(datosRegistro)).rejects.toThrow(ConflictError)
+            expect(colectivoRepository.eliminar).toHaveBeenCalledWith("c1")
+        })
+
+        test("el DTO no devuelve las credenciales", async () => {
+            const dto = await colectivoService.crear(datosRegistro)
+
+            expect(dto).not.toHaveProperty("password")
+            expect(dto).not.toHaveProperty("usuario")
         })
     })
 

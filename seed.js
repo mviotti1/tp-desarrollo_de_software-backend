@@ -10,11 +10,17 @@ import { PostulacionModel } from "./src/schemas/postulacionSchema.js"
 import { NotificacionModel } from "./src/schemas/notificacionSchema.js"
 import { MensajeModel } from "./src/schemas/mensajeSchema.js"
 import { LogroModel } from "./src/schemas/logroSchema.js"
+import { UsuarioModel } from "./src/schemas/usuarioSchema.js"
+import { hash } from "bcryptjs"
 
 /*
 Carga datos iniciales en MongoDB. BORRA todas las colecciones antes de cargar.
 Se corre a mano con npm run seed.*/
 
+
+//todos los usuarios del seed arrancan con la misma contraseña: es dato de prueba y se
+//imprime al final para poder loguearse a mano
+const CONTRASENA_DE_PRUEBA = "codigo123"
 
 //el codigo de una habilidad lo transformo a es este con los "_"
 const codigoDe = titulo => titulo.trim().replaceAll(" ", "_")
@@ -32,12 +38,13 @@ const habilidades = [
     { titulo: "DevOps con Docker", descripcion: "Contenedores y despliegue con Docker" },
     { titulo: "Documentacion Tecnica", descripcion: "Redacción de documentación técnica y de usuario" },
 ]
+//usuario no es campo del colectivo: es con lo que se loguea, y vive en la coleccion usuarios
 const colectivos = [
     //idLocalidad son ids reales de la API de ubicaciones (GET /ubicaciones/localidades)
-    { nombre: "Fundación Manos Abiertas", descripcion: "Acompaña a familias en situación de vulnerabilidad", ubicacion: { idLocalidad: "0209801001", direccion: "Av. Santa Fe 3200, Palermo" }, tipo: "fundacion" },
-    { nombre: "Asociación Barrial Villa Esperanza", descripcion: "Organiza comedores y talleres del barrio", ubicacion: { idLocalidad: "82063170", direccion: "Bv. Gálvez 1500, Santa Fe" }, tipo: "asociacion barrial" },
-    { nombre: "ONG Agua para Todos", descripcion: "Garantiza el acceso al agua potable en comunidades rurales", ubicacion: { idLocalidad: "38021060", direccion: "Belgrano 450, San Salvador de Jujuy" }, tipo: "ONG" },
-    { nombre: "Asamblea Vecinal del Sur", descripcion: "Espacio de decisión colectiva de los vecinos de la zona sur", ubicacion: { idLocalidad: "0665801006", direccion: "Rivadavia 300, Quilmes" }, tipo: "asamblea" },
+    { usuario: "manos-abiertas", nombre: "Fundación Manos Abiertas", descripcion: "Acompaña a familias en situación de vulnerabilidad", ubicacion: { idLocalidad: "0209801001", direccion: "Av. Santa Fe 3200, Palermo" }, tipo: "fundacion" },
+    { usuario: "villa-esperanza", nombre: "Asociación Barrial Villa Esperanza", descripcion: "Organiza comedores y talleres del barrio", ubicacion: { idLocalidad: "82063170", direccion: "Bv. Gálvez 1500, Santa Fe" }, tipo: "asociacion barrial" },
+    { usuario: "agua-para-todos", nombre: "ONG Agua para Todos", descripcion: "Garantiza el acceso al agua potable en comunidades rurales", ubicacion: { idLocalidad: "38021060", direccion: "Belgrano 450, San Salvador de Jujuy" }, tipo: "ONG" },
+    { usuario: "asamblea-sur", nombre: "Asamblea Vecinal del Sur", descripcion: "Espacio de decisión colectiva de los vecinos de la zona sur", ubicacion: { idLocalidad: "0665801006", direccion: "Rivadavia 300, Quilmes" }, tipo: "asamblea" },
 ]
 
 const perfiles = [
@@ -128,7 +135,7 @@ await MongoDBClient.connect()
 //delete
 
 await Promise.all([
-    HabilidadModel, ColaboradoraModel, ColectivoModel, PerfilModel, ProyectoModel, ColaboracionModel, NotificacionModel, LogroModel, PostulacionModel, MensajeModel
+    HabilidadModel, ColaboradoraModel, ColectivoModel, PerfilModel, ProyectoModel, ColaboracionModel, NotificacionModel, LogroModel, PostulacionModel, MensajeModel, UsuarioModel
 ].map(modelo => modelo.deleteMany({})))//borro toda la base de datos
 
 
@@ -141,7 +148,9 @@ const habilidadesCreadas = await HabilidadModel.insertMany(
 const idHabilidad = porClave(habilidadesCreadas, "titulo")
 const idsDe = titulos => titulos.map(titulo => idHabilidad.get(titulo))//ademas de ahcer el dicc tuve q hacer directamente la funcion que traiga solo los ids para po rejemplo poner solo los ids en habilidades de un 
 
-const colectivosCreados = await ColectivoModel.insertMany(colectivos)
+const colectivosCreados = await ColectivoModel.insertMany(
+    colectivos.map(({ usuario, ...colectivo }) => colectivo)
+)
 const idColectivo = porClave(colectivosCreados, "nombre")
 
 const perfilesCreados = await PerfilModel.insertMany(
@@ -171,6 +180,24 @@ const colaboradorasCreadas = await ColaboradoraModel.insertMany(
     }))
 )
 const idColaboradora = porClave(colaboradorasCreadas, "cuentaGit")
+
+/*
+las credenciales van aparte de la entidad que identifican: un usuario por cada colectivo y
+por cada colaboradora, con el rol y el id de su dueño. la colaboradora se loguea con su
+cuentaGit, que ya la identifica en todo el sistema.
+el hash se calcula uno por usuario y no uno solo para todos: dos hashes de la misma
+contraseña salen distintos, porque bcrypt le mete un salt aleatorio a cada uno
+*/
+const usuarios = [
+    ...colectivos.map(colectivo => ({ usuario: colectivo.usuario, rol: "colectivo", id_duenio: idColectivo.get(colectivo.nombre) })),
+    ...colaboradoras.map(colaboradora => ({ usuario: colaboradora.cuentaGit, rol: "colaboradora", id_duenio: idColaboradora.get(colaboradora.cuentaGit) })),
+]
+
+await UsuarioModel.insertMany(
+    await Promise.all(usuarios.map(usuario =>
+        hash(CONTRASENA_DE_PRUEBA, 10).then(password => ({ ...usuario, password }))
+    ))
+)
 
 /*
 cada colaboracion nace de una postulacion aceptada, asi que se cargan las dos a partir de
@@ -232,6 +259,9 @@ await MensajeModel.insertMany(
 console.log(`Seed listo: ${habilidades.length} habilidades, ${colectivos.length} colectivos, ${perfiles.length} perfiles, ` +
     `${proyectos.length} proyectos, ${colaboradoras.length} colaboradoras, ${colaboraciones.length} colaboraciones, ` +
     `${logros.length} logros, ${notificaciones.length} notificaciones, ${mensajes.length} mensajes, ` +
-    `${colaboraciones.length} postulaciones aceptadas`)
+    `${colaboraciones.length} postulaciones aceptadas, ${usuarios.length} usuarios`)
+console.log(`Todos los usuarios entran con la contraseña ${CONTRASENA_DE_PRUEBA}: ` +
+    `los colectivos con ${colectivos.map(colectivo => colectivo.usuario).join(", ")}, ` +
+    `y las colaboradoras con su cuenta git`)
 
 await mongoose.disconnect()

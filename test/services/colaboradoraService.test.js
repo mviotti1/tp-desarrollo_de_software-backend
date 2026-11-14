@@ -1,7 +1,7 @@
 import { jest } from "@jest/globals"
 import mongoose from "mongoose"
 import { ColaboradoraService } from "../../src/services/colaboradoraService.js"
-import { NotFoundError } from "../../src/errors/AppError.js"
+import { NotFoundError, ConflictError } from "../../src/errors/AppError.js"
 
 const nuevoId = () => new mongoose.Types.ObjectId()
 
@@ -11,17 +11,23 @@ describe("ColaboradoraService", () => {
     let habilidadService
     let perfilService
     let notificacionService
+    let usuarioService
     let colaboradoraService
 
     beforeEach(() => {
-        colaboradoraRepository = { guardar: jest.fn(), obtenerPorCuentaGit: jest.fn(), obtenerPorId: jest.fn(), obtenerPorHabilidades: jest.fn() }
+        colaboradoraRepository = { guardar: jest.fn(), obtenerPorCuentaGit: jest.fn(), obtenerPorId: jest.fn(), obtenerPorHabilidades: jest.fn(), eliminar: jest.fn() }
         proyectoService = { obtenerProyectosPorPerfiles: jest.fn() }
         habilidadService = { resolverCodigos: jest.fn() }
         //por defecto no cubre ningun perfil, asi que el alta no dispara avisos
         perfilService = { perfilesCubiertosPorHabilidades: jest.fn().mockResolvedValue([]) }
         notificacionService = { crearParaColectivo: jest.fn().mockResolvedValue({ _id: "n1" }) }
+        usuarioService = {
+            validarDisponible: jest.fn().mockResolvedValue(undefined),
+            crear: jest.fn().mockResolvedValue({ _id: "u1" }),
+        }
         colaboradoraService = new ColaboradoraService({
             colaboradoraRepository, proyectoService, habilidadService, perfilService, notificacionService,
+            usuarioService,
         })
     })
 
@@ -57,6 +63,67 @@ describe("ColaboradoraService", () => {
                 expect.objectContaining({ cuentaGit: "lucia-dev", habilidades: ["h1", "h2"] })
             )
             expect(resultado).toEqual(guardada)
+        })
+    })
+
+    describe("crear: credenciales", () => {
+        const datosColaboradora = {
+            nombreFantasia: "Lu Codea",
+            cuentaGit: "lucia-dev",
+            habilidades: ["React"],
+            aceptaNotificaciones: true,
+            password: "codigo123",
+        }
+
+        beforeEach(() => {
+            habilidadService.resolverCodigos.mockResolvedValue(["h1"])
+            colaboradoraRepository.guardar.mockResolvedValue({ _id: "col1", cuentaGit: "lucia-dev", habilidades: ["h1"] })
+            colaboradoraRepository.eliminar.mockResolvedValue({ _id: "col1", eliminado: true })
+        })
+
+        test("le crea el usuario con la cuenta git como nombre por defecto", async () => {
+            await colaboradoraService.crear(datosColaboradora)
+
+            expect(usuarioService.crear).toHaveBeenCalledWith({
+                usuario: "lucia-dev",
+                password: "codigo123",
+                rol: "colaboradora",
+                id_duenio: "col1",
+            })
+        })
+
+        test("respeta el nombre de usuario si lo manda", async () => {
+            await colaboradoraService.crear({ ...datosColaboradora, usuario: "lu" })
+
+            expect(usuarioService.validarDisponible).toHaveBeenCalledWith("lu")
+            expect(usuarioService.crear).toHaveBeenCalledWith(expect.objectContaining({ usuario: "lu" }))
+        })
+
+        //validar antes de escribir: el caso frecuente no deja una colaboradora sin credenciales
+        test("no guarda nada si el nombre de usuario está tomado", async () => {
+            usuarioService.validarDisponible.mockRejectedValue(new ConflictError("Ya existe el usuario lucia-dev"))
+
+            await expect(colaboradoraService.crear(datosColaboradora)).rejects.toThrow(ConflictError)
+            expect(colaboradoraRepository.guardar).not.toHaveBeenCalled()
+        })
+
+        /*
+        el alta son dos escrituras y no hay transaccion: si la segunda falla, la primera se
+        compensa con la baja logica. y no se avisa a nadie de un alta que no se completo
+        */
+        test("si falla el alta del usuario, da de baja a la colaboradora y no notifica", async () => {
+            usuarioService.crear.mockRejectedValue(new ConflictError("Ya existe el usuario lucia-dev"))
+
+            await expect(colaboradoraService.crear(datosColaboradora)).rejects.toThrow(ConflictError)
+            expect(colaboradoraRepository.eliminar).toHaveBeenCalledWith("col1")
+            expect(notificacionService.crearParaColectivo).not.toHaveBeenCalled()
+        })
+
+        test("el DTO no devuelve las credenciales", async () => {
+            const dto = await colaboradoraService.crear(datosColaboradora)
+
+            expect(dto).not.toHaveProperty("password")
+            expect(dto).not.toHaveProperty("usuario")
         })
     })
 
