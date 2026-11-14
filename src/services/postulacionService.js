@@ -28,7 +28,7 @@ export class PostulacionService {
     }
 
     crear(idProyecto, idPerfil, datosPostulacion) {
-        return this.validarPostulacion(idProyecto, idPerfil)
+        return this.validarPostulacion(idProyecto, idPerfil, datosPostulacion.cuentaGit)
             .then(() => this.habilidadService.resolverCodigos(datosPostulacion.habilidades))
             .then(habilidades => {
                 const postulacion = new Postulacion(
@@ -42,10 +42,13 @@ export class PostulacionService {
             })
     }
 
-    validarPostulacion(idProyecto, idPerfil) {
+    validarPostulacion(idProyecto, idPerfil, cuentaGit) {
         return Promise.all([
             this.proyectoService.obtenerPorId(idProyecto),
-            this.perfilService.obtenerPorId(idPerfil)
+            this.perfilService.obtenerPorId(idPerfil),
+            //la colaboradora tiene que existir: antes el problema recien aparecia cuando
+            //el colectivo intentaba aceptar, y la postulacion quedaba trabada
+            this.colaboradoraService.obtenerPorCuentaGit(cuentaGit)
         ])
             .then(([proyecto, perfil]) => {
                 if(proyecto.finalizado){
@@ -63,6 +66,25 @@ export class PostulacionService {
                     if(new Date() > fechaFin){
                         throw new ConflictError(`Las postulaciones del perfil ${idPerfil} cerraron el ${new Date(perfil.fechaFinPostulaciones).toISOString()}`)
                     }
+                }
+            })
+            .then(() => this.validarQueNoEsteYaPostulada(idProyecto, idPerfil, cuentaGit))
+    }
+
+    /*
+    no se puede postular dos veces al mismo perfil del mismo proyecto. una rechazada o una
+    cancelada no bloquean: puede volver a intentarlo, que es lo que corresponde despues de
+    un rechazo o de una baja
+    */
+    validarQueNoEsteYaPostulada(idProyecto, idPerfil, cuentaGit) {
+        return this.postulacionRepository.obtenerTodos({ id_proyecto: idProyecto, id_perfil: idPerfil, cuentaGit })
+            .then(postulaciones => {
+                const vigente = postulaciones.find(postulacion =>
+                    postulacion.estado === 'pendiente' || postulacion.estado === 'aceptada')
+                if(vigente){
+                    throw new ConflictError(
+                        `La colaboradora ${cuentaGit} ya tiene una postulación ${vigente.estado} para el perfil ${idPerfil}`
+                    )
                 }
             })
     }
@@ -105,9 +127,11 @@ export class PostulacionService {
             })
     }
 
-    cambiarEstado(idPostulacion, nuevoEstado){
+    cambiarEstado(idProyecto, idPerfil, idPostulacion, nuevoEstado){
         return this.obtenerPorId(idPostulacion)
             .then(postulacion => {
+                this.validarQueSeaDelPerfil(postulacion, idProyecto, idPerfil)
+
                 if(postulacion.estado !== 'pendiente'){
                     throw new ConflictError(
                         `La postulación ${idPostulacion} ya está ${postulacion.estado}`
@@ -154,6 +178,19 @@ export class PostulacionService {
                 postulaciones.map(postulacion =>
                     this.postulacionRepository.actualizarEstado(postulacion._id, 'cancelada'))
             ))
+    }
+
+    /*
+    el PATCH viaja anidado en /proyectos/:id_proyecto/perfiles/:id_perfil/postulaciones/:id,
+    asi que la postulacion tiene que ser de ese proyecto y de ese perfil. sin esto se podia
+    aceptar la postulacion de un proyecto entrando por la URL de otro
+    */
+    validarQueSeaDelPerfil(postulacion, idProyecto, idPerfil){
+        if(!mismoId(postulacion.id_proyecto, idProyecto) || !mismoId(postulacion.id_perfil, idPerfil)){
+            throw new NotFoundError(
+                `No existe la postulación ${postulacion._id} para el perfil ${idPerfil} del proyecto ${idProyecto}`
+            )
+        }
     }
 
     obtenerPorId(idpostulacion){

@@ -23,7 +23,9 @@ export class PostulacionController {
     }
 
     cambiarEstado = (req, res, next) => {
-        return this.postulacionService.cambiarEstado(req.params.id_postulacion, req.body)
+        return this.postulacionService.cambiarEstado(
+            req.params.id_proyecto, req.params.id_perfil, req.params.id_postulacion, req.body
+        )
             .then(respuesta=>
                 res.status(200).json({ status: "success", data: respuesta })//uso respuesta por que puede devolver el rechazo o la colaboracion
             )
