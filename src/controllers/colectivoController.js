@@ -26,14 +26,14 @@ export class ColectivoController {
     }
 
     crearProyecto = (req,res,next) => {
-        return this.colectivoService.crearProyecto(req.params.id, req.body)
+        return this.colectivoService.crearProyecto(req.usuario.id, req.body)
             .then(proyectoCreado =>
                 res.status(201).json({ status: "success", data: proyectoCreado })
             )
     }
 
     cambiarEstadoProyecto = (req, res, next) => {
-        return this.colectivoService.cambiarEstadoProyecto(req.params.id, req.params.id_proyecto, req.body)
+        return this.colectivoService.cambiarEstadoProyecto(req.usuario.id, req.params.id_proyecto, req.body)
             .then(proyecto =>
                 res.status(200).json({ status: "success", data: proyecto })
             )

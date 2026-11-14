@@ -8,8 +8,9 @@ import { ProyectoSchema } from "./src/dtos/proyectoDto.js"
 import { finalizarProyectoSchema } from "./src/dtos/finalizarProyectoDto.js"
 import { PerfilSchema } from "./src/dtos/perfilDto.js"
 import { PostulacionSchema, CambiarEstadoPostulacion } from "./src/dtos/postulacionDto.js"
-import { notificacionSchema } from "./src/dtos/notificacionDto.js"
-import { cambiarEstadoNotificacionSchema } from "./src/dtos/cambiarEstadoNotificacionDto.js"
+import { marcarLeidaSchema } from "./src/dtos/marcarLeidaDto.js"
+import { MensajeSchema } from "./src/dtos/mensajeDto.js"
+import { LoginSchema } from "./src/dtos/loginDto.js"
 import { LogroSchema, LogroUpdateSchema } from "./src/dtos/logroDto.js"
 
 const salida = "./swagger-output.json"
@@ -24,27 +25,64 @@ const doc = {
         { url: "http://localhost:3000", description: "Local" },
         { url: "https://two026-2c-mxn-tp-backend-group-8.onrender.com", description: "Producción (Render)" },
     ],
+    //el token que devuelve POST /login va en el header Authorization, y con esto el boton
+    //"Authorize" de /api-docs lo agrega solo en cada request
+    components: {
+        securitySchemes: {
+            bearerAuth: { type: "http", scheme: "bearer", bearerFormat: "JWT" },
+        },
+    },
 }
 
 const bodies = [
+    { metodo: "post", ruta: "/login/", dto: LoginSchema },
     { metodo: "post", ruta: "/habilidades/", dto: HabilidadSchema },
     { metodo: "post", ruta: "/colaboradoras/", dto: colaboradoraSchema },
     { metodo: "post", ruta: "/colectivos/", dto: ColectivoSchema },
-    { metodo: "post", ruta: "/colectivos/{id}/proyectos", dto: ProyectoSchema },
-    { metodo: "patch", ruta: "/colectivos/{id}/proyectos/{id_proyecto}", dto: finalizarProyectoSchema },
+    { metodo: "post", ruta: "/proyectos/", dto: ProyectoSchema },
+    { metodo: "patch", ruta: "/proyectos/{id_proyecto}", dto: finalizarProyectoSchema },
     { metodo: "post", ruta: "/perfiles/", dto: PerfilSchema },
     { metodo: "patch", ruta: "/perfiles/{id_perfil}", dto: PerfilSchema },
     { metodo: "post", ruta: "/proyectos/{id_proyecto}/perfiles/{id_perfil}/postulaciones", dto: PostulacionSchema },
     { metodo: "patch", ruta: "/proyectos/{id_proyecto}/perfiles/{id_perfil}/postulaciones/{id_postulacion}", dto: CambiarEstadoPostulacion },
-    { metodo: "post", ruta: "/notificaciones/", dto: notificacionSchema },
-    { metodo: "patch", ruta: "/notificaciones/{id}", dto: cambiarEstadoNotificacionSchema },
+    { metodo: "post", ruta: "/mensajes/", dto: MensajeSchema },
+    { metodo: "patch", ruta: "/notificaciones/{id_notificacion}", dto: marcarLeidaSchema },
     { metodo: "post", ruta: "/proyectos/{id_proyecto}/logros", dto: LogroSchema },
     { metodo: "patch", ruta: "/proyectos/{id_proyecto}/logros/{id_logro}", dto: LogroUpdateSchema },
 ]
 
+/*
+las rutas privadas: el login reparte el token y estas lo exigen. 401 si falta o no verifica,
+403 si el rol no alcanza o si el recurso es de otro colectivo.
+GET /proyectos/ no esta en la lista porque es publica; el token ahi es opcional y solo hace
+falta para ?compatibles=true
+*/
+const privadas = [
+    { metodo: "post", ruta: "/proyectos/" },
+    { metodo: "patch", ruta: "/proyectos/{id_proyecto}" },
+    { metodo: "put", ruta: "/proyectos/{id_proyecto}/perfiles/{id_perfil}" },
+    { metodo: "delete", ruta: "/proyectos/{id_proyecto}/perfiles/{id_perfil}" },
+    { metodo: "get", ruta: "/proyectos/{id_proyecto}/perfiles/{id_perfil}/postulaciones" },
+    { metodo: "post", ruta: "/proyectos/{id_proyecto}/perfiles/{id_perfil}/postulaciones" },
+    { metodo: "patch", ruta: "/proyectos/{id_proyecto}/perfiles/{id_perfil}/postulaciones/{id_postulacion}" },
+    { metodo: "post", ruta: "/proyectos/{id_proyecto}/logros" },
+    { metodo: "patch", ruta: "/proyectos/{id_proyecto}/logros/{id_logro}" },
+    { metodo: "delete", ruta: "/proyectos/{id_proyecto}/logros/{id_logro}" },
+    { metodo: "post", ruta: "/perfiles/" },
+    { metodo: "patch", ruta: "/perfiles/{id_perfil}" },
+    { metodo: "delete", ruta: "/perfiles/{id_perfil}" },
+    { metodo: "get", ruta: "/colaboradoras/" },
+    { metodo: "get", ruta: "/colaboraciones/" },
+    { metodo: "delete", ruta: "/colaboraciones/{id}" },
+    { metodo: "get", ruta: "/mensajes/" },
+    { metodo: "post", ruta: "/mensajes/" },
+    { metodo: "get", ruta: "/notificaciones/" },
+    { metodo: "patch", ruta: "/notificaciones/{id_notificacion}" },
+]
+
 //los filtros de las busquedas se leen de req.query en el controller, y swagger-autogen solo mira los routers
 const filtros = [
-    { metodo: "get", ruta: "/proyectos/", nombre: "cuentaGit", descripcion: "Cuenta git de una colaboradora: devuelve los proyectos con algún perfil cuyas habilidades requeridas tenga" },
+    { metodo: "get", ruta: "/proyectos/", nombre: "compatibles", descripcion: "true: devuelve los proyectos con algún perfil cuyas habilidades requeridas tenga quien pregunta. Requiere token de colaboradora" },
     { metodo: "get", ruta: "/colaboradoras/", nombre: "id_perfil", descripcion: "_id de un perfil: devuelve las colaboradoras que tienen todas sus habilidades requeridas" },
 ]
 
@@ -76,6 +114,17 @@ bodies.forEach(({ metodo, ruta, dto }) => {
         content: { "application/json": { schema } },
     }
 })
+
+privadas.forEach(({ metodo, ruta }) => {
+    const operacion = especificacion.paths[ruta]?.[metodo]
+    if (!operacion) {
+        throw new Error(`No se encontró ${metodo.toUpperCase()} ${ruta} en lo que generó swagger-autogen`)
+    }
+    operacion.security = [{ bearerAuth: [] }]
+})
+
+//publica, pero acepta token: el objeto vacio es "sin autenticacion" y vale como alternativa
+especificacion.paths["/proyectos/"].get.security = [{}, { bearerAuth: [] }]
 
 filtros.forEach(({ metodo, ruta, nombre, descripcion }) => {
     const operacion = especificacion.paths[ruta]?.[metodo]

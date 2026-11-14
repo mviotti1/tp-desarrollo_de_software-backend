@@ -2,7 +2,8 @@ import { Colaboracion } from "../domain/colaboracion.js"
 import { ColaboracionRepository } from "../repositories/colaboracionRepository.js";
 import { ProyectoService } from "../services/proyectoService.js";
 import { ColaboradoraService } from "../services/colaboradoraService.js";
-import { ConflictError, NotFoundError, UnprocessableEntityError } from "../errors/AppError.js"
+import { ConflictError, NotFoundError, UnprocessableEntityError, ForbiddenError } from "../errors/AppError.js"
+import { ROL_COLECTIVO } from "../domain/usuario.js"
 
 export class ColaboracionService {
     constructor({
@@ -72,9 +73,30 @@ export class ColaboracionService {
     registro. devuelve la entidad y no el DTO a proposito, porque quien la llama necesita
     el id_colaboradora para liberar el cupo y el DTO lo esconde si la colaboracion es anonima
     */
-    eliminar(idColaboracion) {
+    eliminar(usuario, idColaboracion) {
         return this.obtenerPorId(idColaboracion)
+            .then(colaboracion => this.validarQuienDesanota(usuario, colaboracion))
             .then(() => this.colaboracionRepository.eliminar(idColaboracion))
+    }
+
+    /*
+    desanotar lo pueden hacer los dos lados, pero cada uno sobre lo suyo: la colaboradora
+    sobre su colaboracion y el colectivo sobre las de sus proyectos. cualquier otro es 403.
+    es el "en ambos casos esta accion es permanente" del enunciado: justamente por eso no
+    puede dispararla alguien que no es parte
+    */
+    validarQuienDesanota(usuario, colaboracion) {
+        if(usuario.rol === ROL_COLECTIVO){
+            return this.proyectoService.validarDuenio(colaboracion.id_proyecto, usuario.id)
+        }
+        return this.colaboradoraService.obtenerPorCuentaGit(usuario.cuentaGit)
+            .then(colaboradora => {
+                if(!colaboracion.id_colaboradora.equals(colaboradora._id)){
+                    throw new ForbiddenError(
+                        `La colaboración ${colaboracion._id} no es de ${usuario.cuentaGit}`
+                    )
+                }
+            })
     }
 
     obtenerPorId(idColaboracion) {
@@ -87,14 +109,21 @@ export class ColaboracionService {
             })
     }
 
-    //una colaboracion anonima figura, pero sin indicar quien la hizo
     filtrarVistaPublica(colaboraciones){
-        return colaboraciones.map(colaboracion => this.toDTO(colaboracion))
+        return colaboraciones.map(colaboracion => this.toDTOPublico(colaboracion))
     }
 
-    obtenerTodos(){
-        return this.colaboracionRepository.obtenerTodos()
-            .then(colaboraciones => this.filtrarVistaPublica(colaboraciones))
+    /*
+    las del colectivo son las de todos sus proyectos. ve quien es cada una, incluso las
+    anonimas: ya tuvo sus datos al aceptar la postulacion, y lo que el enunciado esconde es
+    la identidad en la plataforma, no ante quien la acepto
+    */
+    obtenerPorColectivo(idColectivo){
+        return this.proyectoService.obtenerPorColectivo(idColectivo)
+            .then(proyectos => this.colaboracionRepository.obtenerPorProyectos(
+                proyectos.map(proyecto => proyecto._id)
+            ))
+            .then(colaboraciones => colaboraciones.map(colaboracion => this.toDTO(colaboracion)))
     }
 
     obtenerPorProyecto(proyectoId){
@@ -103,21 +132,39 @@ export class ColaboracionService {
             .then(colaboraciones => this.filtrarVistaPublica(colaboraciones))
     }
 
-    //la colaboradora se identifica por cuentaGit, pero la colaboracion guarda su _id
+    /*
+    la colaboradora se identifica por cuentaGit, pero la colaboracion guarda su _id.
+    son las propias, asi que estan todas: lo anonimo la esconde de los demas, no de ella misma
+    */
     obtenerPorColaboradora(cuentaGitColaboradora){
         return this.colaboradoraService.obtenerPorCuentaGit(cuentaGitColaboradora)
             .then(colaboradora => this.colaboracionRepository.obtenerPorColaboradora(colaboradora._id))
-            .then(colaboraciones => colaboraciones.filter(colaboracion => !colaboracion.anonima))
-            .then(colaboraciones => this.filtrarVistaPublica(colaboraciones))
+            .then(colaboraciones => colaboraciones.map(colaboracion => this.toDTO(colaboracion)))
     }
 
+    /*
+    el DTO completo, para quien tiene derecho a saber quien es: ella misma, y el colectivo del
+    proyecto, que ya tuvo sus datos al aceptar la postulacion
+    */
     toDTO(colaboracion){
         return {
             _id: colaboracion._id,
             id_proyecto: colaboracion.id_proyecto,
             id_perfil: colaboracion.id_perfil,
-            id_colaboradora: colaboracion.anonima ? null : colaboracion.id_colaboradora,
+            id_colaboradora: colaboracion.id_colaboradora,
             anonima: colaboracion.anonima,
         }
+    }
+
+    /*
+    la vista publica de la plataforma: la colaboracion anonima figura igual, pero sin decir
+    quien la hizo. es el unico lugar donde la identidad se esconde
+    */
+    toDTOPublico(colaboracion){
+        const dto = this.toDTO(colaboracion)
+        if(colaboracion.anonima){
+            dto.id_colaboradora = null
+        }
+        return dto
     }
 }

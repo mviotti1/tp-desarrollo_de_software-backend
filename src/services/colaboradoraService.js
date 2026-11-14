@@ -5,7 +5,9 @@ import { PerfilService } from "../services/perfilService.js";
 import { HabilidadService } from "../services/habilidadService.js"
 import { ProyectoService } from "../services/proyectoService.js";
 import { NotificacionService } from "../services/notificacionService.js";
+import { UsuarioService } from "../services/usuarioService.js";
 import { NotFoundError } from "../errors/AppError.js"
+import { ROL_COLABORADORA } from "../domain/usuario.js"
 
 export class ColaboradoraService {
     constructor({
@@ -13,18 +15,26 @@ export class ColaboradoraService {
         habilidadService = new HabilidadService(),
         perfilService = new PerfilService(),
         notificacionService = new NotificacionService(),
-        proyectoService = new ProyectoService()
+        proyectoService = new ProyectoService(),
+        usuarioService = new UsuarioService()
     } = {}) {
         this.colaboradoraRepository = colaboradoraRepository;
         this.habilidadService = habilidadService;
         this.perfilService = perfilService;
         this.notificacionService = notificacionService;
         this.proyectoService = proyectoService;
+        this.usuarioService = usuarioService;
     }
 
+    /*
+    el registro es el alta de la colaboradora y la de sus credenciales. el nombre de usuario
+    se valida antes de escribir nada, asi el caso frecuente (nombre tomado) no deja una
+    colaboradora colgada
+    */
     crear(datosColaboradora) {
-        //del front llegan codigos de habilidad, el schema guarda ObjectId
-        return this.habilidadService.resolverCodigos(datosColaboradora.habilidades)
+        return this.usuarioService.validarDisponible(this.nombreDeUsuarioDe(datosColaboradora))
+            //del front llegan codigos de habilidad, el schema guarda ObjectId
+            .then(() => this.habilidadService.resolverCodigos(datosColaboradora.habilidades))
             .then(habilidades => {
                 const colaboradora = new Colaboradora(
                     datosColaboradora.nombreFantasia,
@@ -37,6 +47,7 @@ export class ColaboradoraService {
                     datosColaboradora.aceptaNotificaciones
                 )
                 return this.colaboradoraRepository.guardar(colaboradora)
+                    .then(guardada => this.registrarCredenciales(guardada, datosColaboradora))
                     .then(guardada =>
                         /*
                         avisar a los colectivos compatibles es consecuencia del alta, pero
@@ -49,13 +60,49 @@ export class ColaboradoraService {
             })
     }
 
-    obtenerTodos(filtro_id_perfil){
+    //la cuenta git ya la identifica en todo el sistema, asi que es el usuario por defecto
+    nombreDeUsuarioDe(datosColaboradora) {
+        return datosColaboradora.usuario || datosColaboradora.cuentaGit
+    }
+
+    /*
+    el usuario se crea despues de la colaboradora porque necesita su _id. si eso falla (dos
+    registros simultaneos chocando contra el indice unico), se le da de baja: una
+    colaboradora a la que nadie puede entrar no le sirve a nadie.
+    va antes de las notificaciones a proposito: si el alta no se completa, no se avisa nada
+    */
+    registrarCredenciales(colaboradora, datosColaboradora) {
+        return this.usuarioService.crear({
+            usuario: this.nombreDeUsuarioDe(datosColaboradora),
+            password: datosColaboradora.password,
+            rol: ROL_COLABORADORA,
+            id_duenio: colaboradora._id,
+        })
+            .then(() => colaboradora)
+            .catch(error =>
+                this.colaboradoraRepository.eliminar(colaboradora._id)
+                    .then(() => {
+                        throw error
+                    })
+            )
+    }
+
+    /*
+    devuelve todas, pero los datos de contacto fila por fila: solo salen en las cuentas que
+    recibe en cuentasConContacto, que arma el controller. es el punto del enunciado que pide
+    que consultar los datos de contacto falle cuando quien pregunta no tiene acceso
+    */
+    obtenerTodos(filtro_id_perfil, cuentasConContacto = []){
         const colaboradoras = filtro_id_perfil
             ? this.perfilService.obtenerPorId(filtro_id_perfil)
                 .then(perfil => this.obtenerCompatiblesConPerfil(perfil))
             : this.colaboradoraRepository.obtenerTodos()
 
-        return colaboradoras.then(colaboradoras => colaboradoras.map(colaboradora => this.toDTO(colaboradora)))
+        return colaboradoras.then(colaboradoras => colaboradoras.map(colaboradora =>
+            cuentasConContacto.includes(colaboradora.cuentaGit)
+                ? this.toDTO(colaboradora)
+                : this.toDTOSinContacto(colaboradora)
+        ))
     }
 
     /*
@@ -127,6 +174,11 @@ export class ColaboradoraService {
         return this.colaboradoraRepository.agregarNotificacion(idColaboradora, idNotificacion)
     }
 
+    /*
+    el DTO completo. la cuentaGit, el nombre y el apellido son los datos de contacto que el
+    enunciado libera recien cuando la postulacion es aceptada, asi que esto lo recibe quien
+    tiene derecho: ella misma y el colectivo que la acepto
+    */
     toDTO(colaboradora){
         return {
             _id: colaboradora._id,
@@ -134,6 +186,22 @@ export class ColaboradoraService {
             cuentaGit: colaboradora.cuentaGit,
             nombre: colaboradora.nombre,
             apellido: colaboradora.apellido,
+            habilidades: colaboradora.habilidades,
+            pronombres: colaboradora.pronombres,
+            presentacion: colaboradora.presentacion,
+            aceptaNotificaciones: colaboradora.aceptaNotificaciones,
+        }
+    }
+
+    /*
+    la misma colaboradora sin sus datos de contacto. alcanza para buscarla por perfil y para
+    escribirle (el mensaje la identifica por _id), que es lo que el enunciado permite antes
+    de aceptar la postulacion
+    */
+    toDTOSinContacto(colaboradora){
+        return {
+            _id: colaboradora._id,
+            nombreFantasia: colaboradora.nombreFantasia,
             habilidades: colaboradora.habilidades,
             pronombres: colaboradora.pronombres,
             presentacion: colaboradora.presentacion,

@@ -9,4 +9,7 @@ export const colaboradoraSchema = z.object({
     pronombres: z.array(z.string()).optional(),
     presentacion: z.string().optional(),
     aceptaNotificaciones: z.boolean(),
+    //si no manda usuario se loguea con su cuentaGit (ver colaboradoraService.nombreDeUsuarioDe)
+    usuario: z.string().trim().min(1).optional(),
+    password: z.string().min(8),
 }).strict()

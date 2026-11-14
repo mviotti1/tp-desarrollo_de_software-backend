@@ -3,30 +3,18 @@ import express from "express"
 import { ColaboradoraController } from "../controllers/colaboradoraController.js" 
 import { colaboradoraSchema } from "../dtos/colaboradoraDto.js"
 import { validadorBody } from "../middlewares/validadorBody.js"
-import { marcarLeidaSchema } from "../dtos/marcarLeidaDto.js"
-//el repositorio de colaboraciones ya es compartido, asi que basta con instanciar el controller
-import { ColaboracionController } from "../controllers/colaboracionController.js"
-import { NotificacionController } from "../controllers/notificacionController.js"
+import { autenticar } from "../middlewares/autenticar.js"
 
 
 const colaboradoraController = new ColaboradoraController()
-const colaboracionController = new ColaboracionController()
-const notificacionController = new NotificacionController()
 const router = express.Router()
 
+/*
+el registro es publico. el listado pide token porque lo que devuelve depende de quien
+pregunta: los datos de contacto salen solo en las colaboradoras que ya acepto
+*/
 router.route('/')
     .post(validadorBody(colaboradoraSchema),colaboradoraController.crear)
-    .get(colaboradoraController.obtenerTodos)
-
-//las colaboraciones de una colaboradora, delegadas al controller de colaboracion
-router.route('/:cuentaGit/colaboraciones')
-    .get(colaboracionController.obtenerPorColaboradora)
-
-//las notificaciones de una colaboradora, delegadas al controller de notificacion
-router.route('/:cuentaGit/notificaciones')
-    .get(notificacionController.obtenerPorColaboradora)
-
-router.route('/:cuentaGit/notificaciones/:id_notificacion')
-    .patch(validadorBody(marcarLeidaSchema), notificacionController.marcarLeidaDeColaboradora)
+    .get(autenticar, colaboradoraController.obtenerTodos)
 
 export default router

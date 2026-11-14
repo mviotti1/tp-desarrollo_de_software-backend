@@ -27,14 +27,18 @@ export class PostulacionService {
         this.colaboradoraService = colaboradoraService;
     }
 
-    crear(idProyecto, idPerfil, datosPostulacion) {
-        return this.validarPostulacion(idProyecto, idPerfil, datosPostulacion.cuentaGit)
+    /*
+    quien se postula es quien manda el request: la cuentaGit sale del token y por eso viaja
+    como parametro aparte y ya no en el body. asi nadie puede postular a otra persona
+    */
+    crear(cuentaGit, idProyecto, idPerfil, datosPostulacion) {
+        return this.validarPostulacion(idProyecto, idPerfil, cuentaGit)
             .then(() => this.habilidadService.resolverCodigos(datosPostulacion.habilidades))
             .then(habilidades => {
                 const postulacion = new Postulacion(
                     idPerfil,
                     habilidades,
-                    datosPostulacion.cuentaGit,
+                    cuentaGit,
                     idProyecto,
                     datosPostulacion.anonima
                 )
@@ -90,7 +94,11 @@ export class PostulacionService {
             })
     }
 
-    obtenerTodos(idProyecto, idPerfil, page, limit){
+    /*
+    las postulaciones de un perfil las revisa el colectivo del proyecto y nadie mas: son los
+    datos de quienes se ofrecieron a trabajar con el
+    */
+    obtenerTodos(idColectivo, idProyecto, idPerfil, page, limit){
         const filtro = {}
         if(idProyecto){
             filtro.id_proyecto = idProyecto
@@ -99,7 +107,8 @@ export class PostulacionService {
             filtro.id_perfil = idPerfil
         }
 
-        return this.postulacionRepository.obtenerTodosPaginado(filtro, page, limit)
+        return this.proyectoService.validarDuenio(idProyecto, idColectivo)
+            .then(() => this.postulacionRepository.obtenerTodosPaginado(filtro, page, limit))
             .then(({ documentos, ...paginacion })=>({
                 data: documentos.map(postulacion => this.toDTO(postulacion)),
                 ...paginacion
@@ -129,8 +138,10 @@ export class PostulacionService {
             })
     }
 
-    cambiarEstado(idProyecto, idPerfil, idPostulacion, nuevoEstado){
-        return this.obtenerPorId(idPostulacion)
+    //aceptar o rechazar es decision del colectivo dueño del proyecto
+    cambiarEstado(idColectivo, idProyecto, idPerfil, idPostulacion, nuevoEstado){
+        return this.proyectoService.validarDuenio(idProyecto, idColectivo)
+            .then(() => this.obtenerPorId(idPostulacion))
             .then(postulacion => {
                 this.validarQueSeaDelPerfil(postulacion, idProyecto, idPerfil)
 
@@ -193,6 +204,20 @@ export class PostulacionService {
                 `No existe la postulación ${postulacion._id} para el perfil ${idPerfil} del proyecto ${idProyecto}`
             )
         }
+    }
+
+    /*
+    las cuentas git de las colaboradoras que el colectivo acepto en alguno de sus proyectos:
+    son las unicas de las que puede ver los datos de contacto. la postulacion ya guarda la
+    cuentaGit, asi que no hace falta pasar por colaboradora
+    */
+    cuentasGitAceptadasDe(idColectivo){
+        return this.proyectoService.obtenerPorColectivo(idColectivo)
+            .then(proyectos => this.postulacionRepository.obtenerTodos({
+                id_proyecto: { $in: proyectos.map(proyecto => proyecto._id) },
+                estado: 'aceptada',
+            }))
+            .then(postulaciones => postulaciones.map(postulacion => postulacion.cuentaGit))
     }
 
     obtenerPorId(idpostulacion){

@@ -14,12 +14,13 @@ export class ColaboracionRepository {
         })
     }
 
-    obtenerTodos(){
-        return this.model.find({eliminado: false});
-    }
-
     obtenerPorProyecto(idProyecto){
         return this.model.find({id_proyecto: idProyecto, eliminado: false});
+    }
+
+    //las de todos los proyectos de un colectivo, de una sola consulta
+    obtenerPorProyectos(idsProyecto){
+        return this.model.find({id_proyecto: {$in: idsProyecto}, eliminado: false});
     }
 
     obtenerPorColaboradora(idColaboradora){

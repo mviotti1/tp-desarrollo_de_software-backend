@@ -14,7 +14,12 @@ export class MensajeRepository {
         })
     }
 
-    obtenerTodosPaginado(page, limit){
-        return paginar(this.model, {eliminado: false}, page, limit);
+    //no hay un "todos": cada uno ve los suyos, asi que el filtro es parte de la consulta
+    obtenerPorColectivoPaginado(idColectivo, page, limit){
+        return paginar(this.model, {id_colectivo: idColectivo, eliminado: false}, page, limit);
+    }
+
+    obtenerPorColaboradoraPaginado(idColaboradora, page, limit){
+        return paginar(this.model, {id_colaboradora: idColaboradora, eliminado: false}, page, limit);
     }
 }

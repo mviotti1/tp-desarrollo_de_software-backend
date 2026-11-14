@@ -16,6 +16,45 @@
     }
   ],
   "paths": {
+    "/login/": {
+      "post": {
+        "description": "",
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "usuario": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "usuario",
+                  "password"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [],
+        "tags": [
+          "login"
+        ]
+      }
+    },
     "/colectivos/": {
       "get": {
         "description": "",
@@ -72,13 +111,23 @@
                       "ONG",
                       "asamblea"
                     ]
+                  },
+                  "usuario": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 8
                   }
                 },
                 "required": [
                   "nombre",
                   "descripcion",
                   "ubicacion",
-                  "tipo"
+                  "tipo",
+                  "usuario",
+                  "password"
                 ],
                 "additionalProperties": false
               }
@@ -91,118 +140,17 @@
         ]
       }
     },
-    "/colectivos/{id}/proyectos": {
-      "post": {
+    "/colaboradoras/": {
+      "get": {
         "description": "",
         "parameters": [
           {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "default": {
-            "description": ""
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "titulo": {
-                    "type": "string"
-                  },
-                  "descripcion": {
-                    "type": "string"
-                  },
-                  "perfilesRequeridos": {
-                    "default": [],
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
-                  }
-                },
-                "required": [
-                  "titulo",
-                  "descripcion"
-                ],
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        "tags": [
-          "colectivos"
-        ]
-      }
-    },
-    "/colectivos/{id}/proyectos/{id_proyecto}": {
-      "patch": {
-        "description": "",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
+            "name": "authorization",
+            "in": "header",
             "schema": {
               "type": "string"
             }
           },
-          {
-            "name": "id_proyecto",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "default": {
-            "description": ""
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "finalizado": {
-                    "type": "boolean"
-                  }
-                },
-                "required": [
-                  "finalizado"
-                ],
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        "tags": [
-          "colectivos"
-        ]
-      }
-    },
-    "/colaboradoras/": {
-      "get": {
-        "description": "",
-        "responses": {
-          "default": {
-            "description": ""
-          }
-        },
-        "parameters": [
           {
             "name": "id_perfil",
             "in": "query",
@@ -211,6 +159,16 @@
             "schema": {
               "type": "string"
             }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
           }
         ],
         "tags": [
@@ -261,13 +219,22 @@
                   },
                   "aceptaNotificaciones": {
                     "type": "boolean"
+                  },
+                  "usuario": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 8
                   }
                 },
                 "required": [
                   "nombreFantasia",
                   "cuentaGit",
                   "habilidades",
-                  "aceptaNotificaciones"
+                  "aceptaNotificaciones",
+                  "password"
                 ],
                 "additionalProperties": false
               }
@@ -280,69 +247,145 @@
         ]
       }
     },
-    "/colaboradoras/{cuentaGit}/colaboraciones": {
-      "get": {
-        "description": "",
-        "responses": {
-          "default": {
-            "description": ""
-          }
-        },
-        "parameters": [
-          {
-            "name": "cuentaGit",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "tags": [
-          "colaboradoras"
-        ]
-      }
-    },
-    "/colaboradoras/{cuentaGit}/notificaciones": {
-      "get": {
-        "description": "",
-        "responses": {
-          "default": {
-            "description": ""
-          }
-        },
-        "parameters": [
-          {
-            "name": "cuentaGit",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "tags": [
-          "colaboradoras"
-        ]
-      }
-    },
     "/proyectos/": {
       "get": {
         "description": "",
+        "parameters": [
+          {
+            "name": "compatibles",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "compatibles",
+            "in": "query",
+            "required": false,
+            "description": "true: devuelve los proyectos con algún perfil cuyas habilidades requeridas tenga quien pregunta. Requiere token de colaboradora",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "default": {
             "description": ""
           }
         },
+        "security": [
+          {},
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "proyectos"
+        ]
+      },
+      "post": {
+        "description": "",
         "parameters": [
           {
-            "name": "cuentaGit",
-            "in": "query",
-            "required": false,
-            "description": "Cuenta git de una colaboradora: devuelve los proyectos con algún perfil cuyas habilidades requeridas tenga",
+            "name": "authorization",
+            "in": "header",
             "schema": {
               "type": "string"
             }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "titulo": {
+                    "type": "string"
+                  },
+                  "descripcion": {
+                    "type": "string"
+                  },
+                  "perfilesRequeridos": {
+                    "default": [],
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "titulo",
+                  "descripcion"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "proyectos"
+        ]
+      }
+    },
+    "/proyectos/{id_proyecto}": {
+      "patch": {
+        "description": "",
+        "parameters": [
+          {
+            "name": "id_proyecto",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "finalizado": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "finalizado"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
           }
         ],
         "tags": [
@@ -399,11 +442,6 @@
     "/proyectos/{id_proyecto}/perfiles/{id_perfil}": {
       "put": {
         "description": "",
-        "responses": {
-          "default": {
-            "description": ""
-          }
-        },
         "parameters": [
           {
             "name": "id_proyecto",
@@ -420,6 +458,23 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
           }
         ],
         "tags": [
@@ -428,11 +483,6 @@
       },
       "delete": {
         "description": "",
-        "responses": {
-          "default": {
-            "description": ""
-          }
-        },
         "parameters": [
           {
             "name": "id_proyecto",
@@ -449,6 +499,23 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
           }
         ],
         "tags": [
@@ -459,11 +526,6 @@
     "/proyectos/{id_proyecto}/perfiles/{id_perfil}/postulaciones": {
       "get": {
         "description": "",
-        "responses": {
-          "default": {
-            "description": ""
-          }
-        },
         "parameters": [
           {
             "name": "id_proyecto",
@@ -480,6 +542,23 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
           }
         ],
         "tags": [
@@ -504,6 +583,13 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -525,24 +611,24 @@
                       "type": "string"
                     }
                   },
-                  "cuentaGit": {
-                    "type": "string",
-                    "minLength": 1
-                  },
                   "anonima": {
                     "default": false,
                     "type": "boolean"
                   }
                 },
                 "required": [
-                  "habilidades",
-                  "cuentaGit"
+                  "habilidades"
                 ],
                 "additionalProperties": false
               }
             }
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "tags": [
           "proyectos"
         ]
@@ -572,6 +658,13 @@
             "name": "id_postulacion",
             "in": "path",
             "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
             "schema": {
               "type": "string"
             }
@@ -605,6 +698,11 @@
             }
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "tags": [
           "proyectos"
         ]
@@ -639,6 +737,13 @@
             "name": "id_proyecto",
             "in": "path",
             "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
             "schema": {
               "type": "string"
             }
@@ -683,6 +788,11 @@
             }
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "tags": [
           "proyectos"
         ]
@@ -691,11 +801,6 @@
     "/proyectos/{id_proyecto}/logros/{id_logro}": {
       "delete": {
         "description": "",
-        "responses": {
-          "default": {
-            "description": ""
-          }
-        },
         "parameters": [
           {
             "name": "id_proyecto",
@@ -712,6 +817,23 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
           }
         ],
         "tags": [
@@ -733,6 +855,13 @@
             "name": "id_logro",
             "in": "path",
             "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
             "schema": {
               "type": "string"
             }
@@ -774,6 +903,11 @@
             }
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "tags": [
           "proyectos"
         ]
@@ -794,6 +928,15 @@
       },
       "post": {
         "description": "",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "default": {
             "description": ""
@@ -881,7 +1024,11 @@
             }
           }
         },
-        "parameters": [],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "tags": [
           "perfiles"
         ]
@@ -890,11 +1037,6 @@
     "/perfiles/{id_perfil}": {
       "delete": {
         "description": "",
-        "responses": {
-          "default": {
-            "description": ""
-          }
-        },
         "parameters": [
           {
             "name": "id_perfil",
@@ -903,6 +1045,23 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
           }
         ],
         "tags": [
@@ -919,6 +1078,13 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -1008,6 +1174,11 @@
             }
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "tags": [
           "perfiles"
         ]
@@ -1065,12 +1236,25 @@
     "/colaboraciones/": {
       "get": {
         "description": "",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "default": {
             "description": ""
           }
         },
-        "parameters": [],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "tags": [
           "colaboraciones"
         ]
@@ -1079,11 +1263,6 @@
     "/colaboraciones/{id}": {
       "delete": {
         "description": "",
-        "responses": {
-          "default": {
-            "description": ""
-          }
-        },
         "parameters": [
           {
             "name": "id",
@@ -1092,10 +1271,186 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
           }
         ],
         "tags": [
           "colaboraciones"
+        ]
+      }
+    },
+    "/mensajes/": {
+      "get": {
+        "description": "",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "mensajes"
+        ]
+      },
+      "post": {
+        "description": "",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id_colaboradora": {
+                    "type": "string"
+                  },
+                  "contenido": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id_colaboradora",
+                  "contenido"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "mensajes"
+        ]
+      }
+    },
+    "/notificaciones/": {
+      "get": {
+        "description": "",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "notificaciones"
+        ]
+      }
+    },
+    "/notificaciones/{id_notificacion}": {
+      "patch": {
+        "description": "",
+        "parameters": [
+          {
+            "name": "id_notificacion",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "leido": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  }
+                },
+                "required": [
+                  "leido"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "notificaciones"
         ]
       }
     },
@@ -1126,127 +1481,21 @@
           "ubicaciones"
         ]
       }
-    },
-    "/notificaciones/": {
-      "post": {
-        "description": "",
-        "responses": {
-          "default": {
-            "description": ""
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "emisor": {
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "type": "string"
-                      },
-                      "tipo": {
-                        "type": "string",
-                        "enum": [
-                          "Colectivo"
-                        ]
-                      }
-                    },
-                    "required": [
-                      "id",
-                      "tipo"
-                    ],
-                    "additionalProperties": false
-                  },
-                  "receptor": {
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "type": "string"
-                      },
-                      "tipo": {
-                        "type": "string",
-                        "enum": [
-                          "Colaboradora"
-                        ]
-                      }
-                    },
-                    "required": [
-                      "id",
-                      "tipo"
-                    ],
-                    "additionalProperties": false
-                  },
-                  "mensaje": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "emisor",
-                  "receptor",
-                  "mensaje"
-                ],
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        "parameters": [],
-        "tags": [
-          "notificaciones"
-        ]
-      }
-    },
-    "/notificaciones/{id}": {
-      "patch": {
-        "description": "",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "default": {
-            "description": ""
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "estado": {
-                    "type": "string",
-                    "enum": [
-                      "leida"
-                    ]
-                  }
-                },
-                "required": [
-                  "estado"
-                ],
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        "tags": [
-          "notificaciones"
-        ]
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
       }
     }
   },
   "tags": [
+    {
+      "name": "login"
+    },
     {
       "name": "colectivos"
     },
@@ -1266,10 +1515,13 @@
       "name": "colaboraciones"
     },
     {
-      "name": "ubicaciones"
+      "name": "mensajes"
     },
     {
       "name": "notificaciones"
+    },
+    {
+      "name": "ubicaciones"
     }
   ]
 }

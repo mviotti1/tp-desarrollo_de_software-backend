@@ -23,12 +23,16 @@ export class MensajeService {
         this.notificacionService = notificacionService;
     }
 
-    //si el colectivo o la colaboradora no existen, obtenerPorId y obtenerPorCuentaGit ya
-    //rechazan con NotFoundError y el error sube hasta el errorHandler
-    crear(datosMensaje) {
+    /*
+    el emisor sale del token y no del body, asi que nadie puede escribir en nombre de otro
+    colectivo. a la destinataria se la busca por su _id, que es lo que devuelve la busqueda
+    de colaboradoras: su cuentaGit es dato de contacto y no siempre se ve.
+    si alguno de los dos no existe, obtenerPorId ya rechaza con NotFoundError
+    */
+    crear(idColectivo, datosMensaje) {
         return Promise.all([
-            this.colectivoService.obtenerPorId(datosMensaje.colectivoId),
-            this.colaboradoraService.obtenerPorCuentaGit(datosMensaje.cuentaGit)
+            this.colectivoService.obtenerPorId(idColectivo),
+            this.colaboradoraService.obtenerPorId(datosMensaje.id_colaboradora)
         ])
             .then(([colectivo, colaboradora]) => {
                 this.validarMensaje(colaboradora)
@@ -57,12 +61,27 @@ export class MensajeService {
         }
     }
 
-    obtenerTodos(page, limit){
-        return this.mensajeRepository.obtenerTodosPaginado(page, limit)
-            .then(({ documentos, ...paginacion })=>({
-                data: documentos.map(mensaje=>this.toDTO(mensaje)),
-                ...paginacion
-            }))
+    /*
+    el colectivo ve los que mando y la colaboradora los que recibio: la mensajeria es privada,
+    asi que no existe un listado de los mensajes de todos
+    */
+    obtenerPorColectivo(idColectivo, page, limit){
+        return this.mensajeRepository.obtenerPorColectivoPaginado(idColectivo, page, limit)
+            .then(pagina => this.aPagina(pagina))
+    }
+
+    //el mensaje guarda el _id de la colaboradora y el token trae su cuentaGit: de ahi la traduccion
+    obtenerPorColaboradora(cuentaGit, page, limit){
+        return this.colaboradoraService.obtenerPorCuentaGit(cuentaGit)
+            .then(colaboradora => this.mensajeRepository.obtenerPorColaboradoraPaginado(colaboradora._id, page, limit))
+            .then(pagina => this.aPagina(pagina))
+    }
+
+    aPagina({ documentos, ...paginacion }){
+        return {
+            data: documentos.map(mensaje=>this.toDTO(mensaje)),
+            ...paginacion
+        }
     }
 
     toDTO(mensaje){

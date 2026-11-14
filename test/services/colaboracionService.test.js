@@ -2,7 +2,7 @@ import { jest } from "@jest/globals"
 import mongoose from "mongoose"
 import { ColaboracionService } from "../../src/services/colaboracionService.js"
 import { Colaboradora } from "../../src/domain/colaboradora.js"
-import { ConflictError, NotFoundError, UnprocessableEntityError } from "../../src/errors/AppError.js"
+import { ConflictError, NotFoundError, UnprocessableEntityError, ForbiddenError } from "../../src/errors/AppError.js"
 
 const nuevoId = () => new mongoose.Types.ObjectId()
 
@@ -28,11 +28,17 @@ describe("ColaboracionService", () => {
             guardar: jest.fn(),
             obtener: jest.fn(),
             obtenerPorId: jest.fn(),
-            obtenerTodos: jest.fn(),
+            obtenerPorProyecto: jest.fn(),
+            obtenerPorProyectos: jest.fn(),
             obtenerPorColaboradora: jest.fn(),
             eliminar: jest.fn(),
         }
-        proyectoService = { obtenerPorId: jest.fn(), obtenerPerfiles: jest.fn() }
+        proyectoService = {
+            obtenerPorId: jest.fn(),
+            obtenerPerfiles: jest.fn(),
+            obtenerPorColectivo: jest.fn(),
+            validarDuenio: jest.fn(),
+        }
         colaboradoraService = { obtenerPorCuentaGit: jest.fn() }
         colaboracionService = new ColaboracionService({ colaboracionRepository, proyectoService, colaboradoraService })
     })
@@ -128,7 +134,8 @@ describe("ColaboracionService", () => {
                     anonima: true,
                 })
             )
-            expect(resultado).toEqual({ ...guardada, id_colaboradora: null })
+            //la respuesta la recibe el colectivo que acepto: ve quien es aunque sea anonima
+            expect(resultado).toEqual(guardada)
         })
 
         test("rechaza con NotFoundError si el perfil no es de ese proyecto", async () => {
@@ -143,13 +150,22 @@ describe("ColaboracionService", () => {
 
     describe("eliminar", () => {
         const idColaboracion = nuevoId()
+        const idColaboradora = nuevoId()
+        const idProyecto = nuevoId()
+        //quien pide la baja, tal como lo deja el middleware a partir del token
+        const laColaboradora = { rol: "colaboradora", cuentaGit: "lucia-dev" }
+        const elColectivo = { rol: "colectivo", id: String(nuevoId()) }
 
-        test("da de baja la colaboración y devuelve la entidad, no el DTO", async () => {
-            const colaboracion = { _id: idColaboracion, id_colaboradora: nuevoId(), anonima: true, eliminado: false }
+        const colaboracionDe = (anonima = true) =>
+            ({ _id: idColaboracion, id_proyecto: idProyecto, id_colaboradora: idColaboradora, anonima, eliminado: false })
+
+        test("da de baja la colaboracion y devuelve la entidad, no el DTO", async () => {
+            const colaboracion = colaboracionDe()
             colaboracionRepository.obtenerPorId.mockResolvedValue(colaboracion)
             colaboracionRepository.eliminar.mockResolvedValue({ ...colaboracion, eliminado: true })
+            colaboradoraService.obtenerPorCuentaGit.mockResolvedValue({ _id: idColaboradora })
 
-            const resultado = await colaboracionService.eliminar(idColaboracion)
+            const resultado = await colaboracionService.eliminar(laColaboradora, idColaboracion)
 
             expect(colaboracionRepository.eliminar).toHaveBeenCalledWith(idColaboracion)
             //el id_colaboradora tiene que sobrevivir aunque sea anonima: lo necesita el cupo
@@ -159,14 +175,46 @@ describe("ColaboracionService", () => {
         test("rechaza con NotFoundError si no existe", async () => {
             colaboracionRepository.obtenerPorId.mockResolvedValue(null)
 
-            await expect(colaboracionService.eliminar(idColaboracion)).rejects.toThrow(NotFoundError)
+            await expect(colaboracionService.eliminar(laColaboradora, idColaboracion)).rejects.toThrow(NotFoundError)
             expect(colaboracionRepository.eliminar).not.toHaveBeenCalled()
         })
 
         test("rechaza con NotFoundError si ya estaba dada de baja", async () => {
             colaboracionRepository.obtenerPorId.mockResolvedValue({ _id: idColaboracion, eliminado: true })
 
-            await expect(colaboracionService.eliminar(idColaboracion)).rejects.toThrow(NotFoundError)
+            await expect(colaboracionService.eliminar(laColaboradora, idColaboracion)).rejects.toThrow(NotFoundError)
+            expect(colaboracionRepository.eliminar).not.toHaveBeenCalled()
+        })
+
+        /*
+        la baja es permanente, asi que solo la pueden pedir los dos que son parte: ella misma
+        y el colectivo del proyecto
+        */
+        test("rechaza con ForbiddenError si la colaboracion es de otra colaboradora", async () => {
+            colaboracionRepository.obtenerPorId.mockResolvedValue(colaboracionDe())
+            colaboradoraService.obtenerPorCuentaGit.mockResolvedValue({ _id: nuevoId() })
+
+            await expect(colaboracionService.eliminar(laColaboradora, idColaboracion)).rejects.toThrow(ForbiddenError)
+            expect(colaboracionRepository.eliminar).not.toHaveBeenCalled()
+        })
+
+        test("el colectivo dueno del proyecto puede darla de baja", async () => {
+            const colaboracion = colaboracionDe()
+            colaboracionRepository.obtenerPorId.mockResolvedValue(colaboracion)
+            proyectoService.validarDuenio.mockResolvedValue({ _id: idProyecto })
+            colaboracionRepository.eliminar.mockResolvedValue({ ...colaboracion, eliminado: true })
+
+            await colaboracionService.eliminar(elColectivo, idColaboracion)
+
+            expect(proyectoService.validarDuenio).toHaveBeenCalledWith(idProyecto, elColectivo.id)
+            expect(colaboracionRepository.eliminar).toHaveBeenCalledWith(idColaboracion)
+        })
+
+        test("rechaza si el colectivo no es el dueno del proyecto", async () => {
+            colaboracionRepository.obtenerPorId.mockResolvedValue(colaboracionDe())
+            proyectoService.validarDuenio.mockRejectedValue(new ForbiddenError("No es del colectivo"))
+
+            await expect(colaboracionService.eliminar(elColectivo, idColaboracion)).rejects.toThrow(ForbiddenError)
             expect(colaboracionRepository.eliminar).not.toHaveBeenCalled()
         })
     })
@@ -174,19 +222,26 @@ describe("ColaboracionService", () => {
     describe("anonimato en los listados", () => {
         const idColaboradora = nuevoId()
 
-        test("una colaboración anónima sale sin id_colaboradora y una pública la conserva", async () => {
-            colaboracionRepository.obtenerTodos.mockResolvedValue([
+        //la vista publica del proyecto: la anonima figura, pero sin decir quien la hizo
+        test("en el listado publico una colaboracion anonima sale sin id_colaboradora", async () => {
+            proyectoService.obtenerPorId.mockResolvedValue({ _id: nuevoId() })
+            colaboracionRepository.obtenerPorProyecto.mockResolvedValue([
                 colaboracionFalsa({ anonima: true, id_colaboradora: idColaboradora }),
                 colaboracionFalsa({ anonima: false, id_colaboradora: idColaboradora }),
             ])
 
-            const [anonima, publica] = await colaboracionService.obtenerTodos()
+            const [anonima, publica] = await colaboracionService.obtenerPorProyecto(nuevoId())
 
             expect(anonima.id_colaboradora).toBeNull()
             expect(publica.id_colaboradora).toBe(idColaboradora)
         })
 
-        test("obtenerPorColaboradora excluye las colaboraciones anónimas", async () => {
+        /*
+        las propias estan todas y con su id: lo anonimo la esconde de los demas, no de ella
+        misma. antes este listado era publico (/colaboradoras/:cuentaGit/colaboraciones) y por
+        eso filtraba las anonimas
+        */
+        test("en sus propias colaboraciones se ven tambien las anonimas", async () => {
             colaboradoraService.obtenerPorCuentaGit.mockResolvedValue({ _id: idColaboradora })
             colaboracionRepository.obtenerPorColaboradora.mockResolvedValue([
                 colaboracionFalsa({ anonima: true, id_colaboradora: idColaboradora }),
@@ -195,8 +250,27 @@ describe("ColaboracionService", () => {
 
             const colaboraciones = await colaboracionService.obtenerPorColaboradora("lucia-dev")
 
-            expect(colaboraciones).toHaveLength(1)
-            expect(colaboraciones[0].anonima).toBe(false)
+            expect(colaboraciones).toHaveLength(2)
+            expect(colaboraciones.map(colaboracion => colaboracion.id_colaboradora))
+                .toEqual([idColaboradora, idColaboradora])
+        })
+
+        /*
+        el colectivo ve quien es cada una, incluso las anonimas: tuvo sus datos al aceptar la
+        postulacion
+        */
+        test("el colectivo ve la identidad en las colaboraciones de sus proyectos", async () => {
+            const idProyecto = nuevoId()
+            proyectoService.obtenerPorColectivo.mockResolvedValue([{ _id: idProyecto }])
+            colaboracionRepository.obtenerPorProyectos.mockResolvedValue([
+                colaboracionFalsa({ anonima: true, id_colaboradora: idColaboradora }),
+            ])
+
+            const [colaboracion] = await colaboracionService.obtenerPorColectivo(nuevoId())
+
+            expect(colaboracionRepository.obtenerPorProyectos).toHaveBeenCalledWith([idProyecto])
+            expect(colaboracion.id_colaboradora).toBe(idColaboradora)
+            expect(colaboracion.anonima).toBe(true)
         })
     })
 })

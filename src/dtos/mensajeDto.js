@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
+//el colectivo que envia sale del token: en el body va a quien le escribe y que le dice
 export const MensajeSchema = z.object({
-    colectivoId: z.string(), //el colectivo que envia el mensaje
-    cuentaGit: z.string(), //la colaboradora se identifica por su cuenta git
+    id_colaboradora: z.string(), //el _id, que es lo que devuelve la busqueda de colaboradoras
     contenido: z.string(),
 }).strict()

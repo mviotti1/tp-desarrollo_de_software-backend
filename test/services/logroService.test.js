@@ -2,7 +2,7 @@ import { jest } from "@jest/globals"
 import mongoose from "mongoose"
 import { LogroService } from "../../src/services/logroService.js"
 import { Logro } from "../../src/domain/logro.js"
-import { NotFoundError } from "../../src/errors/AppError.js"
+import { NotFoundError, ForbiddenError } from "../../src/errors/AppError.js"
 
 const nuevoId = () => new mongoose.Types.ObjectId()
 
@@ -21,6 +21,7 @@ describe("LogroService", () => {
         }
         proyectoService = {
             obtenerPorId: jest.fn(),
+            validarDuenio: jest.fn(),
         }
         logroService = new LogroService({ logroRepository, proyectoService })
     })
@@ -28,6 +29,7 @@ describe("LogroService", () => {
     describe("crear", () => {
         test("guarda el logro si el proyecto existe", async () => {
             const idProyecto = nuevoId()
+            const idColectivo = nuevoId()
             const datosLogro = {
                 porcentajeConcrecion: 80,
                 hitos: ["hito1", "hito2"],
@@ -35,7 +37,7 @@ describe("LogroService", () => {
                 enlaceCodigoFuente: "http://github.com/repo",
                 fecha: new Date(),
             }
-            proyectoService.obtenerPorId.mockResolvedValue({ _id: idProyecto })
+            proyectoService.validarDuenio.mockResolvedValue({ _id: idProyecto })
             const guardado = {
                 _id: nuevoId(),
                 id_proyecto: idProyecto,
@@ -47,9 +49,9 @@ describe("LogroService", () => {
             }
             logroRepository.guardar.mockResolvedValue(guardado)
 
-            const resultado = await logroService.crear(idProyecto, datosLogro)
+            const resultado = await logroService.crear(idColectivo, idProyecto, datosLogro)
 
-            expect(proyectoService.obtenerPorId).toHaveBeenCalledWith(idProyecto)
+            expect(proyectoService.validarDuenio).toHaveBeenCalledWith(idProyecto, idColectivo)
             expect(logroRepository.guardar).toHaveBeenCalledWith(
                 expect.objectContaining({
                     id_proyecto: idProyecto,
@@ -64,16 +66,37 @@ describe("LogroService", () => {
 
         test("propaga el error si el proyecto no existe", async () => {
             const idProyecto = nuevoId()
+            const idColectivo = nuevoId()
             const datosLogro = {
                 porcentajeConcrecion: 80,
                 hitos: [],
                 enlaceSistema: "http://sistema.com",
                 enlaceCodigoFuente: "http://github.com/repo",
             }
-            proyectoService.obtenerPorId.mockRejectedValue(new NotFoundError("No existe el proyecto"))
+            proyectoService.validarDuenio.mockRejectedValue(new NotFoundError("No existe el proyecto"))
 
-            await expect(logroService.crear(idProyecto, datosLogro)).rejects.toThrow(NotFoundError)
+            await expect(logroService.crear(idColectivo, idProyecto, datosLogro)).rejects.toThrow(NotFoundError)
             expect(logroRepository.guardar).not.toHaveBeenCalled()
+        })
+    })
+
+    describe("crear: solo el colectivo dueño", () => {
+        //el 403 lo decide proyectoService; logroService solo lo deja pasar y no escribe nada
+        test("propaga el ForbiddenError si el proyecto es de otro colectivo", async () => {
+            proyectoService.validarDuenio.mockRejectedValue(new ForbiddenError("No es del colectivo"))
+
+            await expect(logroService.crear(nuevoId(), nuevoId(), { porcentajeConcrecion: 10, hitos: [] }))
+                .rejects.toThrow(ForbiddenError)
+            expect(logroRepository.guardar).not.toHaveBeenCalled()
+        })
+
+        test("propaga el ForbiddenError al actualizar y al eliminar", async () => {
+            proyectoService.validarDuenio.mockRejectedValue(new ForbiddenError("No es del colectivo"))
+
+            await expect(logroService.actualizar(nuevoId(), nuevoId(), nuevoId(), {})).rejects.toThrow(ForbiddenError)
+            await expect(logroService.eliminar(nuevoId(), nuevoId(), nuevoId())).rejects.toThrow(ForbiddenError)
+            expect(logroRepository.actualizar).not.toHaveBeenCalled()
+            expect(logroRepository.eliminar).not.toHaveBeenCalled()
         })
     })
 
@@ -138,40 +161,43 @@ describe("LogroService", () => {
     describe("actualizar", () => {
         test("actualiza el logro si pertenece al proyecto", async () => {
             const idProyecto = nuevoId()
+            const idColectivo = nuevoId()
             const idLogro = nuevoId()
             const datosLogro = { porcentajeConcrecion: 100 }
             const logro = { _id: idLogro, id_proyecto: idProyecto, eliminado: false }
-            proyectoService.obtenerPorId.mockResolvedValue({ _id: idProyecto })
+            proyectoService.validarDuenio.mockResolvedValue({ _id: idProyecto })
             logroRepository.obtenerPorId.mockResolvedValue(logro)
             logroRepository.actualizar.mockResolvedValue({ ...logro, ...datosLogro })
 
-            await logroService.actualizar(idProyecto, idLogro, datosLogro)
+            await logroService.actualizar(idColectivo, idProyecto, idLogro, datosLogro)
 
-            expect(proyectoService.obtenerPorId).toHaveBeenCalledWith(idProyecto)
+            expect(proyectoService.validarDuenio).toHaveBeenCalledWith(idProyecto, idColectivo)
             expect(logroRepository.obtenerPorId).toHaveBeenCalledWith(idLogro)
             expect(logroRepository.actualizar).toHaveBeenCalledWith(idLogro, datosLogro)
         })
 
         test("lanza NotFoundError si el logro no pertenece al proyecto", async () => {
             const idProyecto = nuevoId()
+            const idColectivo = nuevoId()
             const idLogro = nuevoId()
             const otroProyecto = nuevoId()
             const logro = { _id: idLogro, id_proyecto: otroProyecto, eliminado: false }
-            proyectoService.obtenerPorId.mockResolvedValue({ _id: idProyecto })
+            proyectoService.validarDuenio.mockResolvedValue({ _id: idProyecto })
             logroRepository.obtenerPorId.mockResolvedValue(logro)
 
-            await expect(logroService.actualizar(idProyecto, idLogro, { porcentajeConcrecion: 100 }))
+            await expect(logroService.actualizar(idColectivo, idProyecto, idLogro, { porcentajeConcrecion: 100 }))
                 .rejects.toThrow(NotFoundError)
             expect(logroRepository.actualizar).not.toHaveBeenCalled()
         })
 
         test("propaga NotFoundError si el logro no existe", async () => {
             const idProyecto = nuevoId()
+            const idColectivo = nuevoId()
             const idLogro = nuevoId()
-            proyectoService.obtenerPorId.mockResolvedValue({ _id: idProyecto })
+            proyectoService.validarDuenio.mockResolvedValue({ _id: idProyecto })
             logroRepository.obtenerPorId.mockResolvedValue(null)
 
-            await expect(logroService.actualizar(idProyecto, idLogro, {})).rejects.toThrow(NotFoundError)
+            await expect(logroService.actualizar(idColectivo, idProyecto, idLogro, {})).rejects.toThrow(NotFoundError)
             expect(logroRepository.actualizar).not.toHaveBeenCalled()
         })
     })
@@ -179,38 +205,41 @@ describe("LogroService", () => {
     describe("eliminar", () => {
         test("elimina el logro si pertenece al proyecto", async () => {
             const idProyecto = nuevoId()
+            const idColectivo = nuevoId()
             const idLogro = nuevoId()
             const logro = { _id: idLogro, id_proyecto: idProyecto, eliminado: false }
-            proyectoService.obtenerPorId.mockResolvedValue({ _id: idProyecto })
+            proyectoService.validarDuenio.mockResolvedValue({ _id: idProyecto })
             logroRepository.obtenerPorId.mockResolvedValue(logro)
             logroRepository.eliminar.mockResolvedValue({ ...logro, eliminado: true })
 
-            await logroService.eliminar(idProyecto, idLogro)
+            await logroService.eliminar(idColectivo, idProyecto, idLogro)
 
-            expect(proyectoService.obtenerPorId).toHaveBeenCalledWith(idProyecto)
+            expect(proyectoService.validarDuenio).toHaveBeenCalledWith(idProyecto, idColectivo)
             expect(logroRepository.obtenerPorId).toHaveBeenCalledWith(idLogro)
             expect(logroRepository.eliminar).toHaveBeenCalledWith(idLogro)
         })
 
         test("lanza NotFoundError si el logro no pertenece al proyecto", async () => {
             const idProyecto = nuevoId()
+            const idColectivo = nuevoId()
             const idLogro = nuevoId()
             const otroProyecto = nuevoId()
             const logro = { _id: idLogro, id_proyecto: otroProyecto, eliminado: false }
-            proyectoService.obtenerPorId.mockResolvedValue({ _id: idProyecto })
+            proyectoService.validarDuenio.mockResolvedValue({ _id: idProyecto })
             logroRepository.obtenerPorId.mockResolvedValue(logro)
 
-            await expect(logroService.eliminar(idProyecto, idLogro)).rejects.toThrow(NotFoundError)
+            await expect(logroService.eliminar(idColectivo, idProyecto, idLogro)).rejects.toThrow(NotFoundError)
             expect(logroRepository.eliminar).not.toHaveBeenCalled()
         })
 
         test("propaga NotFoundError si el logro no existe", async () => {
             const idProyecto = nuevoId()
+            const idColectivo = nuevoId()
             const idLogro = nuevoId()
-            proyectoService.obtenerPorId.mockResolvedValue({ _id: idProyecto })
+            proyectoService.validarDuenio.mockResolvedValue({ _id: idProyecto })
             logroRepository.obtenerPorId.mockResolvedValue(null)
 
-            await expect(logroService.eliminar(idProyecto, idLogro)).rejects.toThrow(NotFoundError)
+            await expect(logroService.eliminar(idColectivo, idProyecto, idLogro)).rejects.toThrow(NotFoundError)
             expect(logroRepository.eliminar).not.toHaveBeenCalled()
         })
     })

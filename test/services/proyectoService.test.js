@@ -1,7 +1,7 @@
 import { jest } from "@jest/globals"
 import mongoose from "mongoose"
 import { ProyectoService } from "../../src/services/proyectoService.js"
-import { ConflictError, NotFoundError } from "../../src/errors/AppError.js"
+import { ConflictError, NotFoundError, ForbiddenError } from "../../src/errors/AppError.js"
 
 const nuevoId = () => new mongoose.Types.ObjectId()
 
@@ -20,8 +20,10 @@ describe("ProyectoService", () => {
             actualizarEstado: jest.fn(),
             obtenerPerfiles: jest.fn(),
             obtenerPorColectivoConPerfiles: jest.fn(),
+            asociarPerfil: jest.fn(),
+            desasociarPerfil: jest.fn(),
         }
-        perfilService = { validarExistencia: jest.fn(), toDTO: jest.fn(perfil => perfil) }
+        perfilService = { validarExistencia: jest.fn(), toDTO: jest.fn(perfil => perfil), obtenerPorId: jest.fn() }
         //por defecto nadie es compatible, asi que el alta no dispara avisos
         colaboradoraService = { obtenerCompatiblesConPerfil: jest.fn().mockResolvedValue([]) }
         notificacionService = { crearParaColaboradora: jest.fn().mockResolvedValue({ _id: nuevoId() }) }
@@ -70,6 +72,72 @@ describe("ProyectoService", () => {
         })
     })
 
+    describe("validarDuenio", () => {
+        test("devuelve el proyecto si es del colectivo, para no buscarlo de nuevo", async () => {
+            const idColectivo = nuevoId()
+            const proyecto = { _id: nuevoId(), id_colectivo: idColectivo }
+            proyectoRepository.obtenerPorId.mockResolvedValue(proyecto)
+
+            await expect(proyectoService.validarDuenio(proyecto._id, idColectivo)).resolves.toBe(proyecto)
+        })
+
+        //el id llega del token, o sea como string: equals compara contra el ObjectId igual
+        test("tambien lo acepta si el id del colectivo viene como string", async () => {
+            const idColectivo = nuevoId()
+            const proyecto = { _id: nuevoId(), id_colectivo: idColectivo }
+            proyectoRepository.obtenerPorId.mockResolvedValue(proyecto)
+
+            await expect(proyectoService.validarDuenio(proyecto._id, String(idColectivo))).resolves.toBe(proyecto)
+        })
+
+        test("rechaza con ForbiddenError si el proyecto es de otro colectivo", async () => {
+            const proyecto = { _id: nuevoId(), id_colectivo: nuevoId() }
+            proyectoRepository.obtenerPorId.mockResolvedValue(proyecto)
+
+            await expect(proyectoService.validarDuenio(proyecto._id, nuevoId())).rejects.toThrow(ForbiddenError)
+        })
+
+        //404 antes que 403: si el proyecto no existe, no hay dueño que comparar
+        test("rechaza con NotFoundError si el proyecto no existe", async () => {
+            proyectoRepository.obtenerPorId.mockResolvedValue(null)
+
+            await expect(proyectoService.validarDuenio(nuevoId(), nuevoId())).rejects.toThrow(NotFoundError)
+        })
+    })
+
+    describe("asociarPerfil y desasociarPerfil", () => {
+        test("asocia el perfil si el proyecto es del colectivo", async () => {
+            const idColectivo = nuevoId()
+            const idPerfil = nuevoId()
+            const proyecto = { _id: nuevoId(), id_colectivo: idColectivo, perfilesRequeridos: [] }
+            proyectoRepository.obtenerPorId.mockResolvedValue(proyecto)
+            perfilService.obtenerPorId.mockResolvedValue({ _id: idPerfil })
+            proyectoRepository.asociarPerfil.mockResolvedValue(proyecto)
+
+            await proyectoService.asociarPerfil(idColectivo, proyecto._id, idPerfil)
+
+            expect(proyectoRepository.asociarPerfil).toHaveBeenCalledWith(proyecto._id, idPerfil)
+        })
+
+        test("no asocia nada en un proyecto de otro colectivo", async () => {
+            const proyecto = { _id: nuevoId(), id_colectivo: nuevoId(), perfilesRequeridos: [] }
+            proyectoRepository.obtenerPorId.mockResolvedValue(proyecto)
+
+            await expect(proyectoService.asociarPerfil(nuevoId(), proyecto._id, nuevoId()))
+                .rejects.toThrow(ForbiddenError)
+            expect(proyectoRepository.asociarPerfil).not.toHaveBeenCalled()
+        })
+
+        test("no desasocia nada en un proyecto de otro colectivo", async () => {
+            const proyecto = { _id: nuevoId(), id_colectivo: nuevoId(), perfilesRequeridos: [] }
+            proyectoRepository.obtenerPorId.mockResolvedValue(proyecto)
+
+            await expect(proyectoService.desasociarPerfil(nuevoId(), proyecto._id, nuevoId()))
+                .rejects.toThrow(ForbiddenError)
+            expect(proyectoRepository.desasociarPerfil).not.toHaveBeenCalled()
+        })
+    })
+
     describe("cambiarEstado", () => {
         const colectivo = { _id: nuevoId(), nombre: "Mujeres Tech" }
 
@@ -83,11 +151,15 @@ describe("ProyectoService", () => {
             expect(proyectoRepository.actualizarEstado).toHaveBeenCalledWith(proyecto._id, true)
         })
 
-        test("rechaza con NotFoundError si el proyecto es de otro colectivo", async () => {
+        /*
+        el proyecto existe, lo que falta es el permiso: eso es 403 y no 404. antes era un 404
+        porque sin login no habia a quien negarle nada
+        */
+        test("rechaza con ForbiddenError si el proyecto es de otro colectivo", async () => {
             const proyecto = { _id: nuevoId(), titulo: "Portal", id_colectivo: nuevoId(), finalizado: false }
             proyectoRepository.obtenerPorId.mockResolvedValue(proyecto)
 
-            await expect(proyectoService.cambiarEstado(colectivo, proyecto._id, true)).rejects.toThrow(NotFoundError)
+            await expect(proyectoService.cambiarEstado(colectivo, proyecto._id, true)).rejects.toThrow(ForbiddenError)
             expect(proyectoRepository.actualizarEstado).not.toHaveBeenCalled()
         })
 
