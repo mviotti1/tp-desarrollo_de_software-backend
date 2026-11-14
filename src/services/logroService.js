@@ -12,8 +12,9 @@ export class LogroService {
         this.proyectoService = proyectoService;
     }
 
-    crear(idProyecto, datosLogro) {
-        return this.proyectoService.obtenerPorId(idProyecto)
+    //cargar el avance de un proyecto es cosa de su colectivo: validarDuenio da 403 si no lo es
+    crear(idColectivo, idProyecto, datosLogro) {
+        return this.proyectoService.validarDuenio(idProyecto, idColectivo)
             .then(() => {
                 const logro = new Logro(
                     idProyecto,
@@ -44,8 +45,8 @@ export class LogroService {
             })
     }
 
-    obtenerLogroDelProyecto(idProyecto, idLogro) {
-        return this.proyectoService.obtenerPorId(idProyecto)
+    obtenerLogroDelProyecto(idColectivo, idProyecto, idLogro) {
+        return this.proyectoService.validarDuenio(idProyecto, idColectivo)
             .then(() => this.obtenerPorId(idLogro))
             .then(logro => {
                 if(logro.id_proyecto.toString() !== idProyecto.toString()){
@@ -55,14 +56,14 @@ export class LogroService {
             })
     }
 
-    actualizar(idProyecto, idLogro, datosLogro) {
-        return this.obtenerLogroDelProyecto(idProyecto, idLogro)
+    actualizar(idColectivo, idProyecto, idLogro, datosLogro) {
+        return this.obtenerLogroDelProyecto(idColectivo, idProyecto, idLogro)
             .then(() => this.logroRepository.actualizar(idLogro, datosLogro))
             .then(logro => this.toDTO(logro))
     }
 
-    eliminar(idProyecto, idLogro) {
-        return this.obtenerLogroDelProyecto(idProyecto, idLogro)
+    eliminar(idColectivo, idProyecto, idLogro) {
+        return this.obtenerLogroDelProyecto(idColectivo, idProyecto, idLogro)
             .then(() => this.logroRepository.eliminar(idLogro))
             .then(logro => this.toDTO(logro))
     }

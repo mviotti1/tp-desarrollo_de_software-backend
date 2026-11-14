@@ -7,9 +7,14 @@ export class ProyectoController {
         this.proyectoService = proyectoService;
     }
 
+    /*
+    el listado es publico. con ?compatibles=true pasa a ser "cuales encajan con mis
+    habilidades", y ahi la cuenta sale del token: el cliente ya no la manda
+    */
     obtenerTodos = (req,res,next) => {
+        const cuentaGit = req.query.compatibles === "true" ? req.usuario.cuentaGit : undefined
         //desp hagamos lo de paginacion en todos
-        return this.proyectoService.obtenerTodos(req.query.cuentaGit)
+        return this.proyectoService.obtenerTodos(cuentaGit)
             .then(proyectos =>
                 res.status(200).json({ status: "success", data: proyectos })
             )
@@ -23,14 +28,14 @@ export class ProyectoController {
     }
 
     asociarPerfil = (req,res,next) => {
-        return this.proyectoService.asociarPerfil(req.params.id_proyecto, req.params.id_perfil)
+        return this.proyectoService.asociarPerfil(req.usuario.id, req.params.id_proyecto, req.params.id_perfil)
             .then(proyecto =>
                 res.status(200).json({ status: "success", data: proyecto })
             )
     }
 
     desasociarPerfil = (req,res,next) => {
-        return this.proyectoService.desasociarPerfil(req.params.id_proyecto, req.params.id_perfil)
+        return this.proyectoService.desasociarPerfil(req.usuario.id, req.params.id_proyecto, req.params.id_perfil)
             .then(proyecto =>
                 res.status(200).json({ status: "success", data: proyecto })
             )

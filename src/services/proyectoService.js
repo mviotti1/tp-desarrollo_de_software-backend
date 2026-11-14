@@ -1,7 +1,7 @@
 import { Proyecto } from "../domain/proyecto.js"
 import { Notificacion } from "../domain/notificacion.js"
 import { ProyectoRepository } from "../repositories/proyectoRepository.js";
-import { ConflictError, NotFoundError } from "../errors/AppError.js";
+import { ConflictError, NotFoundError, ForbiddenError } from "../errors/AppError.js";
 import { PerfilService } from "../services/perfilService.js"
 import { ColaboradoraService } from "../services/colaboradoraService.js"
 import { NotificacionService } from "../services/notificacionService.js"
@@ -94,6 +94,21 @@ export class ProyectoService {
             })
     }
 
+    /*
+    el unico que puede tocar un proyecto es el colectivo que lo cargo. 403 y no 404: el
+    proyecto existe, lo que falta es el permiso. devuelve el proyecto para no buscarlo de nuevo.
+    lo usan los perfiles del proyecto, los logros, las postulaciones y el desanotar
+    */
+    validarDuenio(idProyecto, idColectivo){
+        return this.obtenerPorId(idProyecto)
+            .then(proyecto => {
+                if(!proyecto.id_colectivo.equals(idColectivo)){
+                    throw new ForbiddenError(`El proyecto ${idProyecto} no es del colectivo ${idColectivo}`)
+                }
+                return proyecto
+            })
+    }
+
     cambiarEstado(colectivo, idProyecto, nuevoEstado){
         return this.obtenerPorId(idProyecto)
             .then(proyecto => this.efectuarCambioEstado(colectivo, proyecto, nuevoEstado))
@@ -101,7 +116,7 @@ export class ProyectoService {
 
     efectuarCambioEstado(colectivo, proyecto, nuevoEstado){
         if (!proyecto.id_colectivo.equals(colectivo._id)) {
-            throw new NotFoundError(`El proyecto ${proyecto.titulo} no existe para el colectivo ${colectivo.nombre}`);
+            throw new ForbiddenError(`El proyecto ${proyecto.titulo} no es del colectivo ${colectivo.nombre}`);
         }
         if (proyecto.finalizado) {
             throw new ConflictError(`${proyecto.titulo} está finalizado. No se puede modificar`);
@@ -125,16 +140,20 @@ export class ProyectoService {
             .then(perfiles => perfiles.map(perfil => this.perfilService.toDTO(perfil)))
     }
 
-    //asociar y desasociar no crean ni borran perfiles, solo tocan el array de referencias del proyecto
-    asociarPerfil(idProyecto, idPerfil){
-        return this.obtenerPorId(idProyecto)
+    /*
+    asociar y desasociar no crean ni borran perfiles, solo tocan el array de referencias del
+    proyecto. que los perfiles que pide un proyecto los decida su colectivo y nadie mas es lo
+    que valida validarDuenio, que ademas cubre el 404 del proyecto
+    */
+    asociarPerfil(idColectivo, idProyecto, idPerfil){
+        return this.validarDuenio(idProyecto, idColectivo)
             .then(() => this.perfilService.obtenerPorId(idPerfil))
             .then(() => this.proyectoRepository.asociarPerfil(idProyecto, idPerfil))
             .then(proyecto => this.toDTO(proyecto))
     }
 
-    desasociarPerfil(idProyecto, idPerfil){
-        return this.obtenerPorId(idProyecto)
+    desasociarPerfil(idColectivo, idProyecto, idPerfil){
+        return this.validarDuenio(idProyecto, idColectivo)
             .then(() => this.proyectoRepository.desasociarPerfil(idProyecto, idPerfil))
             .then(proyecto => this.toDTO(proyecto))
     }
