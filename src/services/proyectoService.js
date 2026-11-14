@@ -11,12 +11,29 @@ export class ProyectoService {
         proyectoRepository = new ProyectoRepository(),
         perfilService = new PerfilService(),
         colaboradoraService = new ColaboradoraService(),
-        notificacionService = new NotificacionService()
+        /*
+        sin default a proposito: notificacionService llega a este service por sus propios
+        defaults (pasa por colaboradoraService), y construirlo aca serian constructores
+        llamandose sin parar. se construye al usarse, en la funcion de abajo
+        */
+        notificacionService
     } = {}) {
         this.proyectoRepository = proyectoRepository;
         this.perfilService = perfilService;
         this.colaboradoraService = colaboradoraService;
         this.notificacionService = notificacionService;
+    }
+
+    /*
+    el "get" hecho a mano: si nadie lo inyecto, lo construye la primera vez que hace falta y lo
+    guarda. para entonces los constructores ya terminaron, asi que no hay recursion.
+    el campo arranca en undefined, asi que el service se pide por aca y no se usa directo
+    */
+    obtenerNotificacionService(){
+        if(!this.notificacionService){
+            this.notificacionService = new NotificacionService()
+        }
+        return this.notificacionService
     }
 
     crear(datosProyecto, id_colectivo) {
@@ -58,7 +75,7 @@ export class ProyectoService {
                     .filter((colaboradora, indice, todas) =>
                         todas.findIndex(otra => otra._id.equals(colaboradora._id)) === indice)
                     .filter(colaboradora => colaboradora.aceptaNotificaciones !== false)
-                    .map(colaboradora => this.notificacionService.crearParaColaboradora(
+                    .map(colaboradora => this.obtenerNotificacionService().crearParaColaboradora(
                         colaboradora._id,
                         Notificacion.deProyectoCompatible(proyecto.titulo)
                     ))

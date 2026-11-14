@@ -14,8 +14,14 @@ export class ColaboradoraService {
         colaboradoraRepository = new ColaboradoraRepository(),
         habilidadService = new HabilidadService(),
         perfilService = new PerfilService(),
-        notificacionService = new NotificacionService(),
-        proyectoService = new ProyectoService(),
+        /*
+        estos dos van sin default a proposito: notificacionService y proyectoService tienen a
+        ESTE service entre sus propios defaults, asi que construirlos aca serian dos
+        constructores llamandose sin parar hasta llenar el stack (RangeError).
+        se construyen al usarse, en las dos funciones de abajo
+        */
+        notificacionService,
+        proyectoService,
         usuarioService = new UsuarioService()
     } = {}) {
         this.colaboradoraRepository = colaboradoraRepository;
@@ -24,6 +30,26 @@ export class ColaboradoraService {
         this.notificacionService = notificacionService;
         this.proyectoService = proyectoService;
         this.usuarioService = usuarioService;
+    }
+
+    /*
+    el "get" hecho a mano: si nadie lo inyecto, construye el service la primera vez que hace
+    falta y lo guarda para las siguientes. en ese momento los constructores ya terminaron, asi
+    que no hay recursion posible.
+    el campo arranca en undefined, asi que el service se pide por aca y no se usa directo
+    */
+    obtenerNotificacionService(){
+        if(!this.notificacionService){
+            this.notificacionService = new NotificacionService()
+        }
+        return this.notificacionService
+    }
+
+    obtenerProyectoService(){
+        if(!this.proyectoService){
+            this.proyectoService = new ProyectoService()
+        }
+        return this.proyectoService
     }
 
     /*
@@ -146,12 +172,12 @@ export class ColaboradoraService {
                 if(perfiles.length === 0){
                     return []//sin perfiles compatibles no hace falta buscar proyectos
                 }
-                return this.proyectoService.obtenerProyectosPorPerfiles(perfiles.map(perfil => perfil._id))
+                return this.obtenerProyectoService().obtenerProyectosPorPerfiles(perfiles.map(perfil => perfil._id))
                     .then(proyectos => Promise.all(
                         proyectos
                             .filter(proyecto => !proyecto.finalizado)//avisar de un proyecto cerrado es ruido
                             .flatMap(proyecto => this.perfilesCubiertosDe(proyecto, perfiles)
-                                .map(perfil => this.notificacionService.crearParaColectivo(
+                                .map(perfil => this.obtenerNotificacionService().crearParaColectivo(
                                     proyecto.id_colectivo,
                                     Notificacion.deColaboradoraCompatible(
                                         colaboradora.cuentaGit, perfil.descripcion, proyecto.titulo
