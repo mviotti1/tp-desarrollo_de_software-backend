@@ -46,7 +46,8 @@ const perfiles = [
     { clave: "datos", descripcion: "Analista de datos", requeridas: ["Analisis de Datos con Pandas"], opcionales: ["Bases de Datos MongoDB"], tipoCompromiso: { tipo: "horas_mensuales", horas: 15 }, modalidadColaboracion: "incentivada", estadoPostulaciones: "abiertas", cantidadColaboradoras: 1 },
     { clave: "ux", descripcion: "Diseño de experiencia de usuario", requeridas: ["Diseño UX UI"], opcionales: ["Desarrollo Web React"], tipoCompromiso: { tipo: "horas_totales", horas: 20 }, modalidadColaboracion: "gratuita", estadoPostulaciones: "abiertas", cantidadColaboradoras: 2 },
     { clave: "devops", descripcion: "DevOps", requeridas: ["DevOps con Docker"], opcionales: ["Documentacion Tecnica"], tipoCompromiso: { tipo: "horas_semanales", horas: 8 }, modalidadColaboracion: "contratacion", estadoPostulaciones: "abiertas", cantidadColaboradoras: 1 },
-    { clave: "docs", descripcion: "Documentación técnica", requeridas: ["Documentacion Tecnica"], opcionales: ["Desarrollo Backend Node"], tipoCompromiso: { tipo: "horas_totales", horas: 30 }, modalidadColaboracion: "gratuita", estadoPostulaciones: "abiertas", cantidadColaboradoras: 2 },
+    //docs queda sin cantidadColaboradoras a proposito: es el caso del perfil sin tope
+    { clave: "docs", descripcion: "Documentación técnica", requeridas: ["Documentacion Tecnica"], opcionales: ["Desarrollo Backend Node"], tipoCompromiso: { tipo: "horas_totales", horas: 30 }, modalidadColaboracion: "gratuita", estadoPostulaciones: "abiertas" },
 ]
 
 

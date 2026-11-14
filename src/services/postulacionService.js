@@ -88,6 +88,15 @@ export class PostulacionService {
             this.postulacionRepository.contarAceptadas(idProyecto, idPerfil)
         ])
             .then(([perfil, aceptadas]) => {
+                /*
+                el limite es opcional: sin cantidadColaboradoras el perfil no tiene tope.
+                el chequeo es explicito a proposito, porque la comparacion de abajo contra
+                undefined da false y "funcionaria" de casualidad
+                */
+                const sinLimite = perfil.cantidadColaboradoras === undefined || perfil.cantidadColaboradoras === null
+                if(sinLimite){
+                    return
+                }
                 if(aceptadas >= perfil.cantidadColaboradoras){
                     throw new ConflictError(
                         `El perfil ${idPerfil} ya tiene ocupados sus ${perfil.cantidadColaboradoras} cupos`

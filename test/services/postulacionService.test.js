@@ -198,6 +198,14 @@ describe("PostulacionService", () => {
             expect(postulacionRepository.contarAceptadas).toHaveBeenCalledWith(idProyecto, idPerfil)
         })
 
+        test("no rechaza nunca si el perfil no tiene límite", async () => {
+            perfilService.obtenerPorId.mockResolvedValue({ _id: idPerfil })
+            postulacionRepository.contarAceptadas.mockResolvedValue(47)
+
+            await expect(postulacionService.validarCupoDisponible(idProyecto, idPerfil))
+                .resolves.toBeUndefined()
+        })
+
         test("rechaza con ConflictError cuando el cupo está lleno", async () => {
             perfilService.obtenerPorId.mockResolvedValue({ _id: idPerfil, cantidadColaboradoras: 2 })
             postulacionRepository.contarAceptadas.mockResolvedValue(2)

@@ -1,5 +1,4 @@
 export class Postulacion {
-    id_postulacion;
     id_perfil;
     habilidades;
     cuentaGit;

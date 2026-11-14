@@ -13,5 +13,6 @@ export const PerfilSchema = z.object({
     modalidadColaboracion: z.enum(['gratuita','incentivada','contratacion']),
     estadoPostulaciones: z.enum(['abiertas','cerradas']).default('abiertas'),
     fechaFinPostulaciones: z.coerce.date().optional(),
-    cantidadColaboradoras: z.int().min(1)
+    //opcional: un perfil sin cantidadColaboradoras no tiene tope de colaboradoras
+    cantidadColaboradoras: z.int().min(1).optional()
 }).strict()
