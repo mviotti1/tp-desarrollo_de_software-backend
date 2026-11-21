@@ -25,6 +25,17 @@ export class ColectivoController {
             )
     }
 
+    /*
+    el dueño sale del token y nunca del body: el :id solo dice que recurso se edita, y el
+    service es el que compara los dos y corta con 403 si no coinciden
+    */
+    modificar = (req,res,next) => {
+        return this.colectivoService.modificar(req.usuario.id, req.params.id, req.body)
+            .then(colectivoModificado =>
+                res.status(200).json({ status: "success", data: colectivoModificado })
+            )
+    }
+
     crearProyecto = (req,res,next) => {
         return this.colectivoService.crearProyecto(req.usuario.id, req.body)
             .then(proyectoCreado =>

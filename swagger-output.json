@@ -140,6 +140,86 @@
         ]
       }
     },
+    "/colectivos/{id}": {
+      "put": {
+        "description": "",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "descripcion": {
+                    "type": "string"
+                  },
+                  "ubicacion": {
+                    "type": "object",
+                    "properties": {
+                      "idLocalidad": {
+                        "type": "string"
+                      },
+                      "direccion": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "idLocalidad",
+                      "direccion"
+                    ]
+                  },
+                  "tipo": {
+                    "type": "string",
+                    "enum": [
+                      "fundacion",
+                      "asociacion barrial",
+                      "ONG",
+                      "asamblea"
+                    ]
+                  }
+                },
+                "required": [
+                  "descripcion",
+                  "ubicacion",
+                  "tipo"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "colectivos"
+        ]
+      }
+    },
     "/colaboradoras/": {
       "get": {
         "description": "",
@@ -242,6 +322,87 @@
           }
         },
         "parameters": [],
+        "tags": [
+          "colaboradoras"
+        ]
+      }
+    },
+    "/colaboradoras/{id}": {
+      "put": {
+        "description": "",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "nombreFantasia": {
+                    "type": "string"
+                  },
+                  "nombre": {
+                    "type": "string"
+                  },
+                  "apellido": {
+                    "type": "string"
+                  },
+                  "habilidades": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "pronombres": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "presentacion": {
+                    "type": "string"
+                  },
+                  "aceptaNotificaciones": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "nombreFantasia",
+                  "habilidades",
+                  "aceptaNotificaciones"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "tags": [
           "colaboradoras"
         ]

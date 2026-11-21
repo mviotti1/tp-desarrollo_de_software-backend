@@ -2,8 +2,8 @@ import fs from "node:fs"
 import { z } from "zod"
 import swaggerAutogen from "swagger-autogen"
 import { HabilidadSchema } from "./src/dtos/habilidadDto.js"
-import { colaboradoraSchema } from "./src/dtos/colaboradoraDto.js"
-import { ColectivoSchema } from "./src/dtos/colectivoDto.js"
+import { colaboradoraSchema, colaboradoraUpdateSchema } from "./src/dtos/colaboradoraDto.js"
+import { ColectivoSchema, ColectivoUpdateSchema } from "./src/dtos/colectivoDto.js"
 import { ProyectoSchema } from "./src/dtos/proyectoDto.js"
 import { finalizarProyectoSchema } from "./src/dtos/finalizarProyectoDto.js"
 import { PerfilSchema } from "./src/dtos/perfilDto.js"
@@ -38,7 +38,9 @@ const bodies = [
     { metodo: "post", ruta: "/login/", dto: LoginSchema },
     { metodo: "post", ruta: "/habilidades/", dto: HabilidadSchema },
     { metodo: "post", ruta: "/colaboradoras/", dto: colaboradoraSchema },
+    { metodo: "put", ruta: "/colaboradoras/{id}", dto: colaboradoraUpdateSchema },
     { metodo: "post", ruta: "/colectivos/", dto: ColectivoSchema },
+    { metodo: "put", ruta: "/colectivos/{id}", dto: ColectivoUpdateSchema },
     { metodo: "post", ruta: "/proyectos/", dto: ProyectoSchema },
     { metodo: "patch", ruta: "/proyectos/{id_proyecto}", dto: finalizarProyectoSchema },
     { metodo: "post", ruta: "/perfiles/", dto: PerfilSchema },
@@ -72,6 +74,8 @@ const privadas = [
     { metodo: "patch", ruta: "/perfiles/{id_perfil}" },
     { metodo: "delete", ruta: "/perfiles/{id_perfil}" },
     { metodo: "get", ruta: "/colaboradoras/" },
+    { metodo: "put", ruta: "/colaboradoras/{id}" },
+    { metodo: "put", ruta: "/colectivos/{id}" },
     { metodo: "get", ruta: "/colaboraciones/" },
     { metodo: "delete", ruta: "/colaboraciones/{id}" },
     { metodo: "get", ruta: "/mensajes/" },

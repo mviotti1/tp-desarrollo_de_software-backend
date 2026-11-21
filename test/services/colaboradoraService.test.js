@@ -1,7 +1,7 @@
 import { jest } from "@jest/globals"
 import mongoose from "mongoose"
 import { ColaboradoraService } from "../../src/services/colaboradoraService.js"
-import { NotFoundError, ConflictError } from "../../src/errors/AppError.js"
+import { NotFoundError, ConflictError, ForbiddenError } from "../../src/errors/AppError.js"
 
 const nuevoId = () => new mongoose.Types.ObjectId()
 
@@ -22,6 +22,7 @@ describe("ColaboradoraService", () => {
             obtenerPorId: jest.fn(),
             obtenerPorHabilidades: jest.fn(),
             eliminar: jest.fn(),
+            actualizar: jest.fn(),
         }
         proyectoService = { obtenerProyectosPorPerfiles: jest.fn() }
         habilidadService = { resolverCodigos: jest.fn() }
@@ -290,6 +291,86 @@ describe("ColaboradoraService", () => {
             colaboradoraRepository.obtenerPorId.mockResolvedValue(colaboradora)
 
             await expect(colaboradoraService.obtenerPorId("c1")).resolves.toBe(colaboradora)
+        })
+    })
+
+    describe("modificar", () => {
+        const datosEdicion = {
+            nombreFantasia: "Lu Codea",
+            nombre: "Lucia",
+            apellido: "Fernandez",
+            habilidades: ["JS", "MONGO"],
+            pronombres: ["ella"],
+            presentacion: "Dev backend",
+            aceptaNotificaciones: false,
+        }
+
+        test("traduce los codigos de habilidad y actualiza los campos editables", async () => {
+            colaboradoraRepository.obtenerPorId.mockResolvedValue({ _id: "col1", cuentaGit: "lucia-dev", eliminado: false })
+            habilidadService.resolverCodigos.mockResolvedValue(["h1", "h2"])
+            colaboradoraRepository.actualizar.mockResolvedValue({
+                _id: "col1", cuentaGit: "lucia-dev", ...datosEdicion, habilidades: ["h1", "h2"],
+            })
+
+            const resultado = await colaboradoraService.modificar("col1", "col1", datosEdicion)
+
+            expect(habilidadService.resolverCodigos).toHaveBeenCalledWith(["JS", "MONGO"])
+            //la cuentaGit no viaja al update: es el campo que el PUT deja afuera
+            expect(colaboradoraRepository.actualizar).toHaveBeenCalledWith("col1", {
+                nombreFantasia: "Lu Codea",
+                nombre: "Lucia",
+                apellido: "Fernandez",
+                habilidades: ["h1", "h2"],
+                pronombres: ["ella"],
+                presentacion: "Dev backend",
+                aceptaNotificaciones: false,
+            })
+            //el DTO completo: es ella misma editando lo suyo, el contacto le corresponde
+            expect(resultado.cuentaGit).toBe("lucia-dev")
+        })
+
+        test("borra los campos opcionales que no vienen en el body", async () => {
+            colaboradoraRepository.obtenerPorId.mockResolvedValue({ _id: "col1", eliminado: false })
+            habilidadService.resolverCodigos.mockResolvedValue(["h1"])
+            colaboradoraRepository.actualizar.mockResolvedValue({ _id: "col1" })
+
+            await colaboradoraService.modificar("col1", "col1", {
+                nombreFantasia: "Lu Codea",
+                habilidades: ["JS"],
+                aceptaNotificaciones: true,
+            })
+
+            //null y [], no undefined: findByIdAndUpdate descarta las claves undefined y dejaria el valor viejo
+            expect(colaboradoraRepository.actualizar).toHaveBeenCalledWith("col1", {
+                nombreFantasia: "Lu Codea",
+                nombre: null,
+                apellido: null,
+                habilidades: ["h1"],
+                pronombres: [],
+                presentacion: null,
+                aceptaNotificaciones: true,
+            })
+        })
+
+        test("rechaza con ForbiddenError si el id de la URL no es el del token", async () => {
+            await expect(colaboradoraService.modificar("col1", "col2", datosEdicion)).rejects.toThrow(ForbiddenError)
+            expect(colaboradoraRepository.obtenerPorId).not.toHaveBeenCalled()
+            expect(colaboradoraRepository.actualizar).not.toHaveBeenCalled()
+        })
+
+        test("rechaza con NotFoundError si la colaboradora esta dada de baja", async () => {
+            colaboradoraRepository.obtenerPorId.mockResolvedValue({ _id: "col1", eliminado: true })
+
+            await expect(colaboradoraService.modificar("col1", "col1", datosEdicion)).rejects.toThrow(NotFoundError)
+            expect(colaboradoraRepository.actualizar).not.toHaveBeenCalled()
+        })
+
+        test("rechaza con NotFoundError si algun codigo de habilidad no existe", async () => {
+            colaboradoraRepository.obtenerPorId.mockResolvedValue({ _id: "col1", eliminado: false })
+            habilidadService.resolverCodigos.mockRejectedValue(new NotFoundError("No existen las habilidades con codigo XX"))
+
+            await expect(colaboradoraService.modificar("col1", "col1", datosEdicion)).rejects.toThrow(NotFoundError)
+            expect(colaboradoraRepository.actualizar).not.toHaveBeenCalled()
         })
     })
 })

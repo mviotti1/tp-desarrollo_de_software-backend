@@ -6,7 +6,7 @@ import { HabilidadService } from "../services/habilidadService.js"
 import { ProyectoService } from "../services/proyectoService.js";
 import { NotificacionService } from "../services/notificacionService.js";
 import { UsuarioService } from "../services/usuarioService.js";
-import { NotFoundError } from "../errors/AppError.js"
+import { ForbiddenError, NotFoundError } from "../errors/AppError.js"
 import { ROL_COLABORADORA } from "../domain/usuario.js"
 
 export class ColaboradoraService {
@@ -159,6 +159,41 @@ export class ColaboradoraService {
                 }
                 return colaboradora
             })
+    }
+
+    /*
+    mismo criterio que en colectivoService: el token dice quien pide, el :id que recurso se
+    edita, y si no coinciden es 403 sin ir a la base
+    */
+    validarEsLaDuenia(idDelToken, idColaboradora){
+        return String(idDelToken) === String(idColaboradora)
+            ? this.obtenerPorId(idColaboradora)
+            : Promise.reject(new ForbiddenError(`La colaboradora ${idDelToken} no puede modificar a la colaboradora ${idColaboradora}`))
+    }
+
+    /*
+    el PUT reemplaza los campos editables. la cuentaGit no esta entre ellos: la identifica en
+    todo el sistema (el claim del token, su usuario de login y las postulaciones la guardan por
+    valor), asi que cambiarla dejaria todo eso apuntando a nada.
+    al ser un reemplazo total, omitir un campo opcional lo borra. hay que normalizarlo a mano
+    porque findByIdAndUpdate descarta las claves undefined, asi que un campo omitido se
+    quedaria con el valor viejo en vez de limpiarse
+    */
+    modificar(idDelToken, idColaboradora, datosColaboradora){
+        return this.validarEsLaDuenia(idDelToken, idColaboradora)
+            //del front llegan codigos de habilidad, el schema guarda ObjectId
+            .then(() => this.habilidadService.resolverCodigos(datosColaboradora.habilidades))
+            .then(habilidades => this.colaboradoraRepository.actualizar(idColaboradora, {
+                nombreFantasia: datosColaboradora.nombreFantasia,
+                nombre: datosColaboradora.nombre ?? null,
+                apellido: datosColaboradora.apellido ?? null,
+                habilidades: habilidades,
+                pronombres: datosColaboradora.pronombres ?? [],
+                presentacion: datosColaboradora.presentacion ?? null,
+                aceptaNotificaciones: datosColaboradora.aceptaNotificaciones,
+            }))
+            //el DTO completo: es ella misma editando lo suyo, sus datos de contacto le corresponden
+            .then(colaboradora => this.toDTO(colaboradora))
     }
 
     /*

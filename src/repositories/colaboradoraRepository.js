@@ -30,6 +30,14 @@ export class ColaboradoraRepository {
         return this.model.findOne({cuentaGit: cuentaGitColaboradora, eliminado: false});
     }
 
+    /*
+    runValidators porque findByIdAndUpdate no corre las validaciones del schema por defecto:
+    sin eso el update se saltearia los required y el enum que el alta si respeta
+    */
+    actualizar(id, cambios){
+        return this.model.findByIdAndUpdate(id, cambios, {new: true, runValidators: true});
+    }
+
     eliminar(id){
         return this.model.findByIdAndUpdate(id, {eliminado: true}, {new: true});
     }

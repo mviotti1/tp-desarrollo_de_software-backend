@@ -1,6 +1,6 @@
 import { jest } from "@jest/globals"
 import { ColectivoService } from "../../src/services/colectivoService.js"
-import { NotFoundError, ConflictError } from "../../src/errors/AppError.js"
+import { NotFoundError, ConflictError, ForbiddenError } from "../../src/errors/AppError.js"
 
 describe("ColectivoService", () => {
     let colectivoRepository
@@ -18,7 +18,7 @@ describe("ColectivoService", () => {
     }
 
     beforeEach(() => {
-        colectivoRepository = { guardar: jest.fn(), obtenerTodosPaginado: jest.fn(), obtenerPorId: jest.fn(), eliminar: jest.fn() }
+        colectivoRepository = { guardar: jest.fn(), obtenerTodosPaginado: jest.fn(), obtenerPorId: jest.fn(), eliminar: jest.fn(), actualizar: jest.fn() }
         proyectoService = { crear: jest.fn(), cambiarEstado: jest.fn(), toDTO: jest.fn(proyecto => proyecto) }
         ubicacionService = { obtenerTodasLocalidades: jest.fn() }
         //colectivoService no lo usa, pero sin el mock el constructor instancia el de verdad
@@ -189,6 +189,53 @@ describe("ColectivoService", () => {
 
             expect(proyectoService.cambiarEstado).toHaveBeenCalledWith(colectivo, "p1", true)
             expect(resultado).toEqual({ _id: "p1", finalizado: true })
+        })
+    })
+
+    describe("modificar", () => {
+        const datosEdicion = {
+            descripcion: "Comunidad renovada",
+            ubicacion: { idLocalidad: "1401401002", direccion: "Calle 456" },
+            tipo: "fundacion",
+        }
+
+        test("actualiza solo los campos editables y devuelve el DTO", async () => {
+            colectivoRepository.obtenerPorId.mockResolvedValue({ _id: "c1", nombre: "Mujeres Tech", eliminado: false })
+            ubicacionService.obtenerTodasLocalidades.mockResolvedValue([{ id: "1401401002" }])
+            const actualizado = { _id: "c1", nombre: "Mujeres Tech", ...datosEdicion }
+            colectivoRepository.actualizar.mockResolvedValue(actualizado)
+
+            const resultado = await colectivoService.modificar("c1", "c1", datosEdicion)
+
+            //el nombre no viaja al update: es el campo que el PUT deja afuera
+            expect(colectivoRepository.actualizar).toHaveBeenCalledWith("c1", {
+                descripcion: "Comunidad renovada",
+                ubicacion: datosEdicion.ubicacion,
+                tipo: "fundacion",
+            })
+            expect(resultado).toEqual(actualizado)
+        })
+
+        test("rechaza con ForbiddenError si el id de la URL no es el del token", async () => {
+            await expect(colectivoService.modificar("c1", "c2", datosEdicion)).rejects.toThrow(ForbiddenError)
+            //corta antes de ir a la base: un :id que no sea un ObjectId valido no llega a Mongo
+            expect(colectivoRepository.obtenerPorId).not.toHaveBeenCalled()
+            expect(colectivoRepository.actualizar).not.toHaveBeenCalled()
+        })
+
+        test("rechaza con NotFoundError si el colectivo esta dado de baja", async () => {
+            colectivoRepository.obtenerPorId.mockResolvedValue({ _id: "c1", eliminado: true })
+
+            await expect(colectivoService.modificar("c1", "c1", datosEdicion)).rejects.toThrow(NotFoundError)
+            expect(colectivoRepository.actualizar).not.toHaveBeenCalled()
+        })
+
+        test("rechaza con NotFoundError si la localidad no existe", async () => {
+            colectivoRepository.obtenerPorId.mockResolvedValue({ _id: "c1", eliminado: false })
+            ubicacionService.obtenerTodasLocalidades.mockResolvedValue([{ id: "9999999999" }])
+
+            await expect(colectivoService.modificar("c1", "c1", datosEdicion)).rejects.toThrow(NotFoundError)
+            expect(colectivoRepository.actualizar).not.toHaveBeenCalled()
         })
     })
 })

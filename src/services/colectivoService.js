@@ -2,7 +2,7 @@ import { Colectivo } from "../domain/colectivo.js"
 import { ColectivoRepository } from "../repositories/colectivoRepository.js";
 import { ProyectoService } from "../services/proyectoService.js";
 import { UbicacionService } from "../services/ubicacionService.js";
-import { NotFoundError } from "../errors/AppError.js";
+import { ForbiddenError, NotFoundError } from "../errors/AppError.js";
 import { UsuarioService } from "../services/usuarioService.js";
 import { ROL_COLECTIVO } from "../domain/usuario.js"
 
@@ -89,6 +89,37 @@ export class ColectivoService {
                 }
                 return colectivo
             })
+    }
+
+    /*
+    el :id de la URL dice que colectivo se edita y el token dice quien pide: si no coinciden,
+    alguien esta tratando de editar un colectivo ajeno. 403 y no 404 para no contar si ese otro
+    colectivo existe, y la comparacion va antes de ir a la base: asi un :id que no sea un
+    ObjectId valido no llega a Mongo (seria un CastError, o sea un 500).
+    devuelve el colectivo ya buscado para no pedirlo de nuevo, igual que proyectoService.validarDuenio
+    */
+    validarEsElDuenio(idDelToken, idColectivo){
+        return String(idDelToken) === String(idColectivo)
+            ? this.obtenerPorId(idColectivo)
+            : Promise.reject(new ForbiddenError(`El colectivo ${idDelToken} no puede modificar al colectivo ${idColectivo}`))
+    }
+
+    /*
+    el PUT reemplaza los campos editables del colectivo. el nombre no esta entre ellos: las
+    notificaciones ya emitidas lo guardan copiado adentro de su texto (ver Notificacion.deMensaje),
+    asi que renombrar dejaria avisos viejos nombrando a un colectivo que ya se llama distinto.
+    la ubicacion se valida igual que en el alta y se escribe como objeto completo: un $set
+    campo por campo del subdocumento borraria la direccion sin avisar
+    */
+    modificar(idDelToken, idColectivo, datosColectivo){
+        return this.validarEsElDuenio(idDelToken, idColectivo)
+            .then(() => this.validarColectivo(datosColectivo))
+            .then(() => this.colectivoRepository.actualizar(idColectivo, {
+                descripcion: datosColectivo.descripcion,
+                ubicacion: datosColectivo.ubicacion,
+                tipo: datosColectivo.tipo,
+            }))
+            .then(colectivo => this.toDTO(colectivo))
     }
 
     crearProyecto(idColectivo, datosProyecto){

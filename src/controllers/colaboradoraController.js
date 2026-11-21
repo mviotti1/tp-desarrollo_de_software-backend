@@ -33,6 +33,17 @@ export class ColaboradoraController {
             )
     }
 
+    /*
+    la dueña sale del token y nunca del body: el :id solo dice que recurso se edita, y el
+    service es el que compara los dos y corta con 403 si no coinciden
+    */
+    modificar = (req,res,next) => {
+        return this.colaboradoraService.modificar(req.usuario.id, req.params.id, req.body)
+            .then(colaboradoraModificada =>
+                res.status(200).json({ status: "success", data: colaboradoraModificada })
+            )
+    }
+
     //el colectivo ve el contacto de quienes acepto; la colaboradora, solo el suyo
     cuentasConContacto = usuario =>
         usuario.rol === ROL_COLECTIVO
