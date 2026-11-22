@@ -1,25 +1,32 @@
 import express from "express"
-//aca iria los import del colectivo controller, service y repo
-import { ColectivoController } from "../controllers/colectivoController.js" 
+import { ColectivoController } from "../controllers/colectivoController.js"
 import { ColectivoSchema, ColectivoUpdateSchema } from "../dtos/colectivoDto.js"
 import { validadorBody } from "../middlewares/validadorBody.js"
 import { autenticar } from "../middlewares/autenticar.js"
 import { autorizar } from "../middlewares/autorizar.js"
 import { ROL_COLECTIVO } from "../domain/usuario.js"
 
-
-const colectivoController = new ColectivoController() 
-const router = express.Router()
-
-router.route('/')
-    .post(validadorBody(ColectivoSchema),colectivoController.crear)
-    .get(colectivoController.obtenerTodos)
-
 /*
-editar es de a uno y es lo propio: pide token de colectivo y el service chequea que el :id sea
-el del token. el nombre no se puede cambiar, el DTO de update lo omite
+el router es una funcion y no un router ya armado: el controller se pide por clase adentro de
+cada handler, en tiempo de request. antes se hacia un new ColectivoController() al importar el
+modulo, que construia el service y el repositorio de verdad y no dejaba meter un mock.
+el prefijo /colectivos sigue estando en router.js, como siempre
 */
-router.route('/:id')
-    .put(autenticar, autorizar(ROL_COLECTIVO), validadorBody(ColectivoUpdateSchema), colectivoController.modificar)
+export default function colectivoRouter(getController) {
+    const router = express.Router()
 
-export default router
+    router.route('/')
+        .post(validadorBody(ColectivoSchema),
+            (req, res, next) => getController(ColectivoController).crear(req, res, next))
+        .get((req, res, next) => getController(ColectivoController).obtenerTodos(req, res, next))
+
+    /*
+    editar es de a uno y es lo propio: pide token de colectivo y el service chequea que el :id sea
+    el del token. el nombre no se puede cambiar, el DTO de update lo omite
+    */
+    router.route('/:id')
+        .put(autenticar, autorizar(ROL_COLECTIVO), validadorBody(ColectivoUpdateSchema),
+            (req, res, next) => getController(ColectivoController).modificar(req, res, next))
+
+    return router
+}
