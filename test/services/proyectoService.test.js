@@ -98,6 +98,50 @@ describe("ProyectoService", () => {
         })
     })
 
+    describe("obtenerPorId", () => {
+        const id = "64b7f0000000000000000002"
+
+        //el detalle es el DTO del listado: sin campos internos como eliminado
+        test("devuelve el DTO del proyecto", async () => {
+            const idColectivo = nuevoId()
+            const idPerfil = nuevoId()
+            proyectoRepository.obtenerPorId.mockResolvedValue({
+                _id: id, titulo: "Portal", descripcion: "Sitio", id_colectivo: idColectivo,
+                finalizado: false, perfilesRequeridos: [idPerfil], porcentajeConcrecion: 25,
+                logros: [], enlaceSistema: "https://portal.org", enlaceCodigoFuente: undefined,
+                eliminado: false,
+            })
+
+            const proyecto = await proyectoService.obtenerPorId(id)
+
+            expect(proyectoRepository.obtenerPorId).toHaveBeenCalledWith(id)
+            expect(proyecto).toEqual({
+                _id: id, titulo: "Portal", descripcion: "Sitio", id_colectivo: idColectivo,
+                finalizado: false, perfilesRequeridos: [idPerfil], porcentajeConcrecion: 25,
+                logros: [], enlaceSistema: "https://portal.org", enlaceCodigoFuente: undefined,
+            })
+            expect(proyecto).not.toHaveProperty("eliminado")
+        })
+
+        test("rechaza con NotFoundError si no existe", async () => {
+            proyectoRepository.obtenerPorId.mockResolvedValue(null)
+
+            await expect(proyectoService.obtenerPorId(id)).rejects.toThrow(NotFoundError)
+        })
+
+        test("rechaza con NotFoundError si está eliminado", async () => {
+            proyectoRepository.obtenerPorId.mockResolvedValue({ _id: id, eliminado: true })
+
+            await expect(proyectoService.obtenerPorId(id)).rejects.toThrow(NotFoundError)
+        })
+
+        //un id mal formado no llega a mongo: seria un CastError y saldria como 500
+        test("un id que no es ObjectId es NotFoundError sin consultar el repositorio", async () => {
+            await expect(proyectoService.obtenerPorId("no-es-un-id")).rejects.toThrow(NotFoundError)
+            expect(proyectoRepository.obtenerPorId).not.toHaveBeenCalled()
+        })
+    })
+
     describe("validarDuenio", () => {
         test("devuelve el proyecto si es del colectivo, para no buscarlo de nuevo", async () => {
             const idColectivo = nuevoId()

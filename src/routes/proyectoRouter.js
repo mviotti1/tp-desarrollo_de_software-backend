@@ -45,8 +45,12 @@ router.route('/')
     .get(soloColaboradorasSiPideCompatibles, proyectoController.obtenerTodos)
     .post(autenticar, autorizar(ROL_COLECTIVO), validadorBody(ProyectoSchema), colectivoController.crearProyecto)
 
-//el cierre manual del proyecto
+/*
+el detalle es publico, igual que el listado: un proyecto se puede ver sin estar logueado.
+el cierre manual del proyecto es de su colectivo
+*/
 router.route('/:id_proyecto')
+    .get(proyectoController.obtenerPorId)
     .patch(autenticar, autorizar(ROL_COLECTIVO), validadorBody(finalizarProyectoSchema), colectivoController.cambiarEstadoProyecto)
 
 //las colaboraciones de un proyecto, delegadas al controller de colaboracion

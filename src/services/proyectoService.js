@@ -1,3 +1,4 @@
+import { isValidObjectId } from "mongoose"
 import { Proyecto } from "../domain/proyecto.js"
 import { Notificacion } from "../domain/notificacion.js"
 import { ProyectoRepository } from "../repositories/proyectoRepository.js";
@@ -129,6 +130,20 @@ export class ProyectoService {
 
     obtenerPorColectivo(idColectivo){
         return this.proyectoRepository.obtenerPorColectivoConPerfiles(idColectivo)
+    }
+
+    /*
+    el detalle de un proyecto es publico y el mismo DTO del listado: los perfiles completos y el
+    nombre del colectivo se piden aparte (GET /proyectos/:id/perfiles y GET /colectivos/:id).
+    un :id que no es un ObjectId valido es un 404 y no llega a mongo (seria un CastError, o
+    sea un 500)
+    */
+    obtenerPorId(proyectoId){
+        if(!isValidObjectId(proyectoId)){
+            return Promise.reject(new NotFoundError(`No existe el proyecto con id ${proyectoId}`))
+        }
+        return this.buscarPorId(proyectoId)
+            .then(proyecto => this.toDTO(proyecto))
     }
 
     buscarPorId(proyectoId){
