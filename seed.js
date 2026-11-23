@@ -47,6 +47,11 @@ const colectivos = [
     { usuario: "asamblea-sur", nombre: "Asamblea Vecinal del Sur", descripcion: "Espacio de decisión colectiva de los vecinos de la zona sur", ubicacion: { idLocalidad: "0665801006", direccion: "Rivadavia 300, Quilmes" }, tipo: "asamblea" },
 ]
 
+/*
+estos perfiles son modelos: cada proyecto que los pide recibe su propia copia, porque un perfil
+pertenece a un solo proyecto (la busqueda, el cupo y la fecha de cierre son de ese proyecto).
+el backend rechaza crear o asociar un perfil que ya usa otro proyecto
+*/
 const perfiles = [
     { clave: "frontend", descripcion: "Desarrollo frontend con React", requeridas: ["Desarrollo Web React"], opcionales: ["Diseño UX UI"], tipoCompromiso: { tipo: "horas_semanales", horas: 10 }, modalidadColaboracion: "gratuita", estadoPostulaciones: "abiertas", cantidadColaboradoras: 3 },
     { clave: "backend", descripcion: "Desarrollo backend con Node", requeridas: ["Desarrollo Backend Node", "Bases de Datos MongoDB"], opcionales: ["DevOps con Docker"], tipoCompromiso: { tipo: "horas_mensuales", horas: 15 }, modalidadColaboracion: "incentivada", estadoPostulaciones: "abiertas", cantidadColaboradoras: 2 },
@@ -153,22 +158,46 @@ const colectivosCreados = await ColectivoModel.insertMany(
 )
 const idColectivo = porClave(colectivosCreados, "nombre")
 
-const perfilesCreados = await PerfilModel.insertMany(
-    perfiles.map(({ clave, requeridas, opcionales, ...perfil }) => ({
-        ...perfil,
-        habilidadesRequeridas: idsDe(requeridas),
-        habilidadesOpcionales: idsDe(opcionales),
-    }))
+/*
+un perfil por cada par (proyecto, clave): dos proyectos que piden "frontend" reciben dos perfiles
+distintos, copiados del mismo modelo
+*/
+const modeloDePerfil = new Map(perfiles.map(perfil => [perfil.clave, perfil]))
+const perfilesPorProyecto = proyectos.flatMap(proyecto =>
+    proyecto.perfiles.map(clave => ({ proyecto: proyecto.titulo, clave }))
 )
-//clave no existe en el schema de perfil, asi que no queda guardada: se toma del dato original
-//(insertMany devuelve los documentos en el mismo orden en que se insertaron)
-const idPerfil = new Map(perfiles.map((perfil, indice) => [perfil.clave, perfilesCreados[indice]._id]))
+
+const perfilesCreados = await PerfilModel.insertMany(
+    perfilesPorProyecto.map(({ clave }) => {
+        const { clave: _clave, requeridas, opcionales, ...perfil } = modeloDePerfil.get(clave)
+        return {
+            ...perfil,
+            habilidadesRequeridas: idsDe(requeridas),
+            habilidadesOpcionales: idsDe(opcionales),
+        }
+    })
+)
+/*
+proyecto y clave no existen en el schema de perfil, asi que no quedan guardados: se toman del
+dato original (insertMany devuelve los documentos en el mismo orden en que se insertaron).
+idPerfil falla en voz alta si una colaboracion pide un perfil que su proyecto no tiene, en vez
+de guardar una referencia vacia
+*/
+const idsPerfil = new Map(perfilesPorProyecto.map(({ proyecto, clave }, indice) =>
+    [`${proyecto}|${clave}`, perfilesCreados[indice]._id]))
+const idPerfil = (proyecto, clave) => {
+    const id = idsPerfil.get(`${proyecto}|${clave}`)
+    if(!id){
+        throw new Error(`El proyecto "${proyecto}" no tiene el perfil "${clave}"`)
+    }
+    return id
+}
 
 const proyectosCreados = await ProyectoModel.insertMany(
     proyectos.map(({ colectivo, perfiles: clavesPerfiles, ...proyecto }) => ({
         ...proyecto,
         id_colectivo: idColectivo.get(colectivo),
-        perfilesRequeridos: clavesPerfiles.map(clave => idPerfil.get(clave)),
+        perfilesRequeridos: clavesPerfiles.map(clave => idPerfil(proyecto.titulo, clave)),
     }))
 )
 const idProyecto = porClave(proyectosCreados, "titulo")
@@ -209,7 +238,7 @@ const habilidadesDe = new Map(colaboradoras.map(colaboradora => [colaboradora.cu
 await PostulacionModel.insertMany(
     colaboraciones.map(({ proyecto, perfil, cuentaGit, anonima = false }) => ({
         id_proyecto: idProyecto.get(proyecto),
-        id_perfil: idPerfil.get(perfil),
+        id_perfil: idPerfil(proyecto, perfil),
         cuentaGit,
         habilidades: idsDe(habilidadesDe.get(cuentaGit)),
         estado: "aceptada",
@@ -220,7 +249,7 @@ await PostulacionModel.insertMany(
 await ColaboracionModel.insertMany(
     colaboraciones.map(({ proyecto, perfil, cuentaGit, anonima = false }) => ({
         id_proyecto: idProyecto.get(proyecto),
-        id_perfil: idPerfil.get(perfil),
+        id_perfil: idPerfil(proyecto, perfil),
         id_colaboradora: idColaboradora.get(cuentaGit),
         anonima,
     }))
@@ -256,7 +285,7 @@ await MensajeModel.insertMany(
     }))
 )
 
-console.log(`Seed listo: ${habilidades.length} habilidades, ${colectivos.length} colectivos, ${perfiles.length} perfiles, ` +
+console.log(`Seed listo: ${habilidades.length} habilidades, ${colectivos.length} colectivos, ${perfilesCreados.length} perfiles, ` +
     `${proyectos.length} proyectos, ${colaboradoras.length} colaboradoras, ${colaboraciones.length} colaboraciones, ` +
     `${logros.length} logros, ${notificaciones.length} notificaciones, ${mensajes.length} mensajes, ` +
     `${colaboraciones.length} postulaciones aceptadas, ${usuarios.length} usuarios`)
