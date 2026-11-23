@@ -1,3 +1,4 @@
+import { isValidObjectId } from "mongoose"
 import { Colectivo } from "../domain/colectivo.js"
 import { ColectivoRepository } from "../repositories/colectivoRepository.js";
 import { ProyectoService } from "../services/proyectoService.js";
@@ -79,6 +80,20 @@ export class ColectivoService {
                 data: documentos.map(c=>this.toDTO(c)),
                 ...paginacion
             }))
+    }
+
+    /*
+    el detalle de un colectivo es igual para todos: no tiene datos privados (las credenciales
+    viven en usuarios), asi que el DTO es el mismo del listado.
+    un :id que no es un ObjectId valido es un 404 y no llega a mongo (seria un CastError, o
+    sea un 500)
+    */
+    obtenerPorId(idColectivo){
+        if(!isValidObjectId(idColectivo)){
+            return Promise.reject(new NotFoundError(`No existe el colectivo con id ${idColectivo}`))
+        }
+        return this.buscarPorId(idColectivo)
+            .then(colectivo => this.toDTO(colectivo))
     }
 
     buscarPorId(idColectivo){

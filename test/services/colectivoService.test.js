@@ -162,6 +162,43 @@ describe("ColectivoService", () => {
         })
     })
 
+    describe("obtenerPorId", () => {
+        const id = "64b7f0000000000000000001"
+
+        //el detalle es el mismo DTO del listado: sin campos internos como eliminado
+        test("devuelve el DTO del colectivo", async () => {
+            colectivoRepository.obtenerPorId.mockResolvedValue({
+                _id: id, nombre: "Mujeres Tech", descripcion: "Comunidad",
+                ubicacion: { idLocalidad: "1401401002", direccion: "Calle 123" },
+                tipo: "ONG", eliminado: false,
+            })
+
+            await expect(colectivoService.obtenerPorId(id)).resolves.toEqual({
+                _id: id, nombre: "Mujeres Tech", descripcion: "Comunidad",
+                ubicacion: { idLocalidad: "1401401002", direccion: "Calle 123" },
+                tipo: "ONG",
+            })
+        })
+
+        test("rechaza con NotFoundError si no existe", async () => {
+            colectivoRepository.obtenerPorId.mockResolvedValue(null)
+
+            await expect(colectivoService.obtenerPorId(id)).rejects.toThrow(NotFoundError)
+        })
+
+        test("rechaza con NotFoundError si está eliminado", async () => {
+            colectivoRepository.obtenerPorId.mockResolvedValue({ _id: id, eliminado: true })
+
+            await expect(colectivoService.obtenerPorId(id)).rejects.toThrow(NotFoundError)
+        })
+
+        //un id mal formado no llega a mongo: seria un CastError y saldria como 500
+        test("un id que no es ObjectId es NotFoundError sin consultar el repositorio", async () => {
+            await expect(colectivoService.obtenerPorId("no-es-un-id")).rejects.toThrow(NotFoundError)
+            expect(colectivoRepository.obtenerPorId).not.toHaveBeenCalled()
+        })
+    })
+
     describe("crearProyecto", () => {
         test("crea el proyecto asociado al _id del colectivo", async () => {
             const colectivo = { _id: "c1", eliminado: false }

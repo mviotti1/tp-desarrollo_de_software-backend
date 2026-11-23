@@ -21,10 +21,13 @@ export default function colectivoRouter(getController) {
         .get((req, res, next) => getController(ColectivoController).obtenerTodos(req, res, next))
 
     /*
+    el detalle es publico, igual que el listado: un colectivo no tiene datos privados y el nombre
+    de la organizacion se muestra en paginas que ve cualquiera, como el detalle de un proyecto.
     editar es de a uno y es lo propio: pide token de colectivo y el service chequea que el :id sea
     el del token. el nombre no se puede cambiar, el DTO de update lo omite
     */
     router.route('/:id')
+        .get((req, res, next) => getController(ColectivoController).obtenerPorId(req, res, next))
         .put(autenticar, autorizar(ROL_COLECTIVO), validadorBody(ColectivoUpdateSchema),
             (req, res, next) => getController(ColectivoController).modificar(req, res, next))
 

@@ -15,7 +15,7 @@ se monta el router raiz y no solo el de colectivos porque el prefijo /colectivos
 raiz: asi la URL que se prueba es la misma que en produccion. importar los otros routers no
 abre nada (construyen sus repos, pero recien una query iria a mongo)
 */
-const colectivoRepository = { obtenerTodosPaginado: jest.fn() }
+const colectivoRepository = { obtenerTodosPaginado: jest.fn(), obtenerPorId: jest.fn() }
 const colectivoService = new ColectivoService({ colectivoRepository })
 const colectivoController = new ColectivoController({ colectivoService })
 
@@ -62,5 +62,63 @@ describe("GET /colectivos", () => {
         })
         //el page y el limit del query string llegan al repositorio ya convertidos a numero
         expect(colectivoRepository.obtenerTodosPaginado).toHaveBeenCalledWith(1, 3)
+    })
+})
+
+/*
+el detalle es publico: el request va sin header Authorization. los ids tienen que tener
+formato de ObjectId porque el service corta antes de ir al repositorio si no lo tienen
+*/
+describe("GET /colectivos/:id", () => {
+    const id = "64b7f0000000000000000001"
+
+    beforeEach(() => {
+        colectivoRepository.obtenerPorId.mockReset()
+    })
+
+    test("caso exitoso, sin token", async () => {
+        const colectivo = unColectivo("Uno")
+        colectivo._id = id
+        colectivoRepository.obtenerPorId.mockResolvedValue(colectivo)
+
+        const res = await request(server.app).get(`/colectivos/${id}`)
+
+        expect(res.status).toBe(200)
+        expect(res.body).toEqual({
+            status: "success",
+            data: {
+                _id: id,
+                nombre: "Uno",
+                descripcion: "Descripcion de Uno",
+                ubicacion: { idLocalidad: 1, direccion: "Medrano 951" },
+                tipo: "cooperativa",
+            },
+        })
+        expect(colectivoRepository.obtenerPorId).toHaveBeenCalledWith(id)
+    })
+
+    test("404 si no existe", async () => {
+        colectivoRepository.obtenerPorId.mockResolvedValue(null)
+
+        const res = await request(server.app).get(`/colectivos/${id}`)
+
+        expect(res.status).toBe(404)
+    })
+
+    test("404 si está dado de baja", async () => {
+        const colectivo = unColectivo("Uno")
+        colectivo.eliminado = true
+        colectivoRepository.obtenerPorId.mockResolvedValue(colectivo)
+
+        const res = await request(server.app).get(`/colectivos/${id}`)
+
+        expect(res.status).toBe(404)
+    })
+
+    test("404 y no 500 si el id no tiene formato de ObjectId", async () => {
+        const res = await request(server.app).get("/colectivos/no-es-un-id")
+
+        expect(res.status).toBe(404)
+        expect(colectivoRepository.obtenerPorId).not.toHaveBeenCalled()
     })
 })
