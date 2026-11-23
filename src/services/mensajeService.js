@@ -31,8 +31,8 @@ export class MensajeService {
     */
     crear(idColectivo, datosMensaje) {
         return Promise.all([
-            this.colectivoService.obtenerPorId(idColectivo),
-            this.colaboradoraService.obtenerPorId(datosMensaje.id_colaboradora)
+            this.colectivoService.buscarPorId(idColectivo),
+            this.colaboradoraService.buscarPorId(datosMensaje.id_colaboradora)
         ])
             .then(([colectivo, colaboradora]) => {
                 this.validarMensaje(colaboradora)

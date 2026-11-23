@@ -195,7 +195,7 @@ describe("ColaboradoraService", () => {
         })
     })
 
-    describe("obtenerDTOPorId: datos de contacto", () => {
+    describe("obtenerPorId: datos de contacto", () => {
         const lucia = {
             _id: nuevoId(), nombreFantasia: "Lu Codea", cuentaGit: "lucia-dev",
             nombre: "Lucía", apellido: "Fernández", habilidades: ["h1"],
@@ -208,7 +208,7 @@ describe("ColaboradoraService", () => {
 
         //ella misma, o un colectivo que la acepto: su cuentaGit viene entre las habilitadas
         test("con la cuenta habilitada devuelve el DTO completo", async () => {
-            const colaboradora = await colaboradoraService.obtenerDTOPorId(String(lucia._id), ["lucia-dev"])
+            const colaboradora = await colaboradoraService.obtenerPorId(String(lucia._id), ["lucia-dev"])
 
             expect(colaboradoraRepository.obtenerPorId).toHaveBeenCalledWith(String(lucia._id))
             expect(colaboradora.cuentaGit).toBe("lucia-dev")
@@ -217,7 +217,7 @@ describe("ColaboradoraService", () => {
         })
 
         test("sin la cuenta habilitada devuelve el DTO sin contacto", async () => {
-            const colaboradora = await colaboradoraService.obtenerDTOPorId(String(lucia._id), ["pixel-ux"])
+            const colaboradora = await colaboradoraService.obtenerPorId(String(lucia._id), ["pixel-ux"])
 
             expect(colaboradora).not.toHaveProperty("cuentaGit")
             expect(colaboradora).not.toHaveProperty("nombre")
@@ -227,7 +227,7 @@ describe("ColaboradoraService", () => {
         })
 
         test("sin cuentas habilitadas no muestra contacto", async () => {
-            const colaboradora = await colaboradoraService.obtenerDTOPorId(String(lucia._id))
+            const colaboradora = await colaboradoraService.obtenerPorId(String(lucia._id))
 
             expect(colaboradora).not.toHaveProperty("cuentaGit")
         })
@@ -235,18 +235,18 @@ describe("ColaboradoraService", () => {
         test("rechaza con NotFoundError si no existe", async () => {
             colaboradoraRepository.obtenerPorId.mockResolvedValue(null)
 
-            await expect(colaboradoraService.obtenerDTOPorId(String(nuevoId()), [])).rejects.toThrow(NotFoundError)
+            await expect(colaboradoraService.obtenerPorId(String(nuevoId()), [])).rejects.toThrow(NotFoundError)
         })
 
         test("rechaza con NotFoundError si está eliminada", async () => {
             colaboradoraRepository.obtenerPorId.mockResolvedValue({ ...lucia, eliminado: true })
 
-            await expect(colaboradoraService.obtenerDTOPorId(String(lucia._id), ["lucia-dev"])).rejects.toThrow(NotFoundError)
+            await expect(colaboradoraService.obtenerPorId(String(lucia._id), ["lucia-dev"])).rejects.toThrow(NotFoundError)
         })
 
         //un id mal formado no llega a mongo: seria un CastError y saldria como 500
         test("un id que no es ObjectId es NotFoundError sin consultar el repositorio", async () => {
-            await expect(colaboradoraService.obtenerDTOPorId("no-es-un-id", [])).rejects.toThrow(NotFoundError)
+            await expect(colaboradoraService.obtenerPorId("no-es-un-id", [])).rejects.toThrow(NotFoundError)
             expect(colaboradoraRepository.obtenerPorId).not.toHaveBeenCalled()
         })
     })
@@ -329,24 +329,24 @@ describe("ColaboradoraService", () => {
         })
     })
 
-    describe("obtenerPorId", () => {
+    describe("buscarPorId", () => {
         test("rechaza con NotFoundError si no existe", async () => {
             colaboradoraRepository.obtenerPorId.mockResolvedValue(null)
 
-            await expect(colaboradoraService.obtenerPorId("c1")).rejects.toThrow(NotFoundError)
+            await expect(colaboradoraService.buscarPorId("c1")).rejects.toThrow(NotFoundError)
         })
 
         test("rechaza con NotFoundError si está eliminada", async () => {
             colaboradoraRepository.obtenerPorId.mockResolvedValue({ _id: "c1", eliminado: true })
 
-            await expect(colaboradoraService.obtenerPorId("c1")).rejects.toThrow(NotFoundError)
+            await expect(colaboradoraService.buscarPorId("c1")).rejects.toThrow(NotFoundError)
         })
 
         test("devuelve la colaboradora si existe", async () => {
             const colaboradora = { _id: "c1", cuentaGit: "lucia-dev", eliminado: false }
             colaboradoraRepository.obtenerPorId.mockResolvedValue(colaboradora)
 
-            await expect(colaboradoraService.obtenerPorId("c1")).resolves.toBe(colaboradora)
+            await expect(colaboradoraService.buscarPorId("c1")).resolves.toBe(colaboradora)
         })
     })
 

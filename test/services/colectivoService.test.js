@@ -147,18 +147,18 @@ describe("ColectivoService", () => {
         })
     })
 
-    describe("obtenerPorId", () => {
+    describe("buscarPorId", () => {
         test("rechaza con NotFoundError si el colectivo está eliminado", async () => {
             colectivoRepository.obtenerPorId.mockResolvedValue({ _id: "c1", eliminado: true })
 
-            await expect(colectivoService.obtenerPorId("c1")).rejects.toThrow(NotFoundError)
+            await expect(colectivoService.buscarPorId("c1")).rejects.toThrow(NotFoundError)
         })
 
         test("devuelve la entidad del colectivo para uso interno", async () => {
             const colectivo = { _id: "c1", nombre: "Mujeres Tech", eliminado: false }
             colectivoRepository.obtenerPorId.mockResolvedValue(colectivo)
 
-            await expect(colectivoService.obtenerPorId("c1")).resolves.toBe(colectivo)
+            await expect(colectivoService.buscarPorId("c1")).resolves.toBe(colectivo)
         })
     })
 

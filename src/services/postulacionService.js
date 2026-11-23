@@ -180,7 +180,7 @@ export class PostulacionService {
     si la colaboracion no nacio de una postulacion, no hay nada que cancelar
     */
     cancelarAceptada(colaboracion){
-        return this.colaboradoraService.obtenerPorId(colaboracion.id_colaboradora)
+        return this.colaboradoraService.buscarPorId(colaboracion.id_colaboradora)
             .then(colaboradora => this.postulacionRepository.obtenerTodos({
                 id_proyecto: colaboracion.id_proyecto,
                 id_perfil: colaboracion.id_perfil,

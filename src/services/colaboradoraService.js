@@ -138,11 +138,11 @@ export class ColaboradoraService {
     un :id que no es un ObjectId valido es un 404 y no llega a mongo (seria un CastError, o
     sea un 500): para quien pregunta, un id mal formado tampoco es una colaboradora que exista
     */
-    obtenerDTOPorId(idColaboradora, cuentasConContacto = []){
+    obtenerPorId(idColaboradora, cuentasConContacto = []){
         if(!isValidObjectId(idColaboradora)){
             return Promise.reject(new NotFoundError(`No existe la colaboradora con id ${idColaboradora}`))
         }
-        return this.obtenerPorId(idColaboradora)
+        return this.buscarPorId(idColaboradora)
             .then(colaboradora => cuentasConContacto.includes(colaboradora.cuentaGit)
                 ? this.toDTO(colaboradora)
                 : this.toDTOSinContacto(colaboradora))
@@ -168,7 +168,7 @@ export class ColaboradoraService {
             })
     }
 
-    obtenerPorId(idColaboradora){
+    buscarPorId(idColaboradora){
         return this.colaboradoraRepository.obtenerPorId(idColaboradora)
             .then(colaboradora => {
                 if(!colaboradora || colaboradora.eliminado){
@@ -184,7 +184,7 @@ export class ColaboradoraService {
     */
     validarEsLaDuenia(idDelToken, idColaboradora){
         return String(idDelToken) === String(idColaboradora)
-            ? this.obtenerPorId(idColaboradora)
+            ? this.buscarPorId(idColaboradora)
             : Promise.reject(new ForbiddenError(`La colaboradora ${idDelToken} no puede modificar a la colaboradora ${idColaboradora}`))
     }
 

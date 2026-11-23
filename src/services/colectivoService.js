@@ -81,7 +81,7 @@ export class ColectivoService {
             }))
     }
 
-    obtenerPorId(idColectivo){
+    buscarPorId(idColectivo){
         return this.colectivoRepository.obtenerPorId(idColectivo)
             .then(colectivo => {
                 if(!colectivo || colectivo.eliminado){
@@ -100,7 +100,7 @@ export class ColectivoService {
     */
     validarEsElDuenio(idDelToken, idColectivo){
         return String(idDelToken) === String(idColectivo)
-            ? this.obtenerPorId(idColectivo)
+            ? this.buscarPorId(idColectivo)
             : Promise.reject(new ForbiddenError(`El colectivo ${idDelToken} no puede modificar al colectivo ${idColectivo}`))
     }
 
@@ -123,13 +123,13 @@ export class ColectivoService {
     }
 
     crearProyecto(idColectivo, datosProyecto){
-        return this.obtenerPorId(idColectivo)
+        return this.buscarPorId(idColectivo)
             .then(colectivo => this.proyectoService.crear(datosProyecto, colectivo._id))
             .then(proyecto => this.proyectoService.toDTO(proyecto))
     }
 
     cambiarEstadoProyecto(idColectivo, idProyecto, nuevoEstado){
-        return this.obtenerPorId(idColectivo)
+        return this.buscarPorId(idColectivo)
             .then(colectivo => this.proyectoService.cambiarEstado(colectivo, idProyecto, nuevoEstado.finalizado))
             .then(proyecto => this.proyectoService.toDTO(proyecto))
     }

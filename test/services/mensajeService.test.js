@@ -25,8 +25,8 @@ describe("MensajeService", () => {
     }
 
     const prepararBusquedas = colaboradora => {
-        colectivoService.obtenerPorId.mockResolvedValue(colectivo)
-        colaboradoraService.obtenerPorId.mockResolvedValue(colaboradora)
+        colectivoService.buscarPorId.mockResolvedValue(colectivo)
+        colaboradoraService.buscarPorId.mockResolvedValue(colaboradora)
     }
 
     beforeEach(() => {
@@ -35,8 +35,8 @@ describe("MensajeService", () => {
             obtenerPorColectivoPaginado: jest.fn(),
             obtenerPorColaboradoraPaginado: jest.fn(),
         }
-        colectivoService = { obtenerPorId: jest.fn() }
-        colaboradoraService = { obtenerPorId: jest.fn(), obtenerPorCuentaGit: jest.fn() }
+        colectivoService = { buscarPorId: jest.fn() }
+        colaboradoraService = { buscarPorId: jest.fn(), obtenerPorCuentaGit: jest.fn() }
         notificacionService = { crearParaColaboradora: jest.fn().mockResolvedValue({ _id: nuevoId() }) }
         mensajeService = new MensajeService({
             mensajeRepository, colectivoService, colaboradoraService, notificacionService,
@@ -75,16 +75,16 @@ describe("MensajeService", () => {
         })
 
         test("no guarda nada si la colaboradora no existe", async () => {
-            colectivoService.obtenerPorId.mockResolvedValue(colectivo)
-            colaboradoraService.obtenerPorId.mockRejectedValue(new NotFoundError("No existe la colaboradora"))
+            colectivoService.buscarPorId.mockResolvedValue(colectivo)
+            colaboradoraService.buscarPorId.mockRejectedValue(new NotFoundError("No existe la colaboradora"))
 
             await expect(mensajeService.crear(colectivo._id, datosMensaje)).rejects.toThrow(NotFoundError)
             expect(mensajeRepository.guardar).not.toHaveBeenCalled()
         })
 
         test("no guarda nada si el colectivo no existe", async () => {
-            colectivoService.obtenerPorId.mockRejectedValue(new NotFoundError("No existe el colectivo"))
-            colaboradoraService.obtenerPorId.mockResolvedValue(crearColaboradora())
+            colectivoService.buscarPorId.mockRejectedValue(new NotFoundError("No existe el colectivo"))
+            colaboradoraService.buscarPorId.mockResolvedValue(crearColaboradora())
 
             await expect(mensajeService.crear(colectivo._id, datosMensaje)).rejects.toThrow(NotFoundError)
             expect(mensajeRepository.guardar).not.toHaveBeenCalled()

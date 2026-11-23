@@ -51,8 +51,8 @@ export class AuthService {
     */
     obtenerDuenio(usuario){
         const duenio = usuario.rol === ROL_COLECTIVO
-            ? this.colectivoService.obtenerPorId(usuario.id_duenio)
-            : this.colaboradoraService.obtenerPorId(usuario.id_duenio)
+            ? this.colectivoService.buscarPorId(usuario.id_duenio)
+            : this.colaboradoraService.buscarPorId(usuario.id_duenio)
 
         //obtenerPorId tira 404, pero desde el login un dueño que no esta es un 401
         return duenio.catch(() => {

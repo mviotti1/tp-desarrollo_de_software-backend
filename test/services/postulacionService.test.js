@@ -27,7 +27,7 @@ describe("PostulacionService", () => {
         proyectoService = { obtenerPorId: jest.fn(), validarDuenio: jest.fn(), obtenerPorColectivo: jest.fn() }
         habilidadService = { resolverCodigos: jest.fn() }
         colaboracionService = { crear: jest.fn() }
-        colaboradoraService = { obtenerPorId: jest.fn(), obtenerPorCuentaGit: jest.fn() }
+        colaboradoraService = { buscarPorId: jest.fn(), obtenerPorCuentaGit: jest.fn() }
         postulacionService = new PostulacionService({
             postulacionRepository,
             perfilService,
@@ -169,7 +169,7 @@ describe("PostulacionService", () => {
         const colaboracion = { _id: nuevoId(), id_proyecto: idProyecto, id_perfil: idPerfil, id_colaboradora: nuevoId() }
 
         beforeEach(() => {
-            colaboradoraService.obtenerPorId.mockResolvedValue({ _id: colaboracion.id_colaboradora, cuentaGit: "lucia-dev" })
+            colaboradoraService.buscarPorId.mockResolvedValue({ _id: colaboracion.id_colaboradora, cuentaGit: "lucia-dev" })
         })
 
         test("pasa a cancelada la postulación aceptada de ese perfil y esa colaboradora", async () => {

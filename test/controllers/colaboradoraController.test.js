@@ -14,7 +14,7 @@ describe("ColaboradoraController.obtenerPorId", () => {
     let res
 
     beforeEach(() => {
-        colaboradoraService = { obtenerDTOPorId: jest.fn().mockResolvedValue({ _id: "c1" }) }
+        colaboradoraService = { obtenerPorId: jest.fn().mockResolvedValue({ _id: "c1" }) }
         postulacionService = { cuentasGitAceptadasDe: jest.fn().mockResolvedValue(["lucia-dev"]) }
         controller = new ColaboradoraController({ colaboradoraService, postulacionService })
         res = { status: jest.fn().mockReturnThis(), json: jest.fn() }
@@ -26,7 +26,7 @@ describe("ColaboradoraController.obtenerPorId", () => {
         await controller.obtenerPorId(req, res)
 
         expect(postulacionService.cuentasGitAceptadasDe).not.toHaveBeenCalled()
-        expect(colaboradoraService.obtenerDTOPorId).toHaveBeenCalledWith("c1", ["pixel-ux"])
+        expect(colaboradoraService.obtenerPorId).toHaveBeenCalledWith("c1", ["pixel-ux"])
     })
 
     test("un colectivo tiene habilitadas las cuentas que aceptó", async () => {
@@ -35,7 +35,7 @@ describe("ColaboradoraController.obtenerPorId", () => {
         await controller.obtenerPorId(req, res)
 
         expect(postulacionService.cuentasGitAceptadasDe).toHaveBeenCalledWith("o1")
-        expect(colaboradoraService.obtenerDTOPorId).toHaveBeenCalledWith("c1", ["lucia-dev"])
+        expect(colaboradoraService.obtenerPorId).toHaveBeenCalledWith("c1", ["lucia-dev"])
     })
 
     test("responde 200 con el DTO que arma el service", async () => {

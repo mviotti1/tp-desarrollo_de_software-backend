@@ -36,7 +36,7 @@ export class ColaboradoraController {
     //el detalle sigue la misma regla de contacto que el listado, por eso arma las cuentas igual
     obtenerPorId = (req,res,next) => {
         return this.cuentasConContacto(req.usuario)
-            .then(cuentas => this.colaboradoraService.obtenerDTOPorId(req.params.id, cuentas))
+            .then(cuentas => this.colaboradoraService.obtenerPorId(req.params.id, cuentas))
             .then(colaboradora =>
                 res.status(200).json({ status: "success", data: colaboradora })
             )

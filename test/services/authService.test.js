@@ -39,8 +39,8 @@ describe("AuthService", () => {
             obtenerPorUsuarioConPassword: jest.fn(),
             contrasenaCoincide: jest.fn().mockResolvedValue(true),
         }
-        colectivoService = { obtenerPorId: jest.fn().mockResolvedValue(colectivo) }
-        colaboradoraService = { obtenerPorId: jest.fn().mockResolvedValue(colaboradora) }
+        colectivoService = { buscarPorId: jest.fn().mockResolvedValue(colectivo) }
+        colaboradoraService = { buscarPorId: jest.fn().mockResolvedValue(colaboradora) }
         authService = new AuthService({ usuarioService, colectivoService, colaboradoraService })
     })
 
@@ -65,7 +65,7 @@ describe("AuthService", () => {
 
             const sesion = await authService.login({ usuario: "manos-abiertas", password: "codigo123" })
 
-            expect(colectivoService.obtenerPorId).toHaveBeenCalledWith(colectivo._id)
+            expect(colectivoService.buscarPorId).toHaveBeenCalledWith(colectivo._id)
             expect(verificar(sesion.token)).not.toHaveProperty("cuentaGit")
         })
 
@@ -99,7 +99,7 @@ describe("AuthService", () => {
         */
         test("falla con 401, y no con 404, si el dueño fue dado de baja", async () => {
             usuarioService.obtenerPorUsuarioConPassword.mockResolvedValue(usuarioDeColaboradora)
-            colaboradoraService.obtenerPorId.mockRejectedValue(new NotFoundError("No existe la colaboradora"))
+            colaboradoraService.buscarPorId.mockRejectedValue(new NotFoundError("No existe la colaboradora"))
 
             const error = await authService.login({ usuario: "lucia-dev", password: "codigo123" })
                 .catch(error => error)

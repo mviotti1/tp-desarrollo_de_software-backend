@@ -48,7 +48,7 @@ export class NotificacionService {
     }
 
     obtenerPorColectivo(idColectivo, page, limit){
-        return this.colectivoService.obtenerPorId(idColectivo)
+        return this.colectivoService.buscarPorId(idColectivo)
             .then(colectivo => this.obtenerDelDuenio(colectivo, page, limit))
     }
 
@@ -66,7 +66,7 @@ export class NotificacionService {
     }
 
     marcarLeidaDeColectivo(idColectivo, idNotificacion){
-        return this.colectivoService.obtenerPorId(idColectivo)
+        return this.colectivoService.buscarPorId(idColectivo)
             .then(colectivo => this.marcarLeida(colectivo, idNotificacion))
     }
 
