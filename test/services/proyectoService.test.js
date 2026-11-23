@@ -22,6 +22,8 @@ describe("ProyectoService", () => {
             obtenerPorColectivoConPerfiles: jest.fn(),
             asociarPerfil: jest.fn(),
             desasociarPerfil: jest.fn(),
+            //por defecto ningun perfil esta en otro proyecto
+            obtenerProyectosPorPerfiles: jest.fn().mockResolvedValue([]),
         }
         perfilService = { validarExistencia: jest.fn(), toDTO: jest.fn(perfil => perfil), obtenerPorId: jest.fn() }
         //por defecto nadie es compatible, asi que el alta no dispara avisos
@@ -55,6 +57,30 @@ describe("ProyectoService", () => {
 
             await expect(proyectoService.crear(datosProyecto, nuevoId())).rejects.toThrow(NotFoundError)
             expect(proyectoRepository.guardar).not.toHaveBeenCalled()
+        })
+
+        //un perfil es de un solo proyecto: compartirlo mezclaria busqueda, cupo y fecha
+        test("no guarda nada si algún perfil ya pertenece a otro proyecto", async () => {
+            const [idPerfil] = datosProyecto.perfilesRequeridos
+            perfilService.validarExistencia.mockResolvedValue([])
+            proyectoRepository.obtenerProyectosPorPerfiles.mockResolvedValue([
+                { _id: nuevoId(), titulo: "Otro proyecto", perfilesRequeridos: [idPerfil] },
+            ])
+
+            await expect(proyectoService.crear(datosProyecto, nuevoId())).rejects.toThrow(ConflictError)
+            expect(proyectoRepository.obtenerProyectosPorPerfiles).toHaveBeenCalledWith(datosProyecto.perfilesRequeridos)
+            expect(proyectoRepository.guardar).not.toHaveBeenCalled()
+        })
+
+        test("el conflicto nombra el perfil y el proyecto que ya lo usa", async () => {
+            const [idPerfil] = datosProyecto.perfilesRequeridos
+            perfilService.validarExistencia.mockResolvedValue([])
+            proyectoRepository.obtenerProyectosPorPerfiles.mockResolvedValue([
+                { _id: nuevoId(), titulo: "Mapa de comedores", perfilesRequeridos: [nuevoId(), idPerfil] },
+            ])
+
+            await expect(proyectoService.crear(datosProyecto, nuevoId()))
+                .rejects.toThrow(`El perfil ${idPerfil} ya pertenece al proyecto "Mapa de comedores"`)
         })
     })
 
@@ -126,6 +152,39 @@ describe("ProyectoService", () => {
             await expect(proyectoService.asociarPerfil(nuevoId(), proyecto._id, nuevoId()))
                 .rejects.toThrow(ForbiddenError)
             expect(proyectoRepository.asociarPerfil).not.toHaveBeenCalled()
+        })
+
+        test("no asocia un perfil que ya pertenece a otro proyecto", async () => {
+            const idColectivo = nuevoId()
+            const idPerfil = nuevoId()
+            const proyecto = { _id: nuevoId(), id_colectivo: idColectivo, perfilesRequeridos: [] }
+            proyectoRepository.obtenerPorId.mockResolvedValue(proyecto)
+            perfilService.obtenerPorId.mockResolvedValue({ _id: idPerfil })
+            proyectoRepository.obtenerProyectosPorPerfiles.mockResolvedValue([
+                { _id: nuevoId(), titulo: "Otro proyecto", perfilesRequeridos: [idPerfil] },
+            ])
+
+            await expect(proyectoService.asociarPerfil(idColectivo, proyecto._id, idPerfil))
+                .rejects.toThrow(ConflictError)
+            expect(proyectoRepository.asociarPerfil).not.toHaveBeenCalled()
+        })
+
+        /*
+        asociar es idempotente (PUT): si el perfil ya esta en este mismo proyecto no es conflicto.
+        el id del proyecto llega de la URL como string y el de mongo es ObjectId
+        */
+        test("vuelve a asociar sin error un perfil que ya está en el mismo proyecto", async () => {
+            const idColectivo = nuevoId()
+            const idPerfil = nuevoId()
+            const proyecto = { _id: nuevoId(), id_colectivo: idColectivo, titulo: "Portal", perfilesRequeridos: [idPerfil] }
+            proyectoRepository.obtenerPorId.mockResolvedValue(proyecto)
+            perfilService.obtenerPorId.mockResolvedValue({ _id: idPerfil })
+            proyectoRepository.obtenerProyectosPorPerfiles.mockResolvedValue([proyecto])
+            proyectoRepository.asociarPerfil.mockResolvedValue(proyecto)
+
+            await proyectoService.asociarPerfil(idColectivo, String(proyecto._id), String(idPerfil))
+
+            expect(proyectoRepository.asociarPerfil).toHaveBeenCalledWith(String(proyecto._id), String(idPerfil))
         })
 
         test("no desasocia nada en un proyecto de otro colectivo", async () => {

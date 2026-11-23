@@ -6,6 +6,9 @@ import { PerfilService } from "../services/perfilService.js"
 import { ColaboradoraService } from "../services/colaboradoraService.js"
 import { NotificacionService } from "../services/notificacionService.js"
 
+//los ids llegan como ObjectId desde mongo y como string desde la URL o el body
+const mismoId = (id, otroId) => otroId !== undefined && String(id) === String(otroId)
+
 export class ProyectoService {
     constructor({
         proyectoRepository = new ProyectoRepository(),
@@ -85,6 +88,33 @@ export class ProyectoService {
     //los perfiles se crean sueltos (POST /perfiles) antes que el proyecto, asi que ya se pueden validar
     validarProyecto(datosProyecto) {
         return this.perfilService.validarExistencia(datosProyecto.perfilesRequeridos)
+            .then(() => this.validarPerfilesLibres(datosProyecto.perfilesRequeridos))
+    }
+
+    /*
+    un perfil pertenece a un solo proyecto. el estado de la busqueda, el cupo y la fecha de
+    cierre viven en el perfil, asi que compartirlo haria que cerrar o editar la busqueda de un
+    proyecto cambie tambien la de otro, que puede ser de otro colectivo. para reutilizar un
+    perfil se crea una copia con POST /perfiles.
+    los proyectos finalizados cuentan: siguen mostrando su equipo y sus postulaciones.
+    idProyectoPropio es para asociar: que el perfil ya este en ESTE proyecto no es conflicto,
+    asi el PUT sigue siendo idempotente
+    */
+    validarPerfilesLibres(perfiles_ids = [], idProyectoPropio){
+        if(perfiles_ids.length === 0){
+            return Promise.resolve()
+        }
+        return this.obtenerProyectosPorPerfiles(perfiles_ids)
+            .then(proyectos => {
+                const ajeno = proyectos.find(proyecto => !mismoId(proyecto._id, idProyectoPropio))
+                if(ajeno){
+                    const idPerfil = perfiles_ids.find(id =>
+                        (ajeno.perfilesRequeridos || []).some(otro => mismoId(otro, id)))
+                    throw new ConflictError(
+                        `El perfil ${idPerfil} ya pertenece al proyecto "${ajeno.titulo}". Para reutilizarlo, creá una copia`
+                    )
+                }
+            })
     }
 
     obtenerTodos(filtro_cuentaGit){
@@ -165,6 +195,7 @@ export class ProyectoService {
     asociarPerfil(idColectivo, idProyecto, idPerfil){
         return this.validarDuenio(idProyecto, idColectivo)
             .then(() => this.perfilService.obtenerPorId(idPerfil))
+            .then(() => this.validarPerfilesLibres([idPerfil], idProyecto))
             .then(() => this.proyectoRepository.asociarPerfil(idProyecto, idPerfil))
             .then(proyecto => this.toDTO(proyecto))
     }
