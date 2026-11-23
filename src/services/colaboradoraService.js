@@ -1,3 +1,4 @@
+import { isValidObjectId } from "mongoose"
 import { Colaboradora } from "../domain/colaboradora.js"
 import { Notificacion } from "../domain/notificacion.js"
 import { ColaboradoraRepository } from "../repositories/colaboradoraRepository.js";
@@ -129,6 +130,22 @@ export class ColaboradoraService {
                 ? this.toDTO(colaboradora)
                 : this.toDTOSinContacto(colaboradora)
         ))
+    }
+
+    /*
+    el detalle de una sola, con la misma regla de contacto que el listado: el DTO completo
+    solo si su cuentaGit esta entre las habilitadas para quien pregunta.
+    un :id que no es un ObjectId valido es un 404 y no llega a mongo (seria un CastError, o
+    sea un 500): para quien pregunta, un id mal formado tampoco es una colaboradora que exista
+    */
+    obtenerDTOPorId(idColaboradora, cuentasConContacto = []){
+        if(!isValidObjectId(idColaboradora)){
+            return Promise.reject(new NotFoundError(`No existe la colaboradora con id ${idColaboradora}`))
+        }
+        return this.obtenerPorId(idColaboradora)
+            .then(colaboradora => cuentasConContacto.includes(colaboradora.cuentaGit)
+                ? this.toDTO(colaboradora)
+                : this.toDTOSinContacto(colaboradora))
     }
 
     /*

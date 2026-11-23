@@ -33,6 +33,15 @@ export class ColaboradoraController {
             )
     }
 
+    //el detalle sigue la misma regla de contacto que el listado, por eso arma las cuentas igual
+    obtenerPorId = (req,res,next) => {
+        return this.cuentasConContacto(req.usuario)
+            .then(cuentas => this.colaboradoraService.obtenerDTOPorId(req.params.id, cuentas))
+            .then(colaboradora =>
+                res.status(200).json({ status: "success", data: colaboradora })
+            )
+    }
+
     /*
     la dueña sale del token y nunca del body: el :id solo dice que recurso se edita, y el
     service es el que compara los dos y corta con 403 si no coinciden

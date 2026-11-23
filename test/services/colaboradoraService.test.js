@@ -195,6 +195,62 @@ describe("ColaboradoraService", () => {
         })
     })
 
+    describe("obtenerDTOPorId: datos de contacto", () => {
+        const lucia = {
+            _id: nuevoId(), nombreFantasia: "Lu Codea", cuentaGit: "lucia-dev",
+            nombre: "Lucía", apellido: "Fernández", habilidades: ["h1"],
+            pronombres: ["ella"], presentacion: "Dev", aceptaNotificaciones: true, eliminado: false,
+        }
+
+        beforeEach(() => {
+            colaboradoraRepository.obtenerPorId.mockResolvedValue(lucia)
+        })
+
+        //ella misma, o un colectivo que la acepto: su cuentaGit viene entre las habilitadas
+        test("con la cuenta habilitada devuelve el DTO completo", async () => {
+            const colaboradora = await colaboradoraService.obtenerDTOPorId(String(lucia._id), ["lucia-dev"])
+
+            expect(colaboradoraRepository.obtenerPorId).toHaveBeenCalledWith(String(lucia._id))
+            expect(colaboradora.cuentaGit).toBe("lucia-dev")
+            expect(colaboradora.nombre).toBe("Lucía")
+            expect(colaboradora.apellido).toBe("Fernández")
+        })
+
+        test("sin la cuenta habilitada devuelve el DTO sin contacto", async () => {
+            const colaboradora = await colaboradoraService.obtenerDTOPorId(String(lucia._id), ["pixel-ux"])
+
+            expect(colaboradora).not.toHaveProperty("cuentaGit")
+            expect(colaboradora).not.toHaveProperty("nombre")
+            expect(colaboradora).not.toHaveProperty("apellido")
+            expect(colaboradora.nombreFantasia).toBe("Lu Codea")
+            expect(colaboradora.habilidades).toEqual(["h1"])
+        })
+
+        test("sin cuentas habilitadas no muestra contacto", async () => {
+            const colaboradora = await colaboradoraService.obtenerDTOPorId(String(lucia._id))
+
+            expect(colaboradora).not.toHaveProperty("cuentaGit")
+        })
+
+        test("rechaza con NotFoundError si no existe", async () => {
+            colaboradoraRepository.obtenerPorId.mockResolvedValue(null)
+
+            await expect(colaboradoraService.obtenerDTOPorId(String(nuevoId()), [])).rejects.toThrow(NotFoundError)
+        })
+
+        test("rechaza con NotFoundError si está eliminada", async () => {
+            colaboradoraRepository.obtenerPorId.mockResolvedValue({ ...lucia, eliminado: true })
+
+            await expect(colaboradoraService.obtenerDTOPorId(String(lucia._id), ["lucia-dev"])).rejects.toThrow(NotFoundError)
+        })
+
+        //un id mal formado no llega a mongo: seria un CastError y saldria como 500
+        test("un id que no es ObjectId es NotFoundError sin consultar el repositorio", async () => {
+            await expect(colaboradoraService.obtenerDTOPorId("no-es-un-id", [])).rejects.toThrow(NotFoundError)
+            expect(colaboradoraRepository.obtenerPorId).not.toHaveBeenCalled()
+        })
+    })
+
     describe("obtenerCompatiblesConPerfil", () => {
         test("busca por las habilidades requeridas del perfil y devuelve las entidades", async () => {
             const compatibles = [{ _id: "col1", cuentaGit: "lucia-dev" }]

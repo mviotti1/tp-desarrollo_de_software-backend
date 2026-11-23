@@ -20,10 +20,13 @@ router.route('/')
     .get(autenticar, colaboradoraController.obtenerTodos)
 
 /*
+el detalle pide token por lo mismo que el listado: los datos de contacto dependen de quien
+pregunta. lo pueden pedir los dos roles, igual que el listado.
 editar es lo propio: pide token de colaboradora y el service chequea que el :id sea el del
 token. la cuentaGit no se puede cambiar, el DTO de update la omite
 */
 router.route('/:id')
+    .get(autenticar, colaboradoraController.obtenerPorId)
     .put(autenticar, autorizar(ROL_COLABORADORA), validadorBody(colaboradoraUpdateSchema), colaboradoraController.modificar)
 
 export default router
