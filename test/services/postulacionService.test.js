@@ -24,7 +24,7 @@ describe("PostulacionService", () => {
             contarAceptadas: jest.fn(),
         }
         perfilService = { obtenerPorId: jest.fn() }
-        proyectoService = { obtenerPorId: jest.fn(), validarDuenio: jest.fn(), obtenerPorColectivo: jest.fn() }
+        proyectoService = { buscarPorId: jest.fn(), validarDuenio: jest.fn(), obtenerPorColectivo: jest.fn() }
         habilidadService = { resolverCodigos: jest.fn() }
         colaboracionService = { crear: jest.fn() }
         colaboradoraService = { buscarPorId: jest.fn(), obtenerPorCuentaGit: jest.fn() }
@@ -49,7 +49,7 @@ describe("PostulacionService", () => {
             idPerfil = nuevoId()
             proyecto = { _id: idProyecto, finalizado: false, perfilesRequeridos: [idPerfil] }
             perfil = { _id: idPerfil, estadoPostulaciones: "abiertas" }
-            proyectoService.obtenerPorId.mockResolvedValue(proyecto)
+            proyectoService.buscarPorId.mockResolvedValue(proyecto)
             perfilService.obtenerPorId.mockResolvedValue(perfil)
             colaboradoraService.obtenerPorCuentaGit.mockResolvedValue({ _id: nuevoId(), cuentaGit: "lucia-dev" })
             postulacionRepository.obtenerTodos.mockResolvedValue([])
@@ -124,7 +124,7 @@ describe("PostulacionService", () => {
             const idProyecto = nuevoId()
             const idPerfil = nuevoId()
             const idHabilidad = nuevoId()
-            proyectoService.obtenerPorId.mockResolvedValue({
+            proyectoService.buscarPorId.mockResolvedValue({
                 _id: idProyecto,
                 finalizado: false,
                 perfilesRequeridos: [idPerfil],

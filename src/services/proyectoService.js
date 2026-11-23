@@ -131,7 +131,7 @@ export class ProyectoService {
         return this.proyectoRepository.obtenerPorColectivoConPerfiles(idColectivo)
     }
 
-    obtenerPorId(proyectoId){
+    buscarPorId(proyectoId){
         return this.proyectoRepository.obtenerPorId(proyectoId)
             .then(proyecto => {
                 if(!proyecto || proyecto.eliminado){
@@ -147,7 +147,7 @@ export class ProyectoService {
     lo usan los perfiles del proyecto, los logros, las postulaciones y el desanotar
     */
     validarDuenio(idProyecto, idColectivo){
-        return this.obtenerPorId(idProyecto)
+        return this.buscarPorId(idProyecto)
             .then(proyecto => {
                 if(!proyecto.id_colectivo.equals(idColectivo)){
                     throw new ForbiddenError(`El proyecto ${idProyecto} no es del colectivo ${idColectivo}`)
@@ -157,7 +157,7 @@ export class ProyectoService {
     }
 
     cambiarEstado(colectivo, idProyecto, nuevoEstado){
-        return this.obtenerPorId(idProyecto)
+        return this.buscarPorId(idProyecto)
             .then(proyecto => this.efectuarCambioEstado(colectivo, proyecto, nuevoEstado))
     }
 
@@ -172,12 +172,12 @@ export class ProyectoService {
     }
 
     estaFinalizado(idProyecto){
-        return this.obtenerPorId(idProyecto)
+        return this.buscarPorId(idProyecto)
             .then(proyecto => proyecto.finalizado)
     }
 
     obtenerPerfiles(idProyecto){
-        return this.obtenerPorId(idProyecto)
+        return this.buscarPorId(idProyecto)
             .then(() => this.proyectoRepository.obtenerPerfiles(idProyecto))
             .then(proyecto => proyecto.perfilesRequeridos)
     }

@@ -20,7 +20,7 @@ export class ColaboracionService {
     //ya rechazan con NotFoundError y el error sube hasta el errorHandler
     crear(datosColaboracion) {
         return Promise.all([
-            this.proyectoService.obtenerPorId(datosColaboracion.proyectoId),
+            this.proyectoService.buscarPorId(datosColaboracion.proyectoId),
             this.colaboradoraService.obtenerPorCuentaGit(datosColaboracion.cuentaGit)
         ])
             .then(([proyecto, colaboradora]) =>
@@ -127,7 +127,7 @@ export class ColaboracionService {
     }
 
     obtenerPorProyecto(proyectoId){
-        return this.proyectoService.obtenerPorId(proyectoId)
+        return this.proyectoService.buscarPorId(proyectoId)
             .then(proyecto => this.colaboracionRepository.obtenerPorProyecto(proyecto._id))
             .then(colaboraciones => this.filtrarVistaPublica(colaboraciones))
     }

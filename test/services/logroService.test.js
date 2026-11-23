@@ -20,7 +20,7 @@ describe("LogroService", () => {
             eliminar: jest.fn(),
         }
         proyectoService = {
-            obtenerPorId: jest.fn(),
+            buscarPorId: jest.fn(),
             validarDuenio: jest.fn(),
         }
         logroService = new LogroService({ logroRepository, proyectoService })
@@ -112,19 +112,19 @@ describe("LogroService", () => {
                 enlaceCodigoFuente: "http://github.com/repo",
                 fecha: new Date(),
             }]
-            proyectoService.obtenerPorId.mockResolvedValue({ _id: idProyecto })
+            proyectoService.buscarPorId.mockResolvedValue({ _id: idProyecto })
             logroRepository.obtenerPorProyecto.mockResolvedValue(logros)
 
             const resultado = await logroService.obtenerPorProyecto(idProyecto)
 
-            expect(proyectoService.obtenerPorId).toHaveBeenCalledWith(idProyecto)
+            expect(proyectoService.buscarPorId).toHaveBeenCalledWith(idProyecto)
             expect(logroRepository.obtenerPorProyecto).toHaveBeenCalledWith(idProyecto)
             expect(resultado).toEqual(logros)
         })
 
         test("propaga el error si el proyecto no existe", async () => {
             const idProyecto = nuevoId()
-            proyectoService.obtenerPorId.mockRejectedValue(new NotFoundError("No existe el proyecto"))
+            proyectoService.buscarPorId.mockRejectedValue(new NotFoundError("No existe el proyecto"))
 
             await expect(logroService.obtenerPorProyecto(idProyecto)).rejects.toThrow(NotFoundError)
             expect(logroRepository.obtenerPorProyecto).not.toHaveBeenCalled()

@@ -49,7 +49,7 @@ export class PostulacionService {
 
     validarPostulacion(idProyecto, idPerfil, cuentaGit) {
         return Promise.all([
-            this.proyectoService.obtenerPorId(idProyecto),
+            this.proyectoService.buscarPorId(idProyecto),
             this.perfilService.obtenerPorId(idPerfil),
             //la colaboradora tiene que existir: antes el problema recien aparecia cuando
             //el colectivo intentaba aceptar, y la postulacion quedaba trabada

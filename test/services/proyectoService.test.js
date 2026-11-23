@@ -84,17 +84,17 @@ describe("ProyectoService", () => {
         })
     })
 
-    describe("obtenerPorId", () => {
+    describe("buscarPorId", () => {
         test("rechaza con NotFoundError si no existe", async () => {
             proyectoRepository.obtenerPorId.mockResolvedValue(null)
 
-            await expect(proyectoService.obtenerPorId("p1")).rejects.toThrow(NotFoundError)
+            await expect(proyectoService.buscarPorId("p1")).rejects.toThrow(NotFoundError)
         })
 
         test("rechaza con NotFoundError si está eliminado", async () => {
             proyectoRepository.obtenerPorId.mockResolvedValue({ _id: "p1", eliminado: true })
 
-            await expect(proyectoService.obtenerPorId("p1")).rejects.toThrow(NotFoundError)
+            await expect(proyectoService.buscarPorId("p1")).rejects.toThrow(NotFoundError)
         })
     })
 

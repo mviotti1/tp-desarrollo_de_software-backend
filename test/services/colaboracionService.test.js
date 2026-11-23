@@ -34,7 +34,7 @@ describe("ColaboracionService", () => {
             eliminar: jest.fn(),
         }
         proyectoService = {
-            obtenerPorId: jest.fn(),
+            buscarPorId: jest.fn(),
             obtenerPerfiles: jest.fn(),
             obtenerPorColectivo: jest.fn(),
             validarDuenio: jest.fn(),
@@ -104,7 +104,7 @@ describe("ColaboracionService", () => {
         const prepararAlta = () => {
             const proyecto = { _id: nuevoId(), finalizado: false, perfilesRequeridos: [idPerfil] }
             const colaboradora = crearColaboradora([react])
-            proyectoService.obtenerPorId.mockResolvedValue(proyecto)
+            proyectoService.buscarPorId.mockResolvedValue(proyecto)
             proyectoService.obtenerPerfiles.mockResolvedValue([{ _id: idPerfil, habilidadesRequeridas: [react] }])
             colaboradoraService.obtenerPorCuentaGit.mockResolvedValue(colaboradora)
             colaboracionRepository.obtener.mockResolvedValue(null)
@@ -224,7 +224,7 @@ describe("ColaboracionService", () => {
 
         //la vista publica del proyecto: la anonima figura, pero sin decir quien la hizo
         test("en el listado publico una colaboracion anonima sale sin id_colaboradora", async () => {
-            proyectoService.obtenerPorId.mockResolvedValue({ _id: nuevoId() })
+            proyectoService.buscarPorId.mockResolvedValue({ _id: nuevoId() })
             colaboracionRepository.obtenerPorProyecto.mockResolvedValue([
                 colaboracionFalsa({ anonima: true, id_colaboradora: idColaboradora }),
                 colaboracionFalsa({ anonima: false, id_colaboradora: idColaboradora }),
