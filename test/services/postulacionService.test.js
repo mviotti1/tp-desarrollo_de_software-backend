@@ -22,6 +22,7 @@ describe("PostulacionService", () => {
             obtenerTodosPaginado: jest.fn(),
             actualizarEstado: jest.fn(),
             contarAceptadas: jest.fn(),
+            contarPendientesPorPerfil: jest.fn(),
         }
         perfilService = { obtenerPorId: jest.fn() }
         proyectoService = { buscarPorId: jest.fn(), validarDuenio: jest.fn(), obtenerPorColectivo: jest.fn() }
@@ -428,6 +429,51 @@ describe("PostulacionService", () => {
             await expect(postulacionService.cambiarEstado(idColectivo, idProyecto, idPerfil, "p1", { estado: "rechazada" }))
                 .rejects.toThrow(ConflictError)
             expect(postulacionRepository.actualizarEstado).not.toHaveBeenCalled()
+        })
+    })
+
+    describe("contarPendientesDeColectivo", () => {
+        const p1 = nuevoId()
+        const p2 = nuevoId()
+        const frontend = { _id: nuevoId(), descripcion: "Frontend" }
+        const backend = { _id: nuevoId(), descripcion: "Backend" }
+        const tester = { _id: nuevoId(), descripcion: "Tester" }
+
+        test("devuelve cuántas pendientes tiene cada perfil, con nombres, sin los que no tienen", async () => {
+            proyectoService.obtenerPorColectivo.mockResolvedValue([
+                { _id: p1, titulo: "Portal", perfilesRequeridos: [frontend, backend] },
+                { _id: p2, titulo: "Mapa", perfilesRequeridos: [tester] },
+            ])
+            postulacionRepository.contarPendientesPorPerfil.mockResolvedValue([
+                { _id: { proyecto: p1, perfil: frontend._id }, cantidad: 3 },
+                { _id: { proyecto: p2, perfil: tester._id }, cantidad: 1 },
+            ])
+
+            const filas = await postulacionService.contarPendientesDeColectivo("o1")
+
+            expect(proyectoService.obtenerPorColectivo).toHaveBeenCalledWith("o1")
+            expect(postulacionRepository.contarPendientesPorPerfil).toHaveBeenCalledWith([p1, p2])
+            expect(filas).toEqual([
+                { proyecto: { _id: p1, titulo: "Portal" }, perfil: { _id: frontend._id, descripcion: "Frontend" }, cantidad: 3 },
+                { proyecto: { _id: p2, titulo: "Mapa" }, perfil: { _id: tester._id, descripcion: "Tester" }, cantidad: 1 },
+            ])
+        })
+
+        //un perfil desasociado o dado de baja no viene en el populate: sus pendientes no se muestran
+        test("ignora conteos de perfiles que ya no están en el proyecto", async () => {
+            proyectoService.obtenerPorColectivo.mockResolvedValue([{ _id: p1, titulo: "Portal", perfilesRequeridos: [frontend] }])
+            postulacionRepository.contarPendientesPorPerfil.mockResolvedValue([
+                { _id: { proyecto: p1, perfil: nuevoId() }, cantidad: 2 },
+            ])
+
+            await expect(postulacionService.contarPendientesDeColectivo("o1")).resolves.toEqual([])
+        })
+
+        test("sin proyectos no consulta postulaciones", async () => {
+            proyectoService.obtenerPorColectivo.mockResolvedValue([])
+
+            await expect(postulacionService.contarPendientesDeColectivo("o1")).resolves.toEqual([])
+            expect(postulacionRepository.contarPendientesPorPerfil).not.toHaveBeenCalled()
         })
     })
 })

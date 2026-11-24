@@ -31,6 +31,17 @@ export class PostulacionRepository {
         return this.model.findByIdAndUpdate(id, {estado: nuevoEstado}, {new: true, runValidators: true});
     }
 
+    /*
+    cuantas pendientes hay por cada (proyecto, perfil) de esos proyectos, contadas por mongo en
+    una sola consulta: [{ _id: { proyecto, perfil }, cantidad }]
+    */
+    contarPendientesPorPerfil(idsProyecto){
+        return this.model.aggregate([
+            { $match: { id_proyecto: { $in: idsProyecto }, estado: 'pendiente', eliminado: false } },
+            { $group: { _id: { proyecto: '$id_proyecto', perfil: '$id_perfil' }, cantidad: { $sum: 1 } } },
+        ])
+    }
+
     contarAceptadas(idProyecto, idPerfil){
         return this.model.countDocuments({
             id_proyecto: idProyecto,

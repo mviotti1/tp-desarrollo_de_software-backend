@@ -48,6 +48,32 @@ export class PostulacionService {
             })
     }
 
+    /*
+    la bandeja del colectivo: cuantas postulaciones pendientes tiene cada perfil de sus
+    proyectos, con los nombres para mostrarlas. solo los perfiles que siguen asociados y sin
+    baja; los que no tienen pendientes no aparecen
+    */
+    contarPendientesDeColectivo(idColectivo){
+        return this.proyectoService.obtenerPorColectivo(idColectivo)
+            .then(proyectos => {
+                if(proyectos.length === 0){
+                    return []
+                }
+                return this.postulacionRepository.contarPendientesPorPerfil(proyectos.map(proyecto => proyecto._id))
+                    .then(conteos => proyectos.flatMap(proyecto => (proyecto.perfilesRequeridos || [])
+                        .filter(Boolean)
+                        .map(perfil => ({
+                            proyecto: { _id: proyecto._id, titulo: proyecto.titulo },
+                            perfil: { _id: perfil._id, descripcion: perfil.descripcion },
+                            cantidad: conteos.find(conteo =>
+                                mismoId(conteo._id.proyecto, proyecto._id) && mismoId(conteo._id.perfil, perfil._id)
+                            )?.cantidad ?? 0,
+                        }))
+                        .filter(fila => fila.cantidad > 0)
+                    ))
+            })
+    }
+
     validarPostulacion(idProyecto, idPerfil, cuentaGit) {
         return Promise.all([
             this.proyectoService.buscarPorId(idProyecto),

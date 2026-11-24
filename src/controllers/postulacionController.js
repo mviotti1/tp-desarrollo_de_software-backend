@@ -16,6 +16,14 @@ export class PostulacionController {
             )
     }
 
+    //la bandeja del colectivo del token: pendientes por perfil, en un solo pedido
+    contarPendientes = (req,res,next) => {
+        return this.postulacionService.contarPendientesDeColectivo(req.usuario.id)
+            .then(pendientes =>
+                res.status(200).json({ status: "success", data: pendientes })
+            )
+    }
+
     obtenerTodos = (req,res,next) => {
         const { page, limit } = leerPaginacion(req.query)
         return this.postulacionService.obtenerTodos(req.usuario.id, req.params.id_proyecto, req.params.id_perfil, page, limit)
