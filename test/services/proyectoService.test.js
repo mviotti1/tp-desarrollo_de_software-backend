@@ -411,6 +411,20 @@ describe("ProyectoService", () => {
             expect(regex.test("cc beta")).toBe(false)
         })
 
+        //el listado viene con el colectivo poblado: el id sigue siendo el id y se suma el nombre
+        test("el DTO del listado trae el nombre del colectivo sin cambiar id_colectivo", async () => {
+            const idColectivo = nuevoId()
+            proyectoRepository.buscarPaginado.mockResolvedValue({
+                documentos: [{ ...proyecto, id_colectivo: { _id: idColectivo, nombre: "Fundación" } }],
+                page: 1, limit: 5, total: 1, totalPages: 1,
+            })
+
+            const { data: [dto] } = await proyectoService.obtenerTodos({}, 1, 5)
+
+            expect(dto.id_colectivo).toBe(idColectivo)
+            expect(dto.colectivo).toEqual({ _id: idColectivo, nombre: "Fundación" })
+        })
+
         test("los filtros se combinan", async () => {
             perfilService.idsAbiertos.mockResolvedValue([])
 

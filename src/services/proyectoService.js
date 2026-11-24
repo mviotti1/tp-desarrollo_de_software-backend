@@ -294,7 +294,11 @@ export class ProyectoService {
             _id: proyecto._id,
             titulo: proyecto.titulo,
             descripcion: proyecto.descripcion,
-            id_colectivo: proyecto.id_colectivo,
+            //en el listado viene poblado: id_colectivo sigue siendo el id y se suma colectivo con el nombre
+            id_colectivo: proyecto.id_colectivo?.nombre !== undefined ? proyecto.id_colectivo._id : proyecto.id_colectivo,
+            ...(proyecto.id_colectivo?.nombre !== undefined
+                ? { colectivo: { _id: proyecto.id_colectivo._id, nombre: proyecto.id_colectivo.nombre } }
+                : {}),
             finalizado: proyecto.finalizado,
             perfilesRequeridos: (proyecto.perfilesRequeridos || []).map(perfil =>
                 perfil && perfil.descripcion ? this.perfilService.toDTO(perfil) : perfil

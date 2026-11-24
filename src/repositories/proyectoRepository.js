@@ -3,6 +3,8 @@ import { paginar } from "./paginacion.js"
 
 //los perfiles de cada proyecto, sin los dados de baja
 const PERFILES = { path: 'perfilesRequeridos', match: { eliminado: false } }
+//el nombre del colectivo, para el catalogo: solo ese campo
+const COLECTIVO = { path: 'id_colectivo', select: 'nombre' }
 
 export class ProyectoRepository {
     constructor() {
@@ -35,7 +37,7 @@ export class ProyectoRepository {
     */
     buscarPaginado(condiciones, page, limit){
         const filtro = {eliminado: false, ...(condiciones.length > 0 ? {$and: condiciones} : {})}
-        return paginar(this.model, filtro, page, limit, undefined, PERFILES);
+        return paginar(this.model, filtro, page, limit, undefined, [PERFILES, COLECTIVO]);
     }
 
     obtenerPorId(id){
