@@ -108,6 +108,11 @@ export class ColectivoService {
             .then(() => this.proyectoService.obtenerPorColectivoPaginado(idColectivo, page, limit))
     }
 
+    //para la busqueda por texto de otros listados (mensajes)
+    idsPorNombre(regex){
+        return this.colectivoRepository.idsPorNombre(regex)
+    }
+
     buscarPorId(idColectivo){
         return this.colectivoRepository.obtenerPorId(idColectivo)
             .then(colectivo => {

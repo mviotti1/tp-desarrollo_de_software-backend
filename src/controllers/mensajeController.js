@@ -21,8 +21,8 @@ export class MensajeController {
     obtenerTodos = (req,res,next) => {
         const { page, limit } = leerPaginacion(req.query)
         const pagina = req.usuario.rol === ROL_COLECTIVO
-            ? this.mensajeService.obtenerPorColectivo(req.usuario.id, page, limit)
-            : this.mensajeService.obtenerPorColaboradora(req.usuario.cuentaGit, page, limit)
+            ? this.mensajeService.obtenerPorColectivo(req.usuario.id, page, limit, req.query.q)
+            : this.mensajeService.obtenerPorColaboradora(req.usuario.cuentaGit, page, limit, req.query.q)
 
         return pagina
             .then(resultado =>

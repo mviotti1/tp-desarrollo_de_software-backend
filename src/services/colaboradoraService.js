@@ -190,6 +190,11 @@ export class ColaboradoraService {
             })
     }
 
+    //para la busqueda por texto de otros listados (mensajes)
+    idsPorNombre(regex){
+        return this.colaboradoraRepository.idsPorNombre(regex)
+    }
+
     //la parte de ?q= de las compatibles: null si no hay texto
     condicionDeTexto(q, busquedas){
         const regex = regexDeBusqueda(q)

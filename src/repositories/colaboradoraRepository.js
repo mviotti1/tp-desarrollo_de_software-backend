@@ -23,6 +23,11 @@ export class ColaboradoraRepository {
         return this.model.find({eliminado: false});
     }
 
+    //para la busqueda por texto: las colaboradoras cuyo nombre de fantasia coincide
+    idsPorNombre(regex){
+        return this.model.find({nombreFantasia: regex, eliminado: false}).distinct('_id');
+    }
+
     obtenerPorId(id){
         return this.model.findById(id);
     }
