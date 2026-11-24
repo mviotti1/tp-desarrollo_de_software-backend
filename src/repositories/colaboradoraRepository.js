@@ -63,10 +63,14 @@ export class ColaboradoraRepository {
     misma regla que obtenerPorHabilidades: un perfil sin requeridas lo cumple cualquiera, y
     en un $or eso es la condicion vacia
     */
-    obtenerCompatiblesPaginado(listasDeHabilidades, page, limit){
+    obtenerCompatiblesPaginado(listasDeHabilidades, page, limit, condicionTexto){
         const condiciones = listasDeHabilidades.map(habilidades =>
             habilidades && habilidades.length > 0 ? {habilidades: {$all: habilidades}} : {}
         )
-        return paginar(this.model, {eliminado: false, $or: condiciones}, page, limit)
+        //el texto (?q=) es otro $or, asi que los dos van juntos en un $and
+        const filtro = condicionTexto
+            ? {eliminado: false, $and: [{$or: condiciones}, condicionTexto]}
+            : {eliminado: false, $or: condiciones}
+        return paginar(this.model, filtro, page, limit)
     }
 }

@@ -46,7 +46,7 @@ export class ColaboradoraController {
         const { page, limit } = leerPaginacion(req.query)
         return this.cuentasConContacto(req.usuario)
             .then(cuentas => this.colaboradoraService.obtenerCompatiblesDeColectivo(
-                req.usuario.id, req.query.id_perfil || undefined, cuentas, page, limit
+                req.usuario.id, req.query.id_perfil || undefined, cuentas, page, limit, req.query.q
             ))
             .then(resultado =>
                 res.status(200).json({ status: "success", ...resultado })

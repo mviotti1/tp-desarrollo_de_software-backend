@@ -10,6 +10,7 @@ import { UsuarioService } from "../services/usuarioService.js";
 import { ForbiddenError, NotFoundError } from "../errors/AppError.js"
 import { ROL_COLABORADORA } from "../domain/usuario.js"
 import { motivoCierre } from "../domain/perfil.js"
+import { regexDeBusqueda } from "../repositories/busqueda.js"
 
 //los ids llegan como ObjectId desde mongo y como string desde la URL
 const mismoId = (id, otroId) => String(id?._id ?? id) === String(otroId?._id ?? otroId)
@@ -146,9 +147,11 @@ export class ColaboradoraService {
     tienen la busqueda abierta (motivoCierre, la misma regla que la postulacion).
     idPerfil achica a uno solo de esos perfiles: si no es uno de ellos es 404, asi no se puede
     usar para mirar los perfiles de otro colectivo.
+    q busca en el nombre de fantasia, la presentacion, las habilidades y en el proyecto o
+    perfil con el que encaja, sin distinguir mayusculas ni tildes.
     los datos de contacto siguen la regla de siempre (cuentasConContacto)
     */
-    obtenerCompatiblesDeColectivo(idColectivo, idPerfil, cuentasConContacto = [], page, limit){
+    obtenerCompatiblesDeColectivo(idColectivo, idPerfil, cuentasConContacto = [], page, limit, q){
         return this.obtenerProyectoService().obtenerPorColectivo(idColectivo)
             .then(proyectos => {
                 let busquedas = proyectos
@@ -166,9 +169,10 @@ export class ColaboradoraService {
                 if(busquedas.length === 0){
                     return { data: [], page, limit, total: 0, totalPages: 0 }
                 }
-                return this.colaboradoraRepository.obtenerCompatiblesPaginado(
-                    busquedas.map(({ perfil }) => perfil.habilidadesRequeridas || []), page, limit
-                )
+                return this.condicionDeTexto(q, busquedas)
+                    .then(condicionTexto => this.colaboradoraRepository.obtenerCompatiblesPaginado(
+                        busquedas.map(({ perfil }) => perfil.habilidadesRequeridas || []), page, limit, condicionTexto
+                    ))
                     .then(({ documentos, ...paginacion }) => ({
                         data: documentos.map(colaboradora => ({
                             ...(cuentasConContacto.includes(colaboradora.cuentaGit)
@@ -184,6 +188,27 @@ export class ColaboradoraService {
                         ...paginacion
                     }))
             })
+    }
+
+    //la parte de ?q= de las compatibles: null si no hay texto
+    condicionDeTexto(q, busquedas){
+        const regex = regexDeBusqueda(q)
+        if(!regex){
+            return Promise.resolve(null)
+        }
+        //las que encajan con una busqueda cuyo proyecto o perfil coincide con el texto
+        const porBusqueda = busquedas
+            .filter(({ proyecto, perfil }) => regex.test(proyecto.titulo ?? "") || regex.test(perfil.descripcion ?? ""))
+            .map(({ perfil }) => (perfil.habilidadesRequeridas || []).length > 0
+                ? {habilidades: {$all: perfil.habilidadesRequeridas}}
+                : {})
+        return this.habilidadService.idsPorTitulo(regex)
+            .then(idsHabilidad => ({$or: [
+                {nombreFantasia: regex},
+                {presentacion: regex},
+                {habilidades: {$in: idsHabilidad}},
+                ...porBusqueda,
+            ]}))
     }
 
     /*

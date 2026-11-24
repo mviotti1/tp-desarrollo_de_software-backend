@@ -277,7 +277,7 @@ describe("ColaboradoraService", () => {
             await colaboradoraService.obtenerCompatiblesDeColectivo("o1", undefined, [], 1, 5)
 
             expect(proyectoService.obtenerPorColectivo).toHaveBeenCalledWith("o1")
-            expect(colaboradoraRepository.obtenerCompatiblesPaginado).toHaveBeenCalledWith([[react], [node]], 1, 5)
+            expect(colaboradoraRepository.obtenerCompatiblesPaginado).toHaveBeenCalledWith([[react], [node]], 1, 5, null)
         })
 
         test("cada colaboradora trae con qué proyecto y perfil encaja", async () => {
@@ -304,7 +304,7 @@ describe("ColaboradoraService", () => {
         test("con idPerfil busca solo con ese perfil", async () => {
             await colaboradoraService.obtenerCompatiblesDeColectivo("o1", String(backend._id), [], 1, 5)
 
-            expect(colaboradoraRepository.obtenerCompatiblesPaginado).toHaveBeenCalledWith([[node]], 1, 5)
+            expect(colaboradoraRepository.obtenerCompatiblesPaginado).toHaveBeenCalledWith([[node]], 1, 5, null)
         })
 
         //asi no se puede usar para mirar perfiles de otro colectivo, ni uno cerrado
@@ -314,6 +314,25 @@ describe("ColaboradoraService", () => {
             await expect(colaboradoraService.obtenerCompatiblesDeColectivo("o1", String(nuevoId()), [], 1, 5))
                 .rejects.toThrow(NotFoundError)
             expect(colaboradoraRepository.obtenerCompatiblesPaginado).not.toHaveBeenCalled()
+        })
+
+        //q busca en nombre, presentacion, habilidades y en el proyecto o perfil con el que encaja
+        test("q arma la condición de texto, incluida la búsqueda con la que encaja", async () => {
+            const idHabilidad = nuevoId()
+            habilidadService.idsPorTitulo = jest.fn().mockResolvedValue([idHabilidad])
+
+            await colaboradoraService.obtenerCompatiblesDeColectivo("o1", undefined, [], 1, 5, "BACKEND")
+
+            const [[, , , { $or: alternativas }]] = colaboradoraRepository.obtenerCompatiblesPaginado.mock.calls
+            const regex = alternativas[0].nombreFantasia
+            expect(regex.test("Desarrollo backend")).toBe(true)
+            expect(alternativas).toEqual([
+                { nombreFantasia: regex },
+                { presentacion: regex },
+                { habilidades: { $in: [idHabilidad] } },
+                //Backend es un perfil abierto de Portal: entran las que lo cumplen
+                { habilidades: { $all: [node] } },
+            ])
         })
 
         test("sin búsquedas abiertas devuelve una página vacía sin consultar colaboradoras", async () => {

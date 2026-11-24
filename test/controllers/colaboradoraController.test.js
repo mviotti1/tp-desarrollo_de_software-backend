@@ -27,7 +27,7 @@ describe("GET /colaboradoras?compatibles=true", () => {
         await controller.obtenerTodos(req, res)
 
         expect(colaboradoraService.obtenerCompatiblesDeColectivo)
-            .toHaveBeenCalledWith("o1", undefined, ["lucia-dev"], 2, 10)
+            .toHaveBeenCalledWith("o1", undefined, ["lucia-dev"], 2, 10, undefined)
         expect(colaboradoraService.obtenerTodos).not.toHaveBeenCalled()
         expect(res.json).toHaveBeenCalledWith({ status: "success", ...pagina })
     })
@@ -37,7 +37,15 @@ describe("GET /colaboradoras?compatibles=true", () => {
 
         await controller.obtenerTodos(req, res)
 
-        expect(colaboradoraService.obtenerCompatiblesDeColectivo).toHaveBeenCalledWith("o1", "f1", ["lucia-dev"], 1, 5)
+        expect(colaboradoraService.obtenerCompatiblesDeColectivo).toHaveBeenCalledWith("o1", "f1", ["lucia-dev"], 1, 5, undefined)
+    })
+
+    test("q llega al service", async () => {
+        const req = { query: { compatibles: "true", q: "lu" }, usuario: { id: "o1", rol: ROL_COLECTIVO } }
+
+        await controller.obtenerTodos(req, res)
+
+        expect(colaboradoraService.obtenerCompatiblesDeColectivo).toHaveBeenCalledWith("o1", undefined, ["lucia-dev"], 1, 5, "lu")
     })
 
     test("sin compatibles el listado sigue igual que antes", async () => {
