@@ -24,6 +24,16 @@ export class ProyectoRepository {
         return this.model.find({eliminado: false});
     }
 
+    //el listado de GET /proyectos, de a una pagina (mas nuevos primero)
+    obtenerTodosPaginado(page, limit){
+        return paginar(this.model, {eliminado: false}, page, limit);
+    }
+
+    //GET /proyectos?compatibles=true: los que piden alguno de esos perfiles, de a una pagina
+    obtenerPorPerfilesPaginado(perfiles_ids, page, limit){
+        return paginar(this.model, {perfilesRequeridos: {$in: perfiles_ids}, eliminado: false}, page, limit);
+    }
+
     obtenerPorId(id){
         return this.model.findById(id);
     }

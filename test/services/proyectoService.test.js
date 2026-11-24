@@ -276,22 +276,53 @@ describe("ProyectoService", () => {
     })
 
     describe("obtenerTodos", () => {
-        test("devuelve los proyectos como DTO", async () => {
-            const proyecto = {
-                _id: "p1",
-                titulo: "Portal",
-                descripcion: "Sitio",
-                id_colectivo: "c1",
-                finalizado: false,
-                perfilesRequeridos: [],
-                porcentajeConcrecion: 0,
-                logros: [],
-                enlaceSistema: "https://sistema.com",
-                enlaceCodigoFuente: "https://github.com/repo",
-            }
-            proyectoRepository.obtenerTodos.mockResolvedValue([proyecto])
+        const proyecto = {
+            _id: "p1",
+            titulo: "Portal",
+            descripcion: "Sitio",
+            id_colectivo: "c1",
+            finalizado: false,
+            perfilesRequeridos: [],
+            porcentajeConcrecion: 0,
+            logros: [],
+            enlaceSistema: "https://sistema.com",
+            enlaceCodigoFuente: "https://github.com/repo",
+        }
 
-            await expect(proyectoService.obtenerTodos()).resolves.toEqual([proyecto])
+        beforeEach(() => {
+            proyectoRepository.obtenerTodosPaginado = jest.fn()
+            proyectoRepository.obtenerPorPerfilesPaginado = jest.fn()
+        })
+
+        test("devuelve la página pedida como DTO, con sus datos de paginación", async () => {
+            proyectoRepository.obtenerTodosPaginado.mockResolvedValue({
+                documentos: [{ ...proyecto, eliminado: false }], page: 2, limit: 1, total: 3, totalPages: 3,
+            })
+
+            await expect(proyectoService.obtenerTodos(undefined, 2, 1)).resolves.toEqual({
+                data: [proyecto], page: 2, limit: 1, total: 3, totalPages: 3,
+            })
+            expect(proyectoRepository.obtenerTodosPaginado).toHaveBeenCalledWith(2, 1)
+        })
+
+        //?compatibles=true: la pagina y el total son de los compatibles, no de todos
+        test("con cuentaGit pagina solo los proyectos que piden perfiles que la colaboradora cubre", async () => {
+            const habilidades = [nuevoId()]
+            const perfiles = [{ _id: nuevoId() }, { _id: nuevoId() }]
+            colaboradoraService.obtenerPorCuentaGit = jest.fn().mockResolvedValue({ habilidades })
+            perfilService.perfilesCubiertosPorHabilidades = jest.fn().mockResolvedValue(perfiles)
+            proyectoRepository.obtenerPorPerfilesPaginado.mockResolvedValue({
+                documentos: [proyecto], page: 1, limit: 5, total: 1, totalPages: 1,
+            })
+
+            const resultado = await proyectoService.obtenerTodos("lucia-dev", 1, 5)
+
+            expect(perfilService.perfilesCubiertosPorHabilidades).toHaveBeenCalledWith(habilidades)
+            expect(proyectoRepository.obtenerPorPerfilesPaginado)
+                .toHaveBeenCalledWith(perfiles.map(perfil => perfil._id), 1, 5)
+            expect(proyectoRepository.obtenerTodosPaginado).not.toHaveBeenCalled()
+            expect(resultado.total).toBe(1)
+            expect(resultado.data).toEqual([proyecto])
         })
     })
 

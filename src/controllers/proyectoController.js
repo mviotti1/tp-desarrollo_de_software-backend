@@ -1,4 +1,5 @@
 import { ProyectoService } from "../services/proyectoService.js";
+import { leerPaginacion } from "./paginacion.js";
 
 export class ProyectoController {
     constructor({
@@ -13,10 +14,10 @@ export class ProyectoController {
     */
     obtenerTodos = (req,res,next) => {
         const cuentaGit = req.query.compatibles === "true" ? req.usuario.cuentaGit : undefined
-        //desp hagamos lo de paginacion en todos
-        return this.proyectoService.obtenerTodos(cuentaGit)
-            .then(proyectos =>
-                res.status(200).json({ status: "success", data: proyectos })
+        const { page, limit } = leerPaginacion(req.query)
+        return this.proyectoService.obtenerTodos(cuentaGit, page, limit)
+            .then(resultado =>
+                res.status(200).json({ status: "success", ...resultado })
             )
     }
 

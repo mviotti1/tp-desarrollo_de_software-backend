@@ -1,6 +1,39 @@
 import { jest } from "@jest/globals"
 import { ProyectoController } from "../../src/controllers/proyectoController.js"
 
+describe("ProyectoController.obtenerTodos", () => {
+    const pagina = { data: [], page: 2, limit: 10, total: 12, totalPages: 2 }
+    let proyectoService
+    let controller
+    let res
+
+    beforeEach(() => {
+        proyectoService = { obtenerTodos: jest.fn().mockResolvedValue(pagina) }
+        controller = new ProyectoController({ proyectoService })
+        res = { status: jest.fn().mockReturnThis(), json: jest.fn() }
+    })
+
+    test("pasa page y limit del query string ya convertidos a número y responde la página", async () => {
+        await controller.obtenerTodos({ query: { page: "2", limit: "10" } }, res)
+
+        expect(proyectoService.obtenerTodos).toHaveBeenCalledWith(undefined, 2, 10)
+        expect(res.status).toHaveBeenCalledWith(200)
+        expect(res.json).toHaveBeenCalledWith({ status: "success", ...pagina })
+    })
+
+    test("sin page ni limit pide la primera página de a 5, como el resto de los listados", async () => {
+        await controller.obtenerTodos({ query: {} }, res)
+
+        expect(proyectoService.obtenerTodos).toHaveBeenCalledWith(undefined, 1, 5)
+    })
+
+    test("con compatibles=true la cuenta sale del token", async () => {
+        await controller.obtenerTodos({ query: { compatibles: "true" }, usuario: { cuentaGit: "lucia-dev" } }, res)
+
+        expect(proyectoService.obtenerTodos).toHaveBeenCalledWith("lucia-dev", 1, 5)
+    })
+})
+
 //GET /proyectos/:id_proyecto es publico: el controller no mira req.usuario
 describe("ProyectoController.obtenerPorId", () => {
     test("responde 200 con el DTO que arma el service, sin necesitar usuario", async () => {

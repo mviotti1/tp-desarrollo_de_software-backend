@@ -118,14 +118,25 @@ export class ProyectoService {
             })
     }
 
-    obtenerTodos(filtro_cuentaGit){
-        const proyectos = filtro_cuentaGit
+    /*
+    paginado como el resto de los listados: data mas page, limit, total y totalPages.
+    con filtro_cuentaGit (?compatibles=true) la pagina sale de los proyectos que piden algun
+    perfil que la colaboradora cubre; el conteo usa el mismo filtro, asi que total y
+    totalPages son de los compatibles y no de todos
+    */
+    obtenerTodos(filtro_cuentaGit, page, limit){
+        const pagina = filtro_cuentaGit
             ? this.colaboradoraService.obtenerPorCuentaGit(filtro_cuentaGit)
                 .then(colaboradora => this.perfilService.perfilesCubiertosPorHabilidades(colaboradora.habilidades))
-                .then(perfiles => this.obtenerProyectosPorPerfiles(perfiles.map(perfil => perfil._id)))
-            : this.proyectoRepository.obtenerTodos()
+                .then(perfiles => this.proyectoRepository.obtenerPorPerfilesPaginado(
+                    perfiles.map(perfil => perfil._id), page, limit
+                ))
+            : this.proyectoRepository.obtenerTodosPaginado(page, limit)
 
-        return proyectos.then(proyectos => proyectos.map(proyecto => this.toDTO(proyecto)))
+        return pagina.then(({ documentos, ...paginacion }) => ({
+            data: documentos.map(proyecto => this.toDTO(proyecto)),
+            ...paginacion
+        }))
     }
 
     obtenerPorColectivo(idColectivo){
