@@ -1,4 +1,5 @@
 import { ProyectoModel } from "../schemas/proyectoSchema.js"
+import { paginar } from "./paginacion.js"
 
 export class ProyectoRepository {
     constructor() {
@@ -51,6 +52,12 @@ export class ProyectoRepository {
     obtenerPorColectivoConPerfiles(idColectivo){
         return this.model.find({id_colectivo: idColectivo, eliminado: false})
             .populate({path: 'perfilesRequeridos', match: {eliminado: false}});
+    }
+
+    //lo mismo, de a una pagina (mas nuevos primero): es lo que se responde en GET /colectivos/:id/proyectos
+    obtenerPorColectivoPaginado(idColectivo, page, limit){
+        return paginar(this.model, {id_colectivo: idColectivo, eliminado: false}, page, limit,
+            undefined, {path: 'perfilesRequeridos', match: {eliminado: false}});
     }
 
     eliminar(id){

@@ -132,6 +132,15 @@ export class ProyectoService {
         return this.proyectoRepository.obtenerPorColectivoConPerfiles(idColectivo)
     }
 
+    //una pagina de proyectos del colectivo, ya como DTO, con los datos de paginacion
+    obtenerPorColectivoPaginado(idColectivo, page, limit){
+        return this.proyectoRepository.obtenerPorColectivoPaginado(idColectivo, page, limit)
+            .then(({ documentos, ...paginacion }) => ({
+                data: documentos.map(proyecto => this.toDTO(proyecto)),
+                ...paginacion
+            }))
+    }
+
     /*
     el detalle de un proyecto es publico y el mismo DTO del listado: los perfiles completos y el
     nombre del colectivo se piden aparte (GET /proyectos/:id/perfiles y GET /colectivos/:id).

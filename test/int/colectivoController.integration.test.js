@@ -18,7 +18,7 @@ abre nada (construyen sus repos, pero recien una query iria a mongo)
 */
 const colectivoRepository = { obtenerTodosPaginado: jest.fn(), obtenerPorId: jest.fn() }
 //el service de proyectos tambien es el de verdad: solo su repositorio es falso
-const proyectoRepository = { obtenerPorColectivoConPerfiles: jest.fn() }
+const proyectoRepository = { obtenerPorColectivoPaginado: jest.fn() }
 const proyectoService = new ProyectoService({ proyectoRepository })
 const colectivoService = new ColectivoService({ colectivoRepository, proyectoService })
 const colectivoController = new ColectivoController({ colectivoService })
@@ -136,44 +136,57 @@ describe("GET /colectivos/:id/proyectos", () => {
 
     beforeEach(() => {
         colectivoRepository.obtenerPorId.mockReset()
-        proyectoRepository.obtenerPorColectivoConPerfiles.mockReset()
+        proyectoRepository.obtenerPorColectivoPaginado.mockReset()
     })
 
-    test("caso exitoso, sin token, con perfiles completos y finalizados incluidos", async () => {
+    test("caso exitoso, sin token, paginado, con perfiles completos y finalizados incluidos", async () => {
         colectivoRepository.obtenerPorId.mockResolvedValue({ ...unColectivo("Uno"), _id: id })
-        proyectoRepository.obtenerPorColectivoConPerfiles.mockResolvedValue([
-            {
-                _id: "p1", titulo: "Portal", descripcion: "Sitio", id_colectivo: id, finalizado: false,
-                perfilesRequeridos: [{
-                    _id: "f1", descripcion: "Frontend", habilidadesRequeridas: [], habilidadesOpcionales: [],
-                    tipoCompromiso: { tipo: "horas_semanales", horas: 10 }, modalidadColaboracion: "gratuita",
-                    estadoPostulaciones: "abiertas",
-                }],
-                eliminado: false,
-            },
-            { _id: "p2", titulo: "Registro", descripcion: "Actas", id_colectivo: id, finalizado: true, perfilesRequeridos: [], eliminado: false },
-        ])
+        proyectoRepository.obtenerPorColectivoPaginado.mockResolvedValue({
+            documentos: [
+                {
+                    _id: "p1", titulo: "Portal", descripcion: "Sitio", id_colectivo: id, finalizado: false,
+                    perfilesRequeridos: [{
+                        _id: "f1", descripcion: "Frontend", habilidadesRequeridas: [], habilidadesOpcionales: [],
+                        tipoCompromiso: { tipo: "horas_semanales", horas: 10 }, modalidadColaboracion: "gratuita",
+                        estadoPostulaciones: "abiertas",
+                    }],
+                    eliminado: false,
+                },
+                { _id: "p2", titulo: "Registro", descripcion: "Actas", id_colectivo: id, finalizado: true, perfilesRequeridos: [], eliminado: false },
+            ],
+            page: 2, limit: 2, total: 5, totalPages: 3,
+        })
 
-        const res = await request(server.app).get(`/colectivos/${id}/proyectos`)
+        const res = await request(server.app).get(`/colectivos/${id}/proyectos?page=2&limit=2`)
 
         expect(res.status).toBe(200)
         expect(res.body.status).toBe("success")
+        expect(res.body.page).toBe(2)
+        expect(res.body.limit).toBe(2)
+        expect(res.body.total).toBe(5)
+        expect(res.body.totalPages).toBe(3)
         expect(res.body.data.map(proyecto => proyecto.titulo)).toEqual(["Portal", "Registro"])
         expect(res.body.data[1].finalizado).toBe(true)
         expect(res.body.data[0].perfilesRequeridos[0]).toMatchObject({ _id: "f1", descripcion: "Frontend" })
         //el DTO no expone campos internos
         expect(res.body.data[0]).not.toHaveProperty("eliminado")
-        expect(proyectoRepository.obtenerPorColectivoConPerfiles).toHaveBeenCalledWith(id)
+        //el page y el limit del query string llegan al repositorio ya convertidos a numero
+        expect(proyectoRepository.obtenerPorColectivoPaginado).toHaveBeenCalledWith(id, 2, 2)
     })
 
-    test("un colectivo sin proyectos devuelve la lista vacía", async () => {
+    //sin query string se usan los mismos valores por defecto que el resto de los listados
+    test("sin page ni limit pide la primera página de a 5", async () => {
         colectivoRepository.obtenerPorId.mockResolvedValue({ ...unColectivo("Uno"), _id: id })
-        proyectoRepository.obtenerPorColectivoConPerfiles.mockResolvedValue([])
+        proyectoRepository.obtenerPorColectivoPaginado.mockResolvedValue({
+            documentos: [], page: 1, limit: 5, total: 0, totalPages: 0,
+        })
 
         const res = await request(server.app).get(`/colectivos/${id}/proyectos`)
 
         expect(res.status).toBe(200)
         expect(res.body.data).toEqual([])
+        expect(res.body.total).toBe(0)
+        expect(proyectoRepository.obtenerPorColectivoPaginado).toHaveBeenCalledWith(id, 1, 5)
     })
 
     test("404 si el colectivo no existe", async () => {
@@ -182,13 +195,13 @@ describe("GET /colectivos/:id/proyectos", () => {
         const res = await request(server.app).get(`/colectivos/${id}/proyectos`)
 
         expect(res.status).toBe(404)
-        expect(proyectoRepository.obtenerPorColectivoConPerfiles).not.toHaveBeenCalled()
+        expect(proyectoRepository.obtenerPorColectivoPaginado).not.toHaveBeenCalled()
     })
 
     test("404 y no 500 si el id no tiene formato de ObjectId", async () => {
         const res = await request(server.app).get("/colectivos/no-es-un-id/proyectos")
 
         expect(res.status).toBe(404)
-        expect(proyectoRepository.obtenerPorColectivoConPerfiles).not.toHaveBeenCalled()
+        expect(proyectoRepository.obtenerPorColectivoPaginado).not.toHaveBeenCalled()
     })
 })

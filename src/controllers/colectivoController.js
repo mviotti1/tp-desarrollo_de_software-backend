@@ -33,9 +33,10 @@ export class ColectivoController {
     }
 
     obtenerProyectos = (req,res,next) => {
-        return this.colectivoService.obtenerProyectos(req.params.id)
-            .then(proyectos =>
-                res.status(200).json({ status: "success", data: proyectos })
+        const { page, limit } = leerPaginacion(req.query)
+        return this.colectivoService.obtenerProyectos(req.params.id, page, limit)
+            .then(resultado =>
+                res.status(200).json({ status: "success", ...resultado })
             )
     }
 
