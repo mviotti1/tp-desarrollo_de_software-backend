@@ -175,10 +175,10 @@ describe("GET /colectivos/:id/proyectos", () => {
     })
 
     //sin query string se usan los mismos valores por defecto que el resto de los listados
-    test("sin page ni limit pide la primera página de a 5", async () => {
+    test("sin page ni limit pide la primera página de a 10", async () => {
         colectivoRepository.obtenerPorId.mockResolvedValue({ ...unColectivo("Uno"), _id: id })
         proyectoRepository.obtenerPorColectivoPaginado.mockResolvedValue({
-            documentos: [], page: 1, limit: 5, total: 0, totalPages: 0,
+            documentos: [], page: 1, limit: 10, total: 0, totalPages: 0,
         })
 
         const res = await request(server.app).get(`/colectivos/${id}/proyectos`)
@@ -186,7 +186,7 @@ describe("GET /colectivos/:id/proyectos", () => {
         expect(res.status).toBe(200)
         expect(res.body.data).toEqual([])
         expect(res.body.total).toBe(0)
-        expect(proyectoRepository.obtenerPorColectivoPaginado).toHaveBeenCalledWith(id, 1, 5)
+        expect(proyectoRepository.obtenerPorColectivoPaginado).toHaveBeenCalledWith(id, 1, 10)
     })
 
     test("404 si el colectivo no existe", async () => {

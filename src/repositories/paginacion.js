@@ -7,7 +7,7 @@ varios documentos comparten el milisegundo. el _id es unico, y como arranca con 
 timestamp desempata en la misma direccion (mas nuevo primero).
 populate es opcional: se aplica solo a los documentos de la pagina, no al conteo
 */
-export function paginar(model, filtro, page = 1, limit = 5, sort = { createdAt: -1, _id: -1 }, populate) {
+export function paginar(model, filtro, page = 1, limit = 10, sort = { createdAt: -1, _id: -1 }, populate) {
     const skip = (page - 1) * limit //pagina 3 de a 5 -> saltear 10
     const consulta = model.find(filtro).sort(sort).skip(skip).limit(limit)
     //los documentos de la pagina y el total del filtro, en paralelo y con el mismo filtro

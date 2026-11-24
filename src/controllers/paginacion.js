@@ -8,6 +8,6 @@ export function leerPaginacion(query) {
     const page = Math.max(Number(query.page) || 1, 1)
     //el minimo en 1 evita que un limit negativo llegue a Mongo, donde no es un error sino
     //"trae esa cantidad y cerra el cursor"
-    const limit = Math.min(Math.max(Number(query.limit) || 5, 1), 50) //tope maximo: 50
+    const limit = Math.min(Math.max(Number(query.limit) || 10, 1), 50) //10 por defecto, tope maximo: 50
     return { page, limit }
 }
