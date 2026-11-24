@@ -273,4 +273,68 @@ describe("ColaboracionService", () => {
             expect(colaboracion.anonima).toBe(true)
         })
     })
+
+    /*
+    los listados vienen poblados (ver colaboracionRepository): el DTO conserva los id_* y suma
+    los nombres, asi el cliente no baja listados enteros solo para traducir ids
+    */
+    describe("nombres en los listados", () => {
+        const idProyecto = nuevoId()
+        const idPerfil = nuevoId()
+        const idColaboradora = nuevoId()
+        const poblada = (anonima) => colaboracionFalsa({
+            _id: nuevoId(),
+            id_proyecto: { _id: idProyecto, titulo: "Portal", finalizado: false },
+            id_perfil: { _id: idPerfil, descripcion: "Frontend" },
+            id_colaboradora: { _id: idColaboradora, nombreFantasia: "Lu Codea" },
+            anonima,
+        })
+
+        test("con la consulta poblada, el DTO trae ids y nombres", async () => {
+            colaboradoraService.obtenerPorCuentaGit.mockResolvedValue({ _id: idColaboradora })
+            colaboracionRepository.obtenerPorColaboradora.mockResolvedValue([poblada(false)])
+
+            const [colaboracion] = await colaboracionService.obtenerPorColaboradora("lucia-dev")
+
+            expect(colaboracion.id_proyecto).toBe(idProyecto)
+            expect(colaboracion.id_perfil).toBe(idPerfil)
+            expect(colaboracion.id_colaboradora).toBe(idColaboradora)
+            expect(colaboracion.proyecto).toEqual({ _id: idProyecto, titulo: "Portal", finalizado: false })
+            expect(colaboracion.perfil).toEqual({ _id: idPerfil, descripcion: "Frontend" })
+            expect(colaboracion.colaboradora).toEqual({ _id: idColaboradora, nombreFantasia: "Lu Codea" })
+        })
+
+        //el anonimato tapa el nombre igual que el id, no solo el id
+        test("en el listado público una anónima no muestra ni el id ni el nombre", async () => {
+            proyectoService.buscarPorId.mockResolvedValue({ _id: idProyecto })
+            colaboracionRepository.obtenerPorProyecto.mockResolvedValue([poblada(true), poblada(false)])
+
+            const [anonima, publica] = await colaboracionService.obtenerPorProyecto(idProyecto)
+
+            expect(anonima.id_colaboradora).toBeNull()
+            expect(anonima.colaboradora).toBeNull()
+            expect(anonima.perfil).toEqual({ _id: idPerfil, descripcion: "Frontend" })
+            expect(publica.colaboradora).toEqual({ _id: idColaboradora, nombreFantasia: "Lu Codea" })
+        })
+
+        test("el colectivo ve el nombre también en las anónimas de sus proyectos", async () => {
+            proyectoService.obtenerPorColectivo.mockResolvedValue([{ _id: idProyecto }])
+            colaboracionRepository.obtenerPorProyectos.mockResolvedValue([poblada(true)])
+
+            const [colaboracion] = await colaboracionService.obtenerPorColectivo(nuevoId())
+
+            expect(colaboracion.colaboradora).toEqual({ _id: idColaboradora, nombreFantasia: "Lu Codea" })
+        })
+
+        //el alta y la baja no pueblan: el DTO sigue saliendo igual que antes, sin campos de mas
+        test("sin poblar, el DTO solo tiene los ids", () => {
+            const dto = colaboracionService.toDTO({
+                _id: "co1", id_proyecto: idProyecto, id_perfil: idPerfil, id_colaboradora: idColaboradora, anonima: false,
+            })
+
+            expect(dto).toEqual({
+                _id: "co1", id_proyecto: idProyecto, id_perfil: idPerfil, id_colaboradora: idColaboradora, anonima: false,
+            })
+        })
+    })
 })
