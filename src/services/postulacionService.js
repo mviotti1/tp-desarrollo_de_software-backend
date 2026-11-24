@@ -1,4 +1,5 @@
 import { Postulacion } from "../domain/postulacion.js"
+import { motivoCierre } from "../domain/perfil.js"
 import { PostulacionRepository } from "../repositories/postulacionRepository.js";
 import { ConflictError, NotFoundError } from "../errors/AppError.js";
 import { PerfilService } from "./perfilService.js";
@@ -62,15 +63,13 @@ export class PostulacionService {
                 if(!(proyecto.perfilesRequeridos || []).some(id => mismoId(id, idPerfil))){
                     throw new NotFoundError(`El perfil ${idPerfil} no está asociado al proyecto ${idProyecto}`)
                 }
-                if(perfil.estadoPostulaciones === 'cerradas'){
+                //la regla de busqueda abierta vive en el dominio: la comparte la busqueda de compatibles
+                const motivo = motivoCierre(perfil)
+                if(motivo === 'cerradas'){
                     throw new ConflictError(`Las postulaciones del perfil ${idPerfil} están cerradas`)
                 }
-                if(perfil.fechaFinPostulaciones){
-                    const fechaFin = new Date(perfil.fechaFinPostulaciones)
-                    fechaFin.setHours(23, 59, 59, 999)//la fecha final incluye todo ese dia
-                    if(new Date() > fechaFin){
-                        throw new ConflictError(`Las postulaciones del perfil ${idPerfil} cerraron el ${new Date(perfil.fechaFinPostulaciones).toISOString()}`)
-                    }
+                if(motivo === 'vencida'){
+                    throw new ConflictError(`Las postulaciones del perfil ${idPerfil} cerraron el ${new Date(perfil.fechaFinPostulaciones).toISOString()}`)
                 }
             })
             .then(() => this.validarQueNoEsteYaPostulada(idProyecto, idPerfil, cuentaGit))

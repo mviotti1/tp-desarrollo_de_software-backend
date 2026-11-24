@@ -9,6 +9,13 @@ import { NotificacionService } from "../services/notificacionService.js";
 import { UsuarioService } from "../services/usuarioService.js";
 import { ForbiddenError, NotFoundError } from "../errors/AppError.js"
 import { ROL_COLABORADORA } from "../domain/usuario.js"
+import { motivoCierre } from "../domain/perfil.js"
+
+//los ids llegan como ObjectId desde mongo y como string desde la URL
+const mismoId = (id, otroId) => String(id?._id ?? id) === String(otroId?._id ?? otroId)
+const cubre = (colaboradora, perfil) =>
+    (perfil.habilidadesRequeridas || []).every(requerida =>
+        (colaboradora.habilidades || []).some(habilidad => mismoId(habilidad, requerida)))
 
 export class ColaboradoraService {
     constructor({
@@ -130,6 +137,53 @@ export class ColaboradoraService {
                 ? this.toDTO(colaboradora)
                 : this.toDTOSinContacto(colaboradora)
         ))
+    }
+
+    /*
+    GET /colaboradoras?compatibles=true: las que cumplen alguno de los perfiles que el
+    colectivo esta buscando, paginadas, y cada una con perfilesCompatibles (con que proyecto y
+    perfil encaja). los perfiles salen de sus proyectos sin finalizar, y de esos solo los que
+    tienen la busqueda abierta (motivoCierre, la misma regla que la postulacion).
+    idPerfil achica a uno solo de esos perfiles: si no es uno de ellos es 404, asi no se puede
+    usar para mirar los perfiles de otro colectivo.
+    los datos de contacto siguen la regla de siempre (cuentasConContacto)
+    */
+    obtenerCompatiblesDeColectivo(idColectivo, idPerfil, cuentasConContacto = [], page, limit){
+        return this.obtenerProyectoService().obtenerPorColectivo(idColectivo)
+            .then(proyectos => {
+                let busquedas = proyectos
+                    .filter(proyecto => !proyecto.finalizado)
+                    .flatMap(proyecto => (proyecto.perfilesRequeridos || [])
+                        .filter(perfil => perfil && !motivoCierre(perfil))
+                        .map(perfil => ({ proyecto, perfil })))
+                if(idPerfil !== undefined){
+                    busquedas = busquedas.filter(({ perfil }) => mismoId(perfil._id, idPerfil))
+                    if(busquedas.length === 0){
+                        throw new NotFoundError(`El perfil ${idPerfil} no es una búsqueda abierta de tus proyectos`)
+                    }
+                }
+                //sin busquedas abiertas no hay a quien buscar: ni se consulta
+                if(busquedas.length === 0){
+                    return { data: [], page, limit, total: 0, totalPages: 0 }
+                }
+                return this.colaboradoraRepository.obtenerCompatiblesPaginado(
+                    busquedas.map(({ perfil }) => perfil.habilidadesRequeridas || []), page, limit
+                )
+                    .then(({ documentos, ...paginacion }) => ({
+                        data: documentos.map(colaboradora => ({
+                            ...(cuentasConContacto.includes(colaboradora.cuentaGit)
+                                ? this.toDTO(colaboradora)
+                                : this.toDTOSinContacto(colaboradora)),
+                            perfilesCompatibles: busquedas
+                                .filter(({ perfil }) => cubre(colaboradora, perfil))
+                                .map(({ proyecto, perfil }) => ({
+                                    proyecto: { _id: proyecto._id, titulo: proyecto.titulo },
+                                    perfil: { _id: perfil._id, descripcion: perfil.descripcion },
+                                })),
+                        })),
+                        ...paginacion
+                    }))
+            })
     }
 
     /*
