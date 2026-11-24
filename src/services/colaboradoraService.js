@@ -1,3 +1,4 @@
+import { isValidObjectId } from "mongoose"
 import { Colaboradora } from "../domain/colaboradora.js"
 import { Notificacion } from "../domain/notificacion.js"
 import { ColaboradoraRepository } from "../repositories/colaboradoraRepository.js";
@@ -8,6 +9,14 @@ import { NotificacionService } from "../services/notificacionService.js";
 import { UsuarioService } from "../services/usuarioService.js";
 import { ForbiddenError, NotFoundError } from "../errors/AppError.js"
 import { ROL_COLABORADORA } from "../domain/usuario.js"
+import { motivoCierre } from "../domain/perfil.js"
+import { regexDeBusqueda } from "../repositories/busqueda.js"
+
+//los ids llegan como ObjectId desde mongo y como string desde la URL
+const mismoId = (id, otroId) => String(id?._id ?? id) === String(otroId?._id ?? otroId)
+const cubre = (colaboradora, perfil) =>
+    (perfil.habilidadesRequeridas || []).every(requerida =>
+        (colaboradora.habilidades || []).some(habilidad => mismoId(habilidad, requerida)))
 
 export class ColaboradoraService {
     constructor({
@@ -132,6 +141,98 @@ export class ColaboradoraService {
     }
 
     /*
+    GET /colaboradoras?compatibles=true: las que cumplen alguno de los perfiles que el
+    colectivo esta buscando, paginadas, y cada una con perfilesCompatibles (con que proyecto y
+    perfil encaja). los perfiles salen de sus proyectos sin finalizar, y de esos solo los que
+    tienen la busqueda abierta (motivoCierre, la misma regla que la postulacion).
+    idPerfil achica a uno solo de esos perfiles: si no es uno de ellos es 404, asi no se puede
+    usar para mirar los perfiles de otro colectivo.
+    q busca en el nombre de fantasia, la presentacion, las habilidades y en el proyecto o
+    perfil con el que encaja, sin distinguir mayusculas ni tildes.
+    los datos de contacto siguen la regla de siempre (cuentasConContacto)
+    */
+    obtenerCompatiblesDeColectivo(idColectivo, idPerfil, cuentasConContacto = [], page, limit, q){
+        return this.obtenerProyectoService().obtenerPorColectivo(idColectivo)
+            .then(proyectos => {
+                let busquedas = proyectos
+                    .filter(proyecto => !proyecto.finalizado)
+                    .flatMap(proyecto => (proyecto.perfilesRequeridos || [])
+                        .filter(perfil => perfil && !motivoCierre(perfil))
+                        .map(perfil => ({ proyecto, perfil })))
+                if(idPerfil !== undefined){
+                    busquedas = busquedas.filter(({ perfil }) => mismoId(perfil._id, idPerfil))
+                    if(busquedas.length === 0){
+                        throw new NotFoundError(`El perfil ${idPerfil} no es una búsqueda abierta de tus proyectos`)
+                    }
+                }
+                //sin busquedas abiertas no hay a quien buscar: ni se consulta
+                if(busquedas.length === 0){
+                    return { data: [], page, limit, total: 0, totalPages: 0 }
+                }
+                return this.condicionDeTexto(q, busquedas)
+                    .then(condicionTexto => this.colaboradoraRepository.obtenerCompatiblesPaginado(
+                        busquedas.map(({ perfil }) => perfil.habilidadesRequeridas || []), page, limit, condicionTexto
+                    ))
+                    .then(({ documentos, ...paginacion }) => ({
+                        data: documentos.map(colaboradora => ({
+                            ...(cuentasConContacto.includes(colaboradora.cuentaGit)
+                                ? this.toDTO(colaboradora)
+                                : this.toDTOSinContacto(colaboradora)),
+                            perfilesCompatibles: busquedas
+                                .filter(({ perfil }) => cubre(colaboradora, perfil))
+                                .map(({ proyecto, perfil }) => ({
+                                    proyecto: { _id: proyecto._id, titulo: proyecto.titulo },
+                                    perfil: { _id: perfil._id, descripcion: perfil.descripcion },
+                                })),
+                        })),
+                        ...paginacion
+                    }))
+            })
+    }
+
+    //para la busqueda por texto de otros listados (mensajes)
+    idsPorNombre(regex){
+        return this.colaboradoraRepository.idsPorNombre(regex)
+    }
+
+    //la parte de ?q= de las compatibles: null si no hay texto
+    condicionDeTexto(q, busquedas){
+        const regex = regexDeBusqueda(q)
+        if(!regex){
+            return Promise.resolve(null)
+        }
+        //las que encajan con una busqueda cuyo proyecto o perfil coincide con el texto
+        const porBusqueda = busquedas
+            .filter(({ proyecto, perfil }) => regex.test(proyecto.titulo ?? "") || regex.test(perfil.descripcion ?? ""))
+            .map(({ perfil }) => (perfil.habilidadesRequeridas || []).length > 0
+                ? {habilidades: {$all: perfil.habilidadesRequeridas}}
+                : {})
+        return this.habilidadService.idsPorTitulo(regex)
+            .then(idsHabilidad => ({$or: [
+                {nombreFantasia: regex},
+                {presentacion: regex},
+                {habilidades: {$in: idsHabilidad}},
+                ...porBusqueda,
+            ]}))
+    }
+
+    /*
+    el detalle de una sola, con la misma regla de contacto que el listado: el DTO completo
+    solo si su cuentaGit esta entre las habilitadas para quien pregunta.
+    un :id que no es un ObjectId valido es un 404 y no llega a mongo (seria un CastError, o
+    sea un 500): para quien pregunta, un id mal formado tampoco es una colaboradora que exista
+    */
+    obtenerPorId(idColaboradora, cuentasConContacto = []){
+        if(!isValidObjectId(idColaboradora)){
+            return Promise.reject(new NotFoundError(`No existe la colaboradora con id ${idColaboradora}`))
+        }
+        return this.buscarPorId(idColaboradora)
+            .then(colaboradora => cuentasConContacto.includes(colaboradora.cuentaGit)
+                ? this.toDTO(colaboradora)
+                : this.toDTOSinContacto(colaboradora))
+    }
+
+    /*
     las que tienen todas las habilidades requeridas del perfil. devuelve las entidades y no
     DTOs porque proyectoService necesita el _id y el aceptaNotificaciones de cada una para
     avisarles. la regla de compatibilidad queda en un solo lugar: la usan el
@@ -151,7 +252,7 @@ export class ColaboradoraService {
             })
     }
 
-    obtenerPorId(idColaboradora){
+    buscarPorId(idColaboradora){
         return this.colaboradoraRepository.obtenerPorId(idColaboradora)
             .then(colaboradora => {
                 if(!colaboradora || colaboradora.eliminado){
@@ -167,7 +268,7 @@ export class ColaboradoraService {
     */
     validarEsLaDuenia(idDelToken, idColaboradora){
         return String(idDelToken) === String(idColaboradora)
-            ? this.obtenerPorId(idColaboradora)
+            ? this.buscarPorId(idColaboradora)
             : Promise.reject(new ForbiddenError(`La colaboradora ${idDelToken} no puede modificar a la colaboradora ${idColaboradora}`))
     }
 

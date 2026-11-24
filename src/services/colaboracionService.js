@@ -5,6 +5,15 @@ import { ColaboradoraService } from "../services/colaboradoraService.js";
 import { ConflictError, NotFoundError, UnprocessableEntityError, ForbiddenError } from "../errors/AppError.js"
 import { ROL_COLECTIVO } from "../domain/usuario.js"
 
+/*
+los listados llegan con las referencias pobladas (ver colaboracionRepository): id_proyecto
+deja de ser un ObjectId y pasa a ser el documento. el alta y la baja no las pueblan, asi que
+el DTO tiene que andar con las dos formas
+*/
+const idDe = referencia => referencia?._id ?? referencia
+const poblado = (referencia, campo) =>
+    referencia !== null && typeof referencia === "object" && campo in referencia
+
 export class ColaboracionService {
     constructor({
         colaboracionRepository = new ColaboracionRepository(),
@@ -20,7 +29,7 @@ export class ColaboracionService {
     //ya rechazan con NotFoundError y el error sube hasta el errorHandler
     crear(datosColaboracion) {
         return Promise.all([
-            this.proyectoService.obtenerPorId(datosColaboracion.proyectoId),
+            this.proyectoService.buscarPorId(datosColaboracion.proyectoId),
             this.colaboradoraService.obtenerPorCuentaGit(datosColaboracion.cuentaGit)
         ])
             .then(([proyecto, colaboradora]) =>
@@ -127,7 +136,7 @@ export class ColaboracionService {
     }
 
     obtenerPorProyecto(proyectoId){
-        return this.proyectoService.obtenerPorId(proyectoId)
+        return this.proyectoService.buscarPorId(proyectoId)
             .then(proyecto => this.colaboracionRepository.obtenerPorProyecto(proyecto._id))
             .then(colaboraciones => this.filtrarVistaPublica(colaboraciones))
     }
@@ -146,24 +155,42 @@ export class ColaboracionService {
     el DTO completo, para quien tiene derecho a saber quien es: ella misma, y el colectivo del
     proyecto, que ya tuvo sus datos al aceptar la postulacion
     */
+    /*
+    los id_* siguen siendo ids, como siempre. cuando la consulta vino poblada se agregan
+    proyecto, perfil y colaboradora con los nombres que muestra la pantalla, para que el
+    cliente no tenga que bajar los listados completos solo para traducir ids
+    */
     toDTO(colaboracion){
+        const { id_proyecto: proyecto, id_perfil: perfil, id_colaboradora: colaboradora } = colaboracion
         return {
             _id: colaboracion._id,
-            id_proyecto: colaboracion.id_proyecto,
-            id_perfil: colaboracion.id_perfil,
-            id_colaboradora: colaboracion.id_colaboradora,
+            id_proyecto: idDe(proyecto),
+            id_perfil: idDe(perfil),
+            id_colaboradora: idDe(colaboradora),
             anonima: colaboracion.anonima,
+            ...(poblado(proyecto, "titulo")
+                ? { proyecto: { _id: proyecto._id, titulo: proyecto.titulo, finalizado: proyecto.finalizado } }
+                : {}),
+            ...(poblado(perfil, "descripcion")
+                ? { perfil: { _id: perfil._id, descripcion: perfil.descripcion } }
+                : {}),
+            ...(poblado(colaboradora, "nombreFantasia")
+                ? { colaboradora: { _id: colaboradora._id, nombreFantasia: colaboradora.nombreFantasia } }
+                : {}),
         }
     }
 
     /*
     la vista publica de la plataforma: la colaboracion anonima figura igual, pero sin decir
-    quien la hizo. es el unico lugar donde la identidad se esconde
+    quien la hizo. es el unico lugar donde la identidad se esconde: ni el id ni el nombre
     */
     toDTOPublico(colaboracion){
         const dto = this.toDTO(colaboracion)
         if(colaboracion.anonima){
             dto.id_colaboradora = null
+            if("colaboradora" in dto){
+                dto.colaboradora = null
+            }
         }
         return dto
     }

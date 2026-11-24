@@ -1,3 +1,4 @@
+import { isValidObjectId } from "mongoose"
 import { Colectivo } from "../domain/colectivo.js"
 import { ColectivoRepository } from "../repositories/colectivoRepository.js";
 import { ProyectoService } from "../services/proyectoService.js";
@@ -81,7 +82,38 @@ export class ColectivoService {
             }))
     }
 
+    /*
+    el detalle de un colectivo es igual para todos: no tiene datos privados (las credenciales
+    viven en usuarios), asi que el DTO es el mismo del listado.
+    un :id que no es un ObjectId valido es un 404 y no llega a mongo (seria un CastError, o
+    sea un 500)
+    */
     obtenerPorId(idColectivo){
+        if(!isValidObjectId(idColectivo)){
+            return Promise.reject(new NotFoundError(`No existe el colectivo con id ${idColectivo}`))
+        }
+        return this.buscarPorId(idColectivo)
+            .then(colectivo => this.toDTO(colectivo))
+    }
+
+    /*
+    los proyectos de un colectivo, finalizados incluidos, con sus perfiles completos. es
+    publico como el listado de proyectos: leer no da permisos sobre nada, por eso el id puede
+    venir en la URL (para crear o cerrar un proyecto el dueño sale del token).
+    un colectivo que no existe es 404; uno sin proyectos devuelve la lista vacia.
+    va paginado como el listado de colectivos: data mas page, limit, total y totalPages
+    */
+    obtenerProyectos(idColectivo, page, limit){
+        return this.obtenerPorId(idColectivo)
+            .then(() => this.proyectoService.obtenerPorColectivoPaginado(idColectivo, page, limit))
+    }
+
+    //para la busqueda por texto de otros listados (mensajes)
+    idsPorNombre(regex){
+        return this.colectivoRepository.idsPorNombre(regex)
+    }
+
+    buscarPorId(idColectivo){
         return this.colectivoRepository.obtenerPorId(idColectivo)
             .then(colectivo => {
                 if(!colectivo || colectivo.eliminado){
@@ -100,7 +132,7 @@ export class ColectivoService {
     */
     validarEsElDuenio(idDelToken, idColectivo){
         return String(idDelToken) === String(idColectivo)
-            ? this.obtenerPorId(idColectivo)
+            ? this.buscarPorId(idColectivo)
             : Promise.reject(new ForbiddenError(`El colectivo ${idDelToken} no puede modificar al colectivo ${idColectivo}`))
     }
 
@@ -123,13 +155,13 @@ export class ColectivoService {
     }
 
     crearProyecto(idColectivo, datosProyecto){
-        return this.obtenerPorId(idColectivo)
+        return this.buscarPorId(idColectivo)
             .then(colectivo => this.proyectoService.crear(datosProyecto, colectivo._id))
             .then(proyecto => this.proyectoService.toDTO(proyecto))
     }
 
     cambiarEstadoProyecto(idColectivo, idProyecto, nuevoEstado){
-        return this.obtenerPorId(idColectivo)
+        return this.buscarPorId(idColectivo)
             .then(colectivo => this.proyectoService.cambiarEstado(colectivo, idProyecto, nuevoEstado.finalizado))
             .then(proyecto => this.proyectoService.toDTO(proyecto))
     }

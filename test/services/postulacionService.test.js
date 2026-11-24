@@ -24,10 +24,10 @@ describe("PostulacionService", () => {
             contarAceptadas: jest.fn(),
         }
         perfilService = { obtenerPorId: jest.fn() }
-        proyectoService = { obtenerPorId: jest.fn(), validarDuenio: jest.fn(), obtenerPorColectivo: jest.fn() }
+        proyectoService = { buscarPorId: jest.fn(), validarDuenio: jest.fn(), obtenerPorColectivo: jest.fn() }
         habilidadService = { resolverCodigos: jest.fn() }
         colaboracionService = { crear: jest.fn() }
-        colaboradoraService = { obtenerPorId: jest.fn(), obtenerPorCuentaGit: jest.fn() }
+        colaboradoraService = { buscarPorId: jest.fn(), obtenerPorCuentaGit: jest.fn() }
         postulacionService = new PostulacionService({
             postulacionRepository,
             perfilService,
@@ -49,7 +49,7 @@ describe("PostulacionService", () => {
             idPerfil = nuevoId()
             proyecto = { _id: idProyecto, finalizado: false, perfilesRequeridos: [idPerfil] }
             perfil = { _id: idPerfil, estadoPostulaciones: "abiertas" }
-            proyectoService.obtenerPorId.mockResolvedValue(proyecto)
+            proyectoService.buscarPorId.mockResolvedValue(proyecto)
             perfilService.obtenerPorId.mockResolvedValue(perfil)
             colaboradoraService.obtenerPorCuentaGit.mockResolvedValue({ _id: nuevoId(), cuentaGit: "lucia-dev" })
             postulacionRepository.obtenerTodos.mockResolvedValue([])
@@ -124,7 +124,7 @@ describe("PostulacionService", () => {
             const idProyecto = nuevoId()
             const idPerfil = nuevoId()
             const idHabilidad = nuevoId()
-            proyectoService.obtenerPorId.mockResolvedValue({
+            proyectoService.buscarPorId.mockResolvedValue({
                 _id: idProyecto,
                 finalizado: false,
                 perfilesRequeridos: [idPerfil],
@@ -169,7 +169,7 @@ describe("PostulacionService", () => {
         const colaboracion = { _id: nuevoId(), id_proyecto: idProyecto, id_perfil: idPerfil, id_colaboradora: nuevoId() }
 
         beforeEach(() => {
-            colaboradoraService.obtenerPorId.mockResolvedValue({ _id: colaboracion.id_colaboradora, cuentaGit: "lucia-dev" })
+            colaboradoraService.buscarPorId.mockResolvedValue({ _id: colaboracion.id_colaboradora, cuentaGit: "lucia-dev" })
         })
 
         test("pasa a cancelada la postulación aceptada de ese perfil y esa colaboradora", async () => {
@@ -209,6 +209,8 @@ describe("PostulacionService", () => {
             })
 
             proyectoService.validarDuenio.mockResolvedValue({ _id: idProyecto })
+            perfilService.obtenerPorId.mockResolvedValue({ _id: idPerfil, cantidadColaboradoras: 2 })
+            postulacionRepository.contarAceptadas.mockResolvedValue(1)
 
             const resultado = await postulacionService.obtenerTodos(nuevoId(), idProyecto, idPerfil, 1, 5)
 
@@ -218,6 +220,20 @@ describe("PostulacionService", () => {
             expect(resultado.total).toBe(2)
             expect(resultado.data[0]).not.toHaveProperty("cuentaGit")
             expect(resultado.data[1].cuentaGit).toBe("lucia-dev")
+            //el cupo del perfil, contado igual que al aceptar
+            expect(resultado.cupo).toEqual({ limite: 2, ocupados: 1 })
+            expect(postulacionRepository.contarAceptadas).toHaveBeenCalledWith(idProyecto, idPerfil)
+        })
+
+        test("un perfil sin tope informa limite null", async () => {
+            postulacionRepository.obtenerTodosPaginado.mockResolvedValue({ documentos: [], page: 1, limit: 5, total: 0, totalPages: 0 })
+            proyectoService.validarDuenio.mockResolvedValue({})
+            perfilService.obtenerPorId.mockResolvedValue({ _id: "f1" })
+            postulacionRepository.contarAceptadas.mockResolvedValue(4)
+
+            const resultado = await postulacionService.obtenerTodos(nuevoId(), nuevoId(), "f1", 1, 5)
+
+            expect(resultado.cupo).toEqual({ limite: null, ocupados: 4 })
         })
     })
 
@@ -428,6 +444,53 @@ describe("PostulacionService", () => {
             await expect(postulacionService.cambiarEstado(idColectivo, idProyecto, idPerfil, "p1", { estado: "rechazada" }))
                 .rejects.toThrow(ConflictError)
             expect(postulacionRepository.actualizarEstado).not.toHaveBeenCalled()
+        })
+    })
+
+    describe("obtenerDeColectivo", () => {
+        const p1 = nuevoId()
+        const frontend = { _id: nuevoId(), descripcion: "Frontend" }
+
+        test("pagina las postulaciones de sus proyectos, filtra por estado y suma proyecto y perfil", async () => {
+            proyectoService.obtenerPorColectivo.mockResolvedValue([
+                { _id: p1, titulo: "Portal", perfilesRequeridos: [frontend] },
+            ])
+            postulacionRepository.obtenerTodosPaginado.mockResolvedValue({
+                documentos: [
+                    { _id: "a1", id_proyecto: p1, id_perfil: frontend._id, habilidades: [], estado: "pendiente", cuentaGit: "lucia-dev" },
+                ],
+                page: 1, limit: 5, total: 1, totalPages: 1,
+            })
+
+            const resultado = await postulacionService.obtenerDeColectivo("o1", "pendiente", 1, 5)
+
+            expect(proyectoService.obtenerPorColectivo).toHaveBeenCalledWith("o1")
+            expect(postulacionRepository.obtenerTodosPaginado).toHaveBeenCalledWith(
+                { id_proyecto: { $in: [p1] }, estado: "pendiente" }, 1, 5
+            )
+            const [postulacion] = resultado.data
+            expect(postulacion.proyecto).toEqual({ _id: p1, titulo: "Portal" })
+            expect(postulacion.perfil).toEqual({ _id: frontend._id, descripcion: "Frontend" })
+            //el DTO de siempre: la cuentaGit de una pendiente sigue oculta
+            expect(postulacion).not.toHaveProperty("cuentaGit")
+            expect(resultado.total).toBe(1)
+        })
+
+        test("sin estado no filtra por estado", async () => {
+            proyectoService.obtenerPorColectivo.mockResolvedValue([{ _id: p1, titulo: "Portal", perfilesRequeridos: [] }])
+            postulacionRepository.obtenerTodosPaginado.mockResolvedValue({ documentos: [], page: 1, limit: 5, total: 0, totalPages: 0 })
+
+            await postulacionService.obtenerDeColectivo("o1", undefined, 1, 5)
+
+            expect(postulacionRepository.obtenerTodosPaginado).toHaveBeenCalledWith({ id_proyecto: { $in: [p1] } }, 1, 5)
+        })
+
+        test("sin proyectos devuelve una página vacía sin consultar postulaciones", async () => {
+            proyectoService.obtenerPorColectivo.mockResolvedValue([])
+
+            await expect(postulacionService.obtenerDeColectivo("o1", "pendiente", 1, 5))
+                .resolves.toEqual({ data: [], page: 1, limit: 5, total: 0, totalPages: 0 })
+            expect(postulacionRepository.obtenerTodosPaginado).not.toHaveBeenCalled()
         })
     })
 })

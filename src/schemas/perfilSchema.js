@@ -16,6 +16,9 @@ const perfilSchema = new mongoose.Schema({
     fechaFinPostulaciones: { type: Date },
     //sin valor significa sin tope, asi que no es required. el min evita un limite de 0
     cantidadColaboradoras: { type: Number, min: 1 },
+    //el colectivo que lo creo (sale del token). los perfiles viejos no lo tienen: su dueño
+    //es el colectivo del proyecto que los usa
+    id_colectivo: { type: mongoose.Schema.Types.ObjectId, ref: 'Colectivo' },
     eliminado: { type: Boolean, default: false }
 },{
     timestamps: true,

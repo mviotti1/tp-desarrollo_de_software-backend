@@ -5,6 +5,7 @@ import swaggerUi from "swagger-ui-express"
 import { Server } from "./server.js"
 import router from "./routes/router.js"
 import { ColectivoController } from "./controllers/colectivoController.js"
+import { PostulacionController } from "./controllers/postulacionController.js"
 import './schedulers/ubicacionesSyncScheduler.js'
 import { MongoDBClient } from "./config/database.js"
 
@@ -29,6 +30,7 @@ server.app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(apiDocs))
 
 //los controllers de los routers ya convertidos a factory se registran aca
 server.setController(ColectivoController, new ColectivoController())
+server.setController(PostulacionController, new PostulacionController())
 
 server.addRoute(router)
 //configureRoutes cierra con notFoundHandler, errorLogger y errorHandler

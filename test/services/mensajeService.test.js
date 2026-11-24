@@ -25,8 +25,8 @@ describe("MensajeService", () => {
     }
 
     const prepararBusquedas = colaboradora => {
-        colectivoService.obtenerPorId.mockResolvedValue(colectivo)
-        colaboradoraService.obtenerPorId.mockResolvedValue(colaboradora)
+        colectivoService.buscarPorId.mockResolvedValue(colectivo)
+        colaboradoraService.buscarPorId.mockResolvedValue(colaboradora)
     }
 
     beforeEach(() => {
@@ -35,8 +35,8 @@ describe("MensajeService", () => {
             obtenerPorColectivoPaginado: jest.fn(),
             obtenerPorColaboradoraPaginado: jest.fn(),
         }
-        colectivoService = { obtenerPorId: jest.fn() }
-        colaboradoraService = { obtenerPorId: jest.fn(), obtenerPorCuentaGit: jest.fn() }
+        colectivoService = { buscarPorId: jest.fn(), idsPorNombre: jest.fn().mockResolvedValue([]) }
+        colaboradoraService = { buscarPorId: jest.fn(), obtenerPorCuentaGit: jest.fn(), idsPorNombre: jest.fn().mockResolvedValue([]) }
         notificacionService = { crearParaColaboradora: jest.fn().mockResolvedValue({ _id: nuevoId() }) }
         mensajeService = new MensajeService({
             mensajeRepository, colectivoService, colaboradoraService, notificacionService,
@@ -75,16 +75,16 @@ describe("MensajeService", () => {
         })
 
         test("no guarda nada si la colaboradora no existe", async () => {
-            colectivoService.obtenerPorId.mockResolvedValue(colectivo)
-            colaboradoraService.obtenerPorId.mockRejectedValue(new NotFoundError("No existe la colaboradora"))
+            colectivoService.buscarPorId.mockResolvedValue(colectivo)
+            colaboradoraService.buscarPorId.mockRejectedValue(new NotFoundError("No existe la colaboradora"))
 
             await expect(mensajeService.crear(colectivo._id, datosMensaje)).rejects.toThrow(NotFoundError)
             expect(mensajeRepository.guardar).not.toHaveBeenCalled()
         })
 
         test("no guarda nada si el colectivo no existe", async () => {
-            colectivoService.obtenerPorId.mockRejectedValue(new NotFoundError("No existe el colectivo"))
-            colaboradoraService.obtenerPorId.mockResolvedValue(crearColaboradora())
+            colectivoService.buscarPorId.mockRejectedValue(new NotFoundError("No existe el colectivo"))
+            colaboradoraService.buscarPorId.mockResolvedValue(crearColaboradora())
 
             await expect(mensajeService.crear(colectivo._id, datosMensaje)).rejects.toThrow(NotFoundError)
             expect(mensajeRepository.guardar).not.toHaveBeenCalled()
@@ -100,7 +100,7 @@ describe("MensajeService", () => {
 
             const resultado = await mensajeService.obtenerPorColectivo(colectivo._id, 1, 5)
 
-            expect(mensajeRepository.obtenerPorColectivoPaginado).toHaveBeenCalledWith(colectivo._id, 1, 5)
+            expect(mensajeRepository.obtenerPorColectivoPaginado).toHaveBeenCalledWith(colectivo._id, 1, 5, undefined)
             expect(resultado.page).toBe(1)
             expect(resultado.total).toBe(1)
             expect(resultado.data).toEqual([mensaje])
@@ -119,7 +119,7 @@ describe("MensajeService", () => {
             const resultado = await mensajeService.obtenerPorColaboradora("lucia-dev", 1, 5)
 
             expect(colaboradoraService.obtenerPorCuentaGit).toHaveBeenCalledWith("lucia-dev")
-            expect(mensajeRepository.obtenerPorColaboradoraPaginado).toHaveBeenCalledWith(idColaboradora, 1, 5)
+            expect(mensajeRepository.obtenerPorColaboradoraPaginado).toHaveBeenCalledWith(idColaboradora, 1, 5, undefined)
             expect(resultado.data).toEqual([mensaje])
         })
 
@@ -128,6 +128,49 @@ describe("MensajeService", () => {
 
             await expect(mensajeService.obtenerPorColaboradora("fantasma", 1, 5)).rejects.toThrow(NotFoundError)
             expect(mensajeRepository.obtenerPorColaboradoraPaginado).not.toHaveBeenCalled()
+        })
+    })
+
+    //?q= busca en el contenido y en el nombre de la otra parte, sin distinguir tildes
+    describe("busqueda por texto", () => {
+        const paginaVacia = { documentos: [], page: 1, limit: 5, total: 0, totalPages: 0 }
+
+        test("el colectivo busca en el contenido y en el nombre de la colaboradora", async () => {
+            const idColaboradora = nuevoId()
+            colaboradoraService.idsPorNombre.mockResolvedValue([idColaboradora])
+            mensajeRepository.obtenerPorColectivoPaginado.mockResolvedValue(paginaVacia)
+
+            await mensajeService.obtenerPorColectivo(nuevoId(), 1, 5, "Lucía")
+
+            const [[, , , { $or: alternativas }]] = mensajeRepository.obtenerPorColectivoPaginado.mock.calls
+            expect(alternativas[0].contenido.test("hola LUCIA")).toBe(true)
+            expect(alternativas[1]).toEqual({ id_colaboradora: { $in: [idColaboradora] } })
+        })
+
+        test("la colaboradora busca en el contenido y en el nombre del colectivo", async () => {
+            const idColectivo = nuevoId()
+            colaboradoraService.obtenerPorCuentaGit.mockResolvedValue({ _id: nuevoId() })
+            colectivoService.idsPorNombre.mockResolvedValue([idColectivo])
+            mensajeRepository.obtenerPorColaboradoraPaginado.mockResolvedValue(paginaVacia)
+
+            await mensajeService.obtenerPorColaboradora("lucia-dev", 1, 5, "fundacion")
+
+            const [[, , , { $or: alternativas }]] = mensajeRepository.obtenerPorColaboradoraPaginado.mock.calls
+            expect(alternativas[1]).toEqual({ id_colectivo: { $in: [idColectivo] } })
+        })
+
+        test("el DTO trae los nombres cuando el listado viene poblado", () => {
+            const dto = mensajeService.toDTO({
+                _id: "m1", contenido: "Hola",
+                id_colectivo: { _id: "o1", nombre: "Fundación" },
+                id_colaboradora: { _id: "c1", nombreFantasia: "Lu Codea" },
+            })
+
+            expect(dto).toEqual({
+                _id: "m1", contenido: "Hola", id_colectivo: "o1", id_colaboradora: "c1",
+                colectivo: { _id: "o1", nombre: "Fundación" },
+                colaboradora: { _id: "c1", nombreFantasia: "Lu Codea" },
+            })
         })
     })
 })

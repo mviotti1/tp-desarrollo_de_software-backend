@@ -1,4 +1,10 @@
 import { ProyectoModel } from "../schemas/proyectoSchema.js"
+import { paginar } from "./paginacion.js"
+
+//los perfiles de cada proyecto, sin los dados de baja
+const PERFILES = { path: 'perfilesRequeridos', match: { eliminado: false } }
+//el nombre del colectivo, para el catalogo: solo ese campo
+const COLECTIVO = { path: 'id_colectivo', select: 'nombre' }
 
 export class ProyectoRepository {
     constructor() {
@@ -23,6 +29,17 @@ export class ProyectoRepository {
         return this.model.find({eliminado: false});
     }
 
+    /*
+    el listado de GET /proyectos, de a una pagina (mas nuevos primero). las condiciones las arma
+    el service (compatibles, abiertos, texto); aca se suma que no este dado de baja. viene con
+    los perfiles completos (sin los dados de baja), asi el catalogo no tiene que bajar todos
+    los perfiles del sistema para mostrar que busca cada proyecto
+    */
+    buscarPaginado(condiciones, page, limit){
+        const filtro = {eliminado: false, ...(condiciones.length > 0 ? {$and: condiciones} : {})}
+        return paginar(this.model, filtro, page, limit, undefined, [PERFILES, COLECTIVO]);
+    }
+
     obtenerPorId(id){
         return this.model.findById(id);
     }
@@ -44,13 +61,19 @@ export class ProyectoRepository {
 
     //Trae al proyecto, su campo 'perfilesRequeridos' lo popula (reemplaza ids por objetos reales). Solo popula a los que no esten eliminados
     obtenerPerfiles(idProyecto){
-        return this.model.findById(idProyecto).populate({path: 'perfilesRequeridos', match: {eliminado: false}});
+        return this.model.findById(idProyecto).populate(PERFILES);
     }
 
     //los proyectos de un colectivo con sus perfiles populados, sin los eliminados
     obtenerPorColectivoConPerfiles(idColectivo){
         return this.model.find({id_colectivo: idColectivo, eliminado: false})
-            .populate({path: 'perfilesRequeridos', match: {eliminado: false}});
+            .populate(PERFILES);
+    }
+
+    //lo mismo, de a una pagina (mas nuevos primero): es lo que se responde en GET /colectivos/:id/proyectos
+    obtenerPorColectivoPaginado(idColectivo, page, limit){
+        return paginar(this.model, {id_colectivo: idColectivo, eliminado: false}, page, limit,
+            undefined, PERFILES);
     }
 
     eliminar(id){

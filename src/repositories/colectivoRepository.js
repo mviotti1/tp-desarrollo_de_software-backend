@@ -24,6 +24,11 @@ export class ColectivoRepository {
         return paginar(this.model, {eliminado: false}, page, limit);
     }
 
+    //para la busqueda por texto: los colectivos cuyo nombre coincide
+    idsPorNombre(regex){
+        return this.model.find({nombre: regex, eliminado: false}).distinct('_id');
+    }
+
     obtenerPorId(id){
         return this.model.findById(id);
     }

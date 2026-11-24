@@ -195,6 +195,155 @@ describe("ColaboradoraService", () => {
         })
     })
 
+    describe("obtenerPorId: datos de contacto", () => {
+        const lucia = {
+            _id: nuevoId(), nombreFantasia: "Lu Codea", cuentaGit: "lucia-dev",
+            nombre: "Lucía", apellido: "Fernández", habilidades: ["h1"],
+            pronombres: ["ella"], presentacion: "Dev", aceptaNotificaciones: true, eliminado: false,
+        }
+
+        beforeEach(() => {
+            colaboradoraRepository.obtenerPorId.mockResolvedValue(lucia)
+        })
+
+        //ella misma, o un colectivo que la acepto: su cuentaGit viene entre las habilitadas
+        test("con la cuenta habilitada devuelve el DTO completo", async () => {
+            const colaboradora = await colaboradoraService.obtenerPorId(String(lucia._id), ["lucia-dev"])
+
+            expect(colaboradoraRepository.obtenerPorId).toHaveBeenCalledWith(String(lucia._id))
+            expect(colaboradora.cuentaGit).toBe("lucia-dev")
+            expect(colaboradora.nombre).toBe("Lucía")
+            expect(colaboradora.apellido).toBe("Fernández")
+        })
+
+        test("sin la cuenta habilitada devuelve el DTO sin contacto", async () => {
+            const colaboradora = await colaboradoraService.obtenerPorId(String(lucia._id), ["pixel-ux"])
+
+            expect(colaboradora).not.toHaveProperty("cuentaGit")
+            expect(colaboradora).not.toHaveProperty("nombre")
+            expect(colaboradora).not.toHaveProperty("apellido")
+            expect(colaboradora.nombreFantasia).toBe("Lu Codea")
+            expect(colaboradora.habilidades).toEqual(["h1"])
+        })
+
+        test("sin cuentas habilitadas no muestra contacto", async () => {
+            const colaboradora = await colaboradoraService.obtenerPorId(String(lucia._id))
+
+            expect(colaboradora).not.toHaveProperty("cuentaGit")
+        })
+
+        test("rechaza con NotFoundError si no existe", async () => {
+            colaboradoraRepository.obtenerPorId.mockResolvedValue(null)
+
+            await expect(colaboradoraService.obtenerPorId(String(nuevoId()), [])).rejects.toThrow(NotFoundError)
+        })
+
+        test("rechaza con NotFoundError si está eliminada", async () => {
+            colaboradoraRepository.obtenerPorId.mockResolvedValue({ ...lucia, eliminado: true })
+
+            await expect(colaboradoraService.obtenerPorId(String(lucia._id), ["lucia-dev"])).rejects.toThrow(NotFoundError)
+        })
+
+        //un id mal formado no llega a mongo: seria un CastError y saldria como 500
+        test("un id que no es ObjectId es NotFoundError sin consultar el repositorio", async () => {
+            await expect(colaboradoraService.obtenerPorId("no-es-un-id", [])).rejects.toThrow(NotFoundError)
+            expect(colaboradoraRepository.obtenerPorId).not.toHaveBeenCalled()
+        })
+    })
+
+    describe("obtenerCompatiblesDeColectivo", () => {
+        const react = nuevoId()
+        const node = nuevoId()
+        const ux = nuevoId()
+        const frontend = { _id: nuevoId(), descripcion: "Frontend", habilidadesRequeridas: [react], estadoPostulaciones: "abiertas" }
+        const backend = { _id: nuevoId(), descripcion: "Backend", habilidadesRequeridas: [node], estadoPostulaciones: "abiertas" }
+        const cerrado = { _id: nuevoId(), descripcion: "Cerrado", habilidadesRequeridas: [ux], estadoPostulaciones: "cerradas" }
+        const vencido = { _id: nuevoId(), descripcion: "Vencido", habilidadesRequeridas: [ux], estadoPostulaciones: "abiertas", fechaFinPostulaciones: new Date(2020, 0, 1) }
+        const delFinalizado = { _id: nuevoId(), descripcion: "De un finalizado", habilidadesRequeridas: [ux], estadoPostulaciones: "abiertas" }
+        const portal = { _id: nuevoId(), titulo: "Portal", finalizado: false, perfilesRequeridos: [frontend, backend, cerrado, vencido] }
+        const registro = { _id: nuevoId(), titulo: "Registro", finalizado: true, perfilesRequeridos: [delFinalizado] }
+        const lucia = { _id: nuevoId(), nombreFantasia: "Lu Codea", cuentaGit: "lucia-dev", nombre: "Lucía", habilidades: [react, node] }
+        const pixel = { _id: nuevoId(), nombreFantasia: "Pixel", cuentaGit: "pixel-ux", habilidades: [react] }
+
+        beforeEach(() => {
+            proyectoService.obtenerPorColectivo = jest.fn().mockResolvedValue([portal, registro])
+            colaboradoraRepository.obtenerCompatiblesPaginado = jest.fn().mockResolvedValue({
+                documentos: [lucia, pixel], page: 1, limit: 5, total: 2, totalPages: 1,
+            })
+        })
+
+        //solo cuentan las busquedas abiertas de proyectos sin finalizar
+        test("busca con las habilidades de los perfiles abiertos de proyectos en curso", async () => {
+            await colaboradoraService.obtenerCompatiblesDeColectivo("o1", undefined, [], 1, 5)
+
+            expect(proyectoService.obtenerPorColectivo).toHaveBeenCalledWith("o1")
+            expect(colaboradoraRepository.obtenerCompatiblesPaginado).toHaveBeenCalledWith([[react], [node]], 1, 5, null)
+        })
+
+        test("cada colaboradora trae con qué proyecto y perfil encaja", async () => {
+            const resultado = await colaboradoraService.obtenerCompatiblesDeColectivo("o1", undefined, [], 1, 5)
+
+            const [luciaDTO, pixelDTO] = resultado.data
+            expect(luciaDTO.perfilesCompatibles).toEqual([
+                { proyecto: { _id: portal._id, titulo: "Portal" }, perfil: { _id: frontend._id, descripcion: "Frontend" } },
+                { proyecto: { _id: portal._id, titulo: "Portal" }, perfil: { _id: backend._id, descripcion: "Backend" } },
+            ])
+            expect(pixelDTO.perfilesCompatibles.map(item => item.perfil.descripcion)).toEqual(["Frontend"])
+            expect(resultado).toMatchObject({ page: 1, limit: 5, total: 2, totalPages: 1 })
+        })
+
+        test("los datos de contacto siguen la regla de siempre", async () => {
+            const { data: [luciaDTO, pixelDTO] } =
+                await colaboradoraService.obtenerCompatiblesDeColectivo("o1", undefined, ["lucia-dev"], 1, 5)
+
+            expect(luciaDTO.cuentaGit).toBe("lucia-dev")
+            expect(pixelDTO).not.toHaveProperty("cuentaGit")
+        })
+
+        //id_perfil achica a uno de sus perfiles abiertos
+        test("con idPerfil busca solo con ese perfil", async () => {
+            await colaboradoraService.obtenerCompatiblesDeColectivo("o1", String(backend._id), [], 1, 5)
+
+            expect(colaboradoraRepository.obtenerCompatiblesPaginado).toHaveBeenCalledWith([[node]], 1, 5, null)
+        })
+
+        //asi no se puede usar para mirar perfiles de otro colectivo, ni uno cerrado
+        test("un idPerfil que no es una búsqueda abierta suya es NotFoundError", async () => {
+            await expect(colaboradoraService.obtenerCompatiblesDeColectivo("o1", String(cerrado._id), [], 1, 5))
+                .rejects.toThrow(NotFoundError)
+            await expect(colaboradoraService.obtenerCompatiblesDeColectivo("o1", String(nuevoId()), [], 1, 5))
+                .rejects.toThrow(NotFoundError)
+            expect(colaboradoraRepository.obtenerCompatiblesPaginado).not.toHaveBeenCalled()
+        })
+
+        //q busca en nombre, presentacion, habilidades y en el proyecto o perfil con el que encaja
+        test("q arma la condición de texto, incluida la búsqueda con la que encaja", async () => {
+            const idHabilidad = nuevoId()
+            habilidadService.idsPorTitulo = jest.fn().mockResolvedValue([idHabilidad])
+
+            await colaboradoraService.obtenerCompatiblesDeColectivo("o1", undefined, [], 1, 5, "BACKEND")
+
+            const [[, , , { $or: alternativas }]] = colaboradoraRepository.obtenerCompatiblesPaginado.mock.calls
+            const regex = alternativas[0].nombreFantasia
+            expect(regex.test("Desarrollo backend")).toBe(true)
+            expect(alternativas).toEqual([
+                { nombreFantasia: regex },
+                { presentacion: regex },
+                { habilidades: { $in: [idHabilidad] } },
+                //Backend es un perfil abierto de Portal: entran las que lo cumplen
+                { habilidades: { $all: [node] } },
+            ])
+        })
+
+        test("sin búsquedas abiertas devuelve una página vacía sin consultar colaboradoras", async () => {
+            proyectoService.obtenerPorColectivo.mockResolvedValue([registro])
+
+            await expect(colaboradoraService.obtenerCompatiblesDeColectivo("o1", undefined, [], 1, 5))
+                .resolves.toEqual({ data: [], page: 1, limit: 5, total: 0, totalPages: 0 })
+            expect(colaboradoraRepository.obtenerCompatiblesPaginado).not.toHaveBeenCalled()
+        })
+    })
+
     describe("obtenerCompatiblesConPerfil", () => {
         test("busca por las habilidades requeridas del perfil y devuelve las entidades", async () => {
             const compatibles = [{ _id: "col1", cuentaGit: "lucia-dev" }]
@@ -273,24 +422,24 @@ describe("ColaboradoraService", () => {
         })
     })
 
-    describe("obtenerPorId", () => {
+    describe("buscarPorId", () => {
         test("rechaza con NotFoundError si no existe", async () => {
             colaboradoraRepository.obtenerPorId.mockResolvedValue(null)
 
-            await expect(colaboradoraService.obtenerPorId("c1")).rejects.toThrow(NotFoundError)
+            await expect(colaboradoraService.buscarPorId("c1")).rejects.toThrow(NotFoundError)
         })
 
         test("rechaza con NotFoundError si está eliminada", async () => {
             colaboradoraRepository.obtenerPorId.mockResolvedValue({ _id: "c1", eliminado: true })
 
-            await expect(colaboradoraService.obtenerPorId("c1")).rejects.toThrow(NotFoundError)
+            await expect(colaboradoraService.buscarPorId("c1")).rejects.toThrow(NotFoundError)
         })
 
         test("devuelve la colaboradora si existe", async () => {
             const colaboradora = { _id: "c1", cuentaGit: "lucia-dev", eliminado: false }
             colaboradoraRepository.obtenerPorId.mockResolvedValue(colaboradora)
 
-            await expect(colaboradoraService.obtenerPorId("c1")).resolves.toBe(colaboradora)
+            await expect(colaboradoraService.buscarPorId("c1")).resolves.toBe(colaboradora)
         })
     })
 

@@ -30,7 +30,7 @@ export class LogroService {
     }
 
     obtenerPorProyecto(idProyecto) {
-        return this.proyectoService.obtenerPorId(idProyecto)
+        return this.proyectoService.buscarPorId(idProyecto)
             .then(() => this.logroRepository.obtenerPorProyecto(idProyecto))
             .then(logros => logros.map(logro => this.toDTO(logro)))
     }

@@ -1,4 +1,5 @@
 import { Postulacion } from "../domain/postulacion.js"
+import { motivoCierre } from "../domain/perfil.js"
 import { PostulacionRepository } from "../repositories/postulacionRepository.js";
 import { ConflictError, NotFoundError } from "../errors/AppError.js";
 import { PerfilService } from "./perfilService.js";
@@ -47,9 +48,43 @@ export class PostulacionService {
             })
     }
 
+    /*
+    GET /colectivos/:id/postulaciones: las postulaciones de todos los proyectos del colectivo,
+    paginadas y opcionalmente filtradas por estado (la bandeja pide ?estado=pendiente). cada una
+    trae el proyecto y el perfil con sus nombres; el resto del DTO es el de siempre, asi que la
+    cuentaGit de las pendientes sigue oculta. que el colectivo sea el del token lo valida el
+    controller
+    */
+    obtenerDeColectivo(idColectivo, estado, page, limit){
+        return this.proyectoService.obtenerPorColectivo(idColectivo)
+            .then(proyectos => {
+                if(proyectos.length === 0){
+                    return { data: [], page, limit, total: 0, totalPages: 0 }
+                }
+                const filtro = {
+                    id_proyecto: { $in: proyectos.map(proyecto => proyecto._id) },
+                    ...(estado ? { estado } : {}),
+                }
+                return this.postulacionRepository.obtenerTodosPaginado(filtro, page, limit)
+                    .then(({ documentos, ...paginacion }) => ({
+                        data: documentos.map(postulacion => {
+                            const proyecto = proyectos.find(item => mismoId(item._id, postulacion.id_proyecto))
+                            const perfil = (proyecto?.perfilesRequeridos || [])
+                                .find(item => item && mismoId(item._id, postulacion.id_perfil))
+                            return {
+                                ...this.toDTO(postulacion),
+                                proyecto: proyecto ? { _id: proyecto._id, titulo: proyecto.titulo } : null,
+                                perfil: perfil ? { _id: perfil._id, descripcion: perfil.descripcion } : null,
+                            }
+                        }),
+                        ...paginacion
+                    }))
+            })
+    }
+
     validarPostulacion(idProyecto, idPerfil, cuentaGit) {
         return Promise.all([
-            this.proyectoService.obtenerPorId(idProyecto),
+            this.proyectoService.buscarPorId(idProyecto),
             this.perfilService.obtenerPorId(idPerfil),
             //la colaboradora tiene que existir: antes el problema recien aparecia cuando
             //el colectivo intentaba aceptar, y la postulacion quedaba trabada
@@ -62,15 +97,13 @@ export class PostulacionService {
                 if(!(proyecto.perfilesRequeridos || []).some(id => mismoId(id, idPerfil))){
                     throw new NotFoundError(`El perfil ${idPerfil} no está asociado al proyecto ${idProyecto}`)
                 }
-                if(perfil.estadoPostulaciones === 'cerradas'){
+                //la regla de busqueda abierta vive en el dominio: la comparte la busqueda de compatibles
+                const motivo = motivoCierre(perfil)
+                if(motivo === 'cerradas'){
                     throw new ConflictError(`Las postulaciones del perfil ${idPerfil} están cerradas`)
                 }
-                if(perfil.fechaFinPostulaciones){
-                    const fechaFin = new Date(perfil.fechaFinPostulaciones)
-                    fechaFin.setHours(23, 59, 59, 999)//la fecha final incluye todo ese dia
-                    if(new Date() > fechaFin){
-                        throw new ConflictError(`Las postulaciones del perfil ${idPerfil} cerraron el ${new Date(perfil.fechaFinPostulaciones).toISOString()}`)
-                    }
+                if(motivo === 'vencida'){
+                    throw new ConflictError(`Las postulaciones del perfil ${idPerfil} cerraron el ${new Date(perfil.fechaFinPostulaciones).toISOString()}`)
                 }
             })
             .then(() => this.validarQueNoEsteYaPostulada(idProyecto, idPerfil, cuentaGit))
@@ -107,11 +140,21 @@ export class PostulacionService {
             filtro.id_perfil = idPerfil
         }
 
+        /*
+        ademas de la pagina va el cupo del perfil (limite y ocupados, contados igual que al
+        aceptar), para que el colectivo vea si ya no puede aceptar a nadie antes de intentarlo.
+        limite null es sin tope
+        */
         return this.proyectoService.validarDuenio(idProyecto, idColectivo)
-            .then(() => this.postulacionRepository.obtenerTodosPaginado(filtro, page, limit))
-            .then(({ documentos, ...paginacion })=>({
+            .then(() => Promise.all([
+                this.postulacionRepository.obtenerTodosPaginado(filtro, page, limit),
+                this.perfilService.obtenerPorId(idPerfil),
+                this.postulacionRepository.contarAceptadas(idProyecto, idPerfil),
+            ]))
+            .then(([{ documentos, ...paginacion }, perfil, ocupados])=>({
                 data: documentos.map(postulacion => this.toDTO(postulacion)),
-                ...paginacion
+                ...paginacion,
+                cupo: { limite: perfil.cantidadColaboradoras ?? null, ocupados },
             }))
     }
 
@@ -180,7 +223,7 @@ export class PostulacionService {
     si la colaboracion no nacio de una postulacion, no hay nada que cancelar
     */
     cancelarAceptada(colaboracion){
-        return this.colaboradoraService.obtenerPorId(colaboracion.id_colaboradora)
+        return this.colaboradoraService.buscarPorId(colaboracion.id_colaboradora)
             .then(colaboradora => this.postulacionRepository.obtenerTodos({
                 id_proyecto: colaboracion.id_proyecto,
                 id_perfil: colaboracion.id_perfil,

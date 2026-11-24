@@ -1,5 +1,5 @@
 import mongoose from "mongoose"
-import { Perfil } from "../../src/domain/perfil.js"
+import { Perfil, motivoCierre } from "../../src/domain/perfil.js"
 
 describe("Perfil", () => {
     const requeridas = [new mongoose.Types.ObjectId()]
@@ -24,5 +24,29 @@ describe("Perfil", () => {
         const perfil = new Perfil("Tester", requeridas, opcionales, tipoCompromiso, "gratuita", undefined, undefined, 1)
 
         expect(perfil.estadoPostulaciones).toBe("abiertas")
+    })
+})
+
+//la misma regla la usan la postulacion y la busqueda de colaboradoras compatibles
+describe("motivoCierre", () => {
+    const ahora = new Date(2026, 10, 23, 15, 0)
+
+    test("una búsqueda abierta sin fecha no tiene motivo de cierre", () => {
+        expect(motivoCierre({ estadoPostulaciones: "abiertas" }, ahora)).toBeNull()
+    })
+
+    test("una búsqueda cerrada por el colectivo es 'cerradas'", () => {
+        expect(motivoCierre({ estadoPostulaciones: "cerradas" }, ahora)).toBe("cerradas")
+    })
+
+    test("pasada la fecha de cierre es 'vencida'", () => {
+        expect(motivoCierre({ estadoPostulaciones: "abiertas", fechaFinPostulaciones: new Date(2026, 10, 22) }, ahora))
+            .toBe("vencida")
+    })
+
+    //la fecha final incluye todo ese dia
+    test("el mismo día de cierre todavía está abierta", () => {
+        expect(motivoCierre({ estadoPostulaciones: "abiertas", fechaFinPostulaciones: new Date(2026, 10, 23) }, ahora))
+            .toBeNull()
     })
 })

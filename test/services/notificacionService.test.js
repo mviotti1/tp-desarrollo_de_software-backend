@@ -26,7 +26,7 @@ describe("NotificacionService", () => {
             marcarLeida: jest.fn(),
         }
         colaboradoraService = { obtenerPorCuentaGit: jest.fn(), agregarNotificacion: jest.fn() }
-        colectivoService = { obtenerPorId: jest.fn(), agregarNotificacion: jest.fn() }
+        colectivoService = { buscarPorId: jest.fn(), agregarNotificacion: jest.fn() }
         notificacionService = new NotificacionService({ notificacionRepository, colaboradoraService, colectivoService })
     })
 
@@ -92,7 +92,7 @@ describe("NotificacionService", () => {
 
     describe("obtenerPorColectivo", () => {
         test("pagina sobre los ids que tiene el colectivo", async () => {
-            colectivoService.obtenerPorId.mockResolvedValue(colectivo)
+            colectivoService.buscarPorId.mockResolvedValue(colectivo)
             notificacionRepository.obtenerPorIdsPaginado.mockResolvedValue({
                 documentos: [], page: 2, limit: 3, total: 1, totalPages: 1,
             })
@@ -103,7 +103,7 @@ describe("NotificacionService", () => {
         })
 
         test("rechaza con NotFoundError si el colectivo no existe", async () => {
-            colectivoService.obtenerPorId.mockRejectedValue(new NotFoundError("No existe el colectivo"))
+            colectivoService.buscarPorId.mockRejectedValue(new NotFoundError("No existe el colectivo"))
 
             await expect(notificacionService.obtenerPorColectivo(colectivo._id, 1, 5)).rejects.toThrow(NotFoundError)
         })
@@ -131,7 +131,7 @@ describe("NotificacionService", () => {
         })
 
         test("rechaza con NotFoundError si la notificación no es de ese colectivo", async () => {
-            colectivoService.obtenerPorId.mockResolvedValue(colectivo)
+            colectivoService.buscarPorId.mockResolvedValue(colectivo)
 
             await expect(notificacionService.marcarLeidaDeColectivo(colectivo._id, ajena))
                 .rejects.toThrow(NotFoundError)

@@ -147,18 +147,99 @@ describe("ColectivoService", () => {
         })
     })
 
-    describe("obtenerPorId", () => {
+    describe("buscarPorId", () => {
         test("rechaza con NotFoundError si el colectivo está eliminado", async () => {
             colectivoRepository.obtenerPorId.mockResolvedValue({ _id: "c1", eliminado: true })
 
-            await expect(colectivoService.obtenerPorId("c1")).rejects.toThrow(NotFoundError)
+            await expect(colectivoService.buscarPorId("c1")).rejects.toThrow(NotFoundError)
         })
 
         test("devuelve la entidad del colectivo para uso interno", async () => {
             const colectivo = { _id: "c1", nombre: "Mujeres Tech", eliminado: false }
             colectivoRepository.obtenerPorId.mockResolvedValue(colectivo)
 
-            await expect(colectivoService.obtenerPorId("c1")).resolves.toBe(colectivo)
+            await expect(colectivoService.buscarPorId("c1")).resolves.toBe(colectivo)
+        })
+    })
+
+    describe("obtenerPorId", () => {
+        const id = "64b7f0000000000000000001"
+
+        //el detalle es el mismo DTO del listado: sin campos internos como eliminado
+        test("devuelve el DTO del colectivo", async () => {
+            colectivoRepository.obtenerPorId.mockResolvedValue({
+                _id: id, nombre: "Mujeres Tech", descripcion: "Comunidad",
+                ubicacion: { idLocalidad: "1401401002", direccion: "Calle 123" },
+                tipo: "ONG", eliminado: false,
+            })
+
+            await expect(colectivoService.obtenerPorId(id)).resolves.toEqual({
+                _id: id, nombre: "Mujeres Tech", descripcion: "Comunidad",
+                ubicacion: { idLocalidad: "1401401002", direccion: "Calle 123" },
+                tipo: "ONG",
+            })
+        })
+
+        test("rechaza con NotFoundError si no existe", async () => {
+            colectivoRepository.obtenerPorId.mockResolvedValue(null)
+
+            await expect(colectivoService.obtenerPorId(id)).rejects.toThrow(NotFoundError)
+        })
+
+        test("rechaza con NotFoundError si está eliminado", async () => {
+            colectivoRepository.obtenerPorId.mockResolvedValue({ _id: id, eliminado: true })
+
+            await expect(colectivoService.obtenerPorId(id)).rejects.toThrow(NotFoundError)
+        })
+
+        //un id mal formado no llega a mongo: seria un CastError y saldria como 500
+        test("un id que no es ObjectId es NotFoundError sin consultar el repositorio", async () => {
+            await expect(colectivoService.obtenerPorId("no-es-un-id")).rejects.toThrow(NotFoundError)
+            expect(colectivoRepository.obtenerPorId).not.toHaveBeenCalled()
+        })
+    })
+
+    describe("obtenerProyectos", () => {
+        const id = "64b7f0000000000000000001"
+
+        beforeEach(() => {
+            proyectoService.obtenerPorColectivoPaginado = jest.fn()
+        })
+
+        test("devuelve la página pedida con sus datos de paginación", async () => {
+            colectivoRepository.obtenerPorId.mockResolvedValue({ _id: id, eliminado: false })
+            const pagina = {
+                data: [{ _id: "p1", titulo: "Portal" }, { _id: "p2", titulo: "Mapa", finalizado: true }],
+                page: 2, limit: 2, total: 5, totalPages: 3,
+            }
+            proyectoService.obtenerPorColectivoPaginado.mockResolvedValue(pagina)
+
+            const resultado = await colectivoService.obtenerProyectos(id, 2, 2)
+
+            expect(proyectoService.obtenerPorColectivoPaginado).toHaveBeenCalledWith(id, 2, 2)
+            expect(resultado).toEqual(pagina)
+        })
+
+        test("un colectivo sin proyectos devuelve una página vacía", async () => {
+            colectivoRepository.obtenerPorId.mockResolvedValue({ _id: id, eliminado: false })
+            const vacia = { data: [], page: 1, limit: 5, total: 0, totalPages: 0 }
+            proyectoService.obtenerPorColectivoPaginado.mockResolvedValue(vacia)
+
+            await expect(colectivoService.obtenerProyectos(id, 1, 5)).resolves.toEqual(vacia)
+        })
+
+        //404 antes de buscar proyectos: si el colectivo no existe, no hay de quien listar
+        test("rechaza con NotFoundError si el colectivo no existe, sin buscar proyectos", async () => {
+            colectivoRepository.obtenerPorId.mockResolvedValue(null)
+
+            await expect(colectivoService.obtenerProyectos(id, 1, 5)).rejects.toThrow(NotFoundError)
+            expect(proyectoService.obtenerPorColectivoPaginado).not.toHaveBeenCalled()
+        })
+
+        test("un id que no es ObjectId es NotFoundError sin consultar nada", async () => {
+            await expect(colectivoService.obtenerProyectos("no-es-un-id", 1, 5)).rejects.toThrow(NotFoundError)
+            expect(colectivoRepository.obtenerPorId).not.toHaveBeenCalled()
+            expect(proyectoService.obtenerPorColectivoPaginado).not.toHaveBeenCalled()
         })
     })
 

@@ -1,4 +1,5 @@
 import { ColaboradoraModel } from "../schemas/colaboradoraSchema.js"
+import { paginar } from "./paginacion.js"
 
 export class ColaboradoraRepository {
     constructor() {
@@ -20,6 +21,11 @@ export class ColaboradoraRepository {
 
     obtenerTodos(){
         return this.model.find({eliminado: false});
+    }
+
+    //para la busqueda por texto: las colaboradoras cuyo nombre de fantasia coincide
+    idsPorNombre(regex){
+        return this.model.find({nombreFantasia: regex, eliminado: false}).distinct('_id');
     }
 
     obtenerPorId(id){
@@ -53,5 +59,23 @@ export class ColaboradoraRepository {
             return this.obtenerTodos();
         }
         return this.model.find({habilidades: {$all: habilidadesRequeridas}, eliminado: false});
+    }
+
+    /*
+    las que cumplen alguno de varios perfiles, de a una pagina. cada elemento de
+    listasDeHabilidades son las requeridas de un perfil; una sola consulta con $or es lo que
+    permite paginar (con una consulta por perfil habria que juntar todo antes de cortar).
+    misma regla que obtenerPorHabilidades: un perfil sin requeridas lo cumple cualquiera, y
+    en un $or eso es la condicion vacia
+    */
+    obtenerCompatiblesPaginado(listasDeHabilidades, page, limit, condicionTexto){
+        const condiciones = listasDeHabilidades.map(habilidades =>
+            habilidades && habilidades.length > 0 ? {habilidades: {$all: habilidades}} : {}
+        )
+        //el texto (?q=) es otro $or, asi que los dos van juntos en un $and
+        const filtro = condicionTexto
+            ? {eliminado: false, $and: [{$or: condiciones}, condicionTexto]}
+            : {eliminado: false, $or: condiciones}
+        return paginar(this.model, filtro, page, limit)
     }
 }
