@@ -15,6 +15,7 @@ export class PerfilRepository {
             estadoPostulaciones: perfil.estadoPostulaciones,
             fechaFinPostulaciones: perfil.fechaFinPostulaciones,
             cantidadColaboradoras: perfil.cantidadColaboradoras,
+            id_colectivo: perfil.id_colectivo,
         })//devuelve una promesa con el documento ya guardado, con su _id
     }
 

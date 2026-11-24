@@ -42,7 +42,7 @@ export class ProyectoService {
     }
 
     crear(datosProyecto, id_colectivo) {
-        return this.validarProyecto(datosProyecto)
+        return this.validarProyecto(datosProyecto, id_colectivo)
             .then(() => {
                 const proyecto = new Proyecto(
                     datosProyecto.titulo,
@@ -88,8 +88,9 @@ export class ProyectoService {
     }
 
     //los perfiles se crean sueltos (POST /perfiles) antes que el proyecto, asi que ya se pueden validar
-    validarProyecto(datosProyecto) {
+    validarProyecto(datosProyecto, idColectivo) {
         return this.perfilService.validarExistencia(datosProyecto.perfilesRequeridos)
+            .then(perfiles => this.perfilService.validarQueSonPropios(perfiles, idColectivo))
             .then(() => this.validarPerfilesLibres(datosProyecto.perfilesRequeridos))
     }
 
@@ -232,6 +233,7 @@ export class ProyectoService {
     asociarPerfil(idColectivo, idProyecto, idPerfil){
         return this.validarDuenio(idProyecto, idColectivo)
             .then(() => this.perfilService.obtenerPorId(idPerfil))
+            .then(perfil => this.perfilService.validarQueSonPropios([perfil], idColectivo))
             .then(() => this.validarPerfilesLibres([idPerfil], idProyecto))
             .then(() => this.proyectoRepository.asociarPerfil(idProyecto, idPerfil))
             .then(proyecto => this.toDTO(proyecto))

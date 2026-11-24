@@ -25,7 +25,7 @@ describe("ProyectoService", () => {
             //por defecto ningun perfil esta en otro proyecto
             obtenerProyectosPorPerfiles: jest.fn().mockResolvedValue([]),
         }
-        perfilService = { validarExistencia: jest.fn(), toDTO: jest.fn(perfil => perfil), obtenerPorId: jest.fn() }
+        perfilService = { validarExistencia: jest.fn(), toDTO: jest.fn(perfil => perfil), obtenerPorId: jest.fn(), validarQueSonPropios: jest.fn() }
         //por defecto nadie es compatible, asi que el alta no dispara avisos
         colaboradoraService = { obtenerCompatiblesConPerfil: jest.fn().mockResolvedValue([]) }
         notificacionService = { crearParaColaboradora: jest.fn().mockResolvedValue({ _id: nuevoId() }) }
@@ -139,6 +139,34 @@ describe("ProyectoService", () => {
         test("un id que no es ObjectId es NotFoundError sin consultar el repositorio", async () => {
             await expect(proyectoService.obtenerPorId("no-es-un-id")).rejects.toThrow(NotFoundError)
             expect(proyectoRepository.obtenerPorId).not.toHaveBeenCalled()
+        })
+    })
+
+    //solo se pueden usar perfiles propios: nadie se lleva un perfil suelto de otro colectivo
+    describe("perfiles ajenos", () => {
+        test("no crea un proyecto con un perfil de otro colectivo", async () => {
+            const idColectivo = nuevoId()
+            const perfiles = [{ _id: nuevoId(), id_colectivo: nuevoId() }]
+            perfilService.validarExistencia.mockResolvedValue(perfiles)
+            perfilService.validarQueSonPropios.mockImplementation(() => { throw new ForbiddenError("ajeno") })
+
+            await expect(proyectoService.crear({ titulo: "P", descripcion: "D", perfilesRequeridos: [perfiles[0]._id] }, idColectivo))
+                .rejects.toThrow(ForbiddenError)
+            expect(perfilService.validarQueSonPropios).toHaveBeenCalledWith(perfiles, idColectivo)
+            expect(proyectoRepository.guardar).not.toHaveBeenCalled()
+        })
+
+        test("no asocia un perfil de otro colectivo", async () => {
+            const idColectivo = nuevoId()
+            const proyecto = { _id: nuevoId(), id_colectivo: idColectivo, perfilesRequeridos: [] }
+            const perfil = { _id: nuevoId(), id_colectivo: nuevoId() }
+            proyectoRepository.obtenerPorId.mockResolvedValue(proyecto)
+            perfilService.obtenerPorId.mockResolvedValue(perfil)
+            perfilService.validarQueSonPropios.mockImplementation(() => { throw new ForbiddenError("ajeno") })
+
+            await expect(proyectoService.asociarPerfil(idColectivo, proyecto._id, perfil._id)).rejects.toThrow(ForbiddenError)
+            expect(perfilService.validarQueSonPropios).toHaveBeenCalledWith([perfil], idColectivo)
+            expect(proyectoRepository.asociarPerfil).not.toHaveBeenCalled()
         })
     })
 

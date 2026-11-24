@@ -1,7 +1,7 @@
 import { jest } from "@jest/globals"
 import mongoose from "mongoose"
 import { PerfilService } from "../../src/services/perfilService.js"
-import { NotFoundError } from "../../src/errors/AppError.js"
+import { NotFoundError, ForbiddenError } from "../../src/errors/AppError.js"
 
 const nuevoId = () => new mongoose.Types.ObjectId()
 
@@ -17,6 +17,7 @@ describe("PerfilService", () => {
             obtenerPorId: jest.fn(),
             obtenerPorIds: jest.fn(),
             eliminar: jest.fn(),
+            actualizarPerfil: jest.fn(),
         }
         habilidadService = { resolverCodigos: jest.fn() }
         perfilService = new PerfilService({ perfilRepository, habilidadService })
@@ -119,8 +120,76 @@ describe("PerfilService", () => {
         test("no elimina si el perfil no existe", async () => {
             perfilRepository.obtenerPorId.mockResolvedValue(null)
 
-            await expect(perfilService.eliminar("pf1")).rejects.toThrow(NotFoundError)
+            await expect(perfilService.eliminar("o1", "pf1")).rejects.toThrow(NotFoundError)
             expect(perfilRepository.eliminar).not.toHaveBeenCalled()
+        })
+    })
+
+    /*
+    editar o borrar es del dueño: el colectivo que lo creo o, en los perfiles viejos que no lo
+    guardan, el del proyecto que los usa
+    */
+    describe("dueño del perfil", () => {
+        const idColectivo = nuevoId()
+        let proyectoRepository
+
+        beforeEach(() => {
+            perfilRepository.eliminar.mockResolvedValue({ _id: "pf1" })
+            proyectoRepository = { obtenerProyectosPorPerfiles: jest.fn().mockResolvedValue([]) }
+            perfilService = new PerfilService({ perfilRepository, habilidadService, proyectoRepository })
+        })
+
+        test("el colectivo que lo creó puede borrarlo", async () => {
+            perfilRepository.obtenerPorId.mockResolvedValue({ _id: "pf1", id_colectivo: idColectivo })
+
+            await perfilService.eliminar(String(idColectivo), "pf1")
+
+            expect(perfilRepository.eliminar).toHaveBeenCalledWith("pf1")
+            expect(proyectoRepository.obtenerProyectosPorPerfiles).not.toHaveBeenCalled()
+        })
+
+        test("otro colectivo recibe ForbiddenError y no se borra nada", async () => {
+            perfilRepository.obtenerPorId.mockResolvedValue({ _id: "pf1", id_colectivo: idColectivo })
+
+            await expect(perfilService.eliminar(String(nuevoId()), "pf1")).rejects.toThrow(ForbiddenError)
+            expect(perfilRepository.eliminar).not.toHaveBeenCalled()
+        })
+
+        test("otro colectivo tampoco puede editarlo", async () => {
+            perfilRepository.obtenerPorId.mockResolvedValue({ _id: "pf1", id_colectivo: idColectivo })
+
+            await expect(perfilService.modificar(String(nuevoId()), "pf1", {})).rejects.toThrow(ForbiddenError)
+            expect(perfilRepository.actualizarPerfil).not.toHaveBeenCalled()
+        })
+
+        test("un perfil viejo sin dueño guardado es del colectivo de su proyecto", async () => {
+            perfilRepository.obtenerPorId.mockResolvedValue({ _id: "pf1" })
+            proyectoRepository.obtenerProyectosPorPerfiles.mockResolvedValue([{ id_colectivo: idColectivo }])
+
+            await perfilService.eliminar(String(idColectivo), "pf1")
+            await expect(perfilService.eliminar(String(nuevoId()), "pf1")).rejects.toThrow(ForbiddenError)
+        })
+
+        test("un perfil viejo y suelto no lo puede tocar nadie", async () => {
+            perfilRepository.obtenerPorId.mockResolvedValue({ _id: "pf1" })
+
+            await expect(perfilService.eliminar(String(idColectivo), "pf1")).rejects.toThrow(ForbiddenError)
+        })
+
+        test("crear guarda como dueño al colectivo del token", async () => {
+            habilidadService.resolverCodigos.mockResolvedValue([])
+            perfilRepository.guardar.mockImplementation(perfil => Promise.resolve({ ...perfil, _id: "pf2" }))
+
+            await perfilService.crear({ descripcion: "Frontend", habilidadesRequeridas: [], habilidadesOpcionales: [] }, idColectivo)
+
+            expect(perfilRepository.guardar).toHaveBeenCalledWith(expect.objectContaining({ id_colectivo: idColectivo }))
+        })
+
+        test("validarQueSonPropios rechaza un perfil de otro colectivo y acepta los propios y los viejos", () => {
+            expect(() => perfilService.validarQueSonPropios([{ _id: "a", id_colectivo: nuevoId() }], String(idColectivo)))
+                .toThrow(ForbiddenError)
+            expect(() => perfilService.validarQueSonPropios([{ _id: "b", id_colectivo: idColectivo }, { _id: "c" }], String(idColectivo)))
+                .not.toThrow()
         })
     })
 })

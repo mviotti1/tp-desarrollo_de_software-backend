@@ -164,16 +164,17 @@ distintos, copiados del mismo modelo
 */
 const modeloDePerfil = new Map(perfiles.map(perfil => [perfil.clave, perfil]))
 const perfilesPorProyecto = proyectos.flatMap(proyecto =>
-    proyecto.perfiles.map(clave => ({ proyecto: proyecto.titulo, clave }))
+    proyecto.perfiles.map(clave => ({ proyecto: proyecto.titulo, colectivo: proyecto.colectivo, clave }))
 )
 
 const perfilesCreados = await PerfilModel.insertMany(
-    perfilesPorProyecto.map(({ clave }) => {
+    perfilesPorProyecto.map(({ clave, colectivo }) => {
         const { clave: _clave, requeridas, opcionales, ...perfil } = modeloDePerfil.get(clave)
         return {
             ...perfil,
             habilidadesRequeridas: idsDe(requeridas),
             habilidadesOpcionales: idsDe(opcionales),
+            id_colectivo: idColectivo.get(colectivo),//el dueño: el colectivo del proyecto
         }
     })
 )

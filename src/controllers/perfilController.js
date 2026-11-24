@@ -8,7 +8,7 @@ export class PerfilController {
         this.perfilService = perfilService;
     }
     crear = (req,res,next) => {
-        return this.perfilService.crear(req.body)
+        return this.perfilService.crear(req.body, req.usuario.id)
             .then(perfilCreado =>
                 res.status(201).json({ status: "success", data: perfilCreado })
             )
@@ -22,14 +22,14 @@ export class PerfilController {
     }
 
     modificar = (req,res,next) => {
-        return this.perfilService.modificar(req.params.id_perfil, req.body)
+        return this.perfilService.modificar(req.usuario.id, req.params.id_perfil, req.body)
             .then(modificado =>
                 res.status(200).json({ status: "success", data: modificado })
             )
     }
 
     eliminar = (req,res,next) => {
-        return this.perfilService.eliminar(req.params.id_perfil)
+        return this.perfilService.eliminar(req.usuario.id, req.params.id_perfil)
             .then(eliminado =>
                 res.status(200).json({ status: "success", data: eliminado })
             )
