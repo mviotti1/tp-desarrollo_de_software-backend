@@ -96,6 +96,18 @@ export class ColectivoService {
             .then(colectivo => this.toDTO(colectivo))
     }
 
+    /*
+    los proyectos de un colectivo, finalizados incluidos, con sus perfiles completos. es
+    publico como el listado de proyectos: leer no da permisos sobre nada, por eso el id puede
+    venir en la URL (para crear o cerrar un proyecto el dueño sale del token).
+    un colectivo que no existe es 404; uno sin proyectos devuelve la lista vacia
+    */
+    obtenerProyectos(idColectivo){
+        return this.obtenerPorId(idColectivo)
+            .then(() => this.proyectoService.obtenerPorColectivo(idColectivo))
+            .then(proyectos => proyectos.map(proyecto => this.proyectoService.toDTO(proyecto)))
+    }
+
     buscarPorId(idColectivo){
         return this.colectivoRepository.obtenerPorId(idColectivo)
             .then(colectivo => {

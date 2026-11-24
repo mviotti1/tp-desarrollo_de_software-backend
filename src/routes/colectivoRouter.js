@@ -31,5 +31,9 @@ export default function colectivoRouter(getController) {
         .put(autenticar, autorizar(ROL_COLECTIVO), validadorBody(ColectivoUpdateSchema),
             (req, res, next) => getController(ColectivoController).modificar(req, res, next))
 
+    //los proyectos de un colectivo son publicos, igual que el listado de proyectos
+    router.route('/:id/proyectos')
+        .get((req, res, next) => getController(ColectivoController).obtenerProyectos(req, res, next))
+
     return router
 }

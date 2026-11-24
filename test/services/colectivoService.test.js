@@ -199,6 +199,47 @@ describe("ColectivoService", () => {
         })
     })
 
+    describe("obtenerProyectos", () => {
+        const id = "64b7f0000000000000000001"
+
+        beforeEach(() => {
+            proyectoService.obtenerPorColectivo = jest.fn()
+        })
+
+        test("devuelve los proyectos del colectivo como DTO", async () => {
+            colectivoRepository.obtenerPorId.mockResolvedValue({ _id: id, eliminado: false })
+            const proyectos = [{ _id: "p1", titulo: "Portal" }, { _id: "p2", titulo: "Mapa", finalizado: true }]
+            proyectoService.obtenerPorColectivo.mockResolvedValue(proyectos)
+
+            const resultado = await colectivoService.obtenerProyectos(id)
+
+            expect(proyectoService.obtenerPorColectivo).toHaveBeenCalledWith(id)
+            expect(proyectoService.toDTO).toHaveBeenCalledTimes(2)
+            expect(resultado).toEqual(proyectos)
+        })
+
+        test("un colectivo sin proyectos devuelve la lista vacía", async () => {
+            colectivoRepository.obtenerPorId.mockResolvedValue({ _id: id, eliminado: false })
+            proyectoService.obtenerPorColectivo.mockResolvedValue([])
+
+            await expect(colectivoService.obtenerProyectos(id)).resolves.toEqual([])
+        })
+
+        //404 antes de buscar proyectos: si el colectivo no existe, no hay de quien listar
+        test("rechaza con NotFoundError si el colectivo no existe, sin buscar proyectos", async () => {
+            colectivoRepository.obtenerPorId.mockResolvedValue(null)
+
+            await expect(colectivoService.obtenerProyectos(id)).rejects.toThrow(NotFoundError)
+            expect(proyectoService.obtenerPorColectivo).not.toHaveBeenCalled()
+        })
+
+        test("un id que no es ObjectId es NotFoundError sin consultar nada", async () => {
+            await expect(colectivoService.obtenerProyectos("no-es-un-id")).rejects.toThrow(NotFoundError)
+            expect(colectivoRepository.obtenerPorId).not.toHaveBeenCalled()
+            expect(proyectoService.obtenerPorColectivo).not.toHaveBeenCalled()
+        })
+    })
+
     describe("crearProyecto", () => {
         test("crea el proyecto asociado al _id del colectivo", async () => {
             const colectivo = { _id: "c1", eliminado: false }

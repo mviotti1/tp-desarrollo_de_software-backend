@@ -4,6 +4,7 @@ import { buildTestServer } from "./utils/buildTestServer.js"
 import router from "../../src/routes/router.js"
 import { ColectivoController } from "../../src/controllers/colectivoController.js"
 import { ColectivoService } from "../../src/services/colectivoService.js"
+import { ProyectoService } from "../../src/services/proyectoService.js"
 import { Colectivo } from "../../src/domain/colectivo.js"
 
 /*
@@ -16,7 +17,10 @@ raiz: asi la URL que se prueba es la misma que en produccion. importar los otros
 abre nada (construyen sus repos, pero recien una query iria a mongo)
 */
 const colectivoRepository = { obtenerTodosPaginado: jest.fn(), obtenerPorId: jest.fn() }
-const colectivoService = new ColectivoService({ colectivoRepository })
+//el service de proyectos tambien es el de verdad: solo su repositorio es falso
+const proyectoRepository = { obtenerPorColectivoConPerfiles: jest.fn() }
+const proyectoService = new ProyectoService({ proyectoRepository })
+const colectivoService = new ColectivoService({ colectivoRepository, proyectoService })
 const colectivoController = new ColectivoController({ colectivoService })
 
 const server = buildTestServer()
@@ -120,5 +124,71 @@ describe("GET /colectivos/:id", () => {
 
         expect(res.status).toBe(404)
         expect(colectivoRepository.obtenerPorId).not.toHaveBeenCalled()
+    })
+})
+
+/*
+los proyectos de un colectivo son publicos: el request va sin token. el repositorio devuelve
+los proyectos con sus perfiles populados, y el service de proyectos los pasa a DTO
+*/
+describe("GET /colectivos/:id/proyectos", () => {
+    const id = "64b7f0000000000000000001"
+
+    beforeEach(() => {
+        colectivoRepository.obtenerPorId.mockReset()
+        proyectoRepository.obtenerPorColectivoConPerfiles.mockReset()
+    })
+
+    test("caso exitoso, sin token, con perfiles completos y finalizados incluidos", async () => {
+        colectivoRepository.obtenerPorId.mockResolvedValue({ ...unColectivo("Uno"), _id: id })
+        proyectoRepository.obtenerPorColectivoConPerfiles.mockResolvedValue([
+            {
+                _id: "p1", titulo: "Portal", descripcion: "Sitio", id_colectivo: id, finalizado: false,
+                perfilesRequeridos: [{
+                    _id: "f1", descripcion: "Frontend", habilidadesRequeridas: [], habilidadesOpcionales: [],
+                    tipoCompromiso: { tipo: "horas_semanales", horas: 10 }, modalidadColaboracion: "gratuita",
+                    estadoPostulaciones: "abiertas",
+                }],
+                eliminado: false,
+            },
+            { _id: "p2", titulo: "Registro", descripcion: "Actas", id_colectivo: id, finalizado: true, perfilesRequeridos: [], eliminado: false },
+        ])
+
+        const res = await request(server.app).get(`/colectivos/${id}/proyectos`)
+
+        expect(res.status).toBe(200)
+        expect(res.body.status).toBe("success")
+        expect(res.body.data.map(proyecto => proyecto.titulo)).toEqual(["Portal", "Registro"])
+        expect(res.body.data[1].finalizado).toBe(true)
+        expect(res.body.data[0].perfilesRequeridos[0]).toMatchObject({ _id: "f1", descripcion: "Frontend" })
+        //el DTO no expone campos internos
+        expect(res.body.data[0]).not.toHaveProperty("eliminado")
+        expect(proyectoRepository.obtenerPorColectivoConPerfiles).toHaveBeenCalledWith(id)
+    })
+
+    test("un colectivo sin proyectos devuelve la lista vacía", async () => {
+        colectivoRepository.obtenerPorId.mockResolvedValue({ ...unColectivo("Uno"), _id: id })
+        proyectoRepository.obtenerPorColectivoConPerfiles.mockResolvedValue([])
+
+        const res = await request(server.app).get(`/colectivos/${id}/proyectos`)
+
+        expect(res.status).toBe(200)
+        expect(res.body.data).toEqual([])
+    })
+
+    test("404 si el colectivo no existe", async () => {
+        colectivoRepository.obtenerPorId.mockResolvedValue(null)
+
+        const res = await request(server.app).get(`/colectivos/${id}/proyectos`)
+
+        expect(res.status).toBe(404)
+        expect(proyectoRepository.obtenerPorColectivoConPerfiles).not.toHaveBeenCalled()
+    })
+
+    test("404 y no 500 si el id no tiene formato de ObjectId", async () => {
+        const res = await request(server.app).get("/colectivos/no-es-un-id/proyectos")
+
+        expect(res.status).toBe(404)
+        expect(proyectoRepository.obtenerPorColectivoConPerfiles).not.toHaveBeenCalled()
     })
 })
