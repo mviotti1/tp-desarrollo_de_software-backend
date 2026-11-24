@@ -324,6 +324,22 @@ describe("ProyectoService", () => {
             expect(resultado.total).toBe(1)
             expect(resultado.data).toEqual([proyecto])
         })
+
+        //un perfil cerrado o vencido no cuenta: ahi no se puede postular
+        test("con cuentaGit descarta los perfiles con la búsqueda cerrada o vencida", async () => {
+            const abierto = { _id: nuevoId(), estadoPostulaciones: "abiertas" }
+            const cerrado = { _id: nuevoId(), estadoPostulaciones: "cerradas" }
+            const vencido = { _id: nuevoId(), estadoPostulaciones: "abiertas", fechaFinPostulaciones: new Date(2020, 0, 1) }
+            colaboradoraService.obtenerPorCuentaGit = jest.fn().mockResolvedValue({ habilidades: [] })
+            perfilService.perfilesCubiertosPorHabilidades = jest.fn().mockResolvedValue([abierto, cerrado, vencido])
+            proyectoRepository.obtenerPorPerfilesPaginado.mockResolvedValue({
+                documentos: [], page: 1, limit: 5, total: 0, totalPages: 0,
+            })
+
+            await proyectoService.obtenerTodos("lucia-dev", 1, 5)
+
+            expect(proyectoRepository.obtenerPorPerfilesPaginado).toHaveBeenCalledWith([abierto._id], 1, 5)
+        })
     })
 
     describe("obtenerPerfilesDTO", () => {

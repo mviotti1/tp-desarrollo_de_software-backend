@@ -1,5 +1,6 @@
 import { isValidObjectId } from "mongoose"
 import { Proyecto } from "../domain/proyecto.js"
+import { motivoCierre } from "../domain/perfil.js"
 import { Notificacion } from "../domain/notificacion.js"
 import { ProyectoRepository } from "../repositories/proyectoRepository.js";
 import { ConflictError, NotFoundError, ForbiddenError } from "../errors/AppError.js";
@@ -120,16 +121,17 @@ export class ProyectoService {
 
     /*
     paginado como el resto de los listados: data mas page, limit, total y totalPages.
-    con filtro_cuentaGit (?compatibles=true) la pagina sale de los proyectos que piden algun
-    perfil que la colaboradora cubre; el conteo usa el mismo filtro, asi que total y
-    totalPages son de los compatibles y no de todos
+    con filtro_cuentaGit (?compatibles=true) la pagina sale de los proyectos sin finalizar que
+    piden algun perfil que la colaboradora cubre y que tiene la busqueda abierta (la misma
+    regla que la postulacion): son los proyectos a los que de verdad se puede postular. el
+    conteo usa el mismo filtro, asi que total y totalPages son de los compatibles
     */
     obtenerTodos(filtro_cuentaGit, page, limit){
         const pagina = filtro_cuentaGit
             ? this.colaboradoraService.obtenerPorCuentaGit(filtro_cuentaGit)
                 .then(colaboradora => this.perfilService.perfilesCubiertosPorHabilidades(colaboradora.habilidades))
                 .then(perfiles => this.proyectoRepository.obtenerPorPerfilesPaginado(
-                    perfiles.map(perfil => perfil._id), page, limit
+                    perfiles.filter(perfil => !motivoCierre(perfil)).map(perfil => perfil._id), page, limit
                 ))
             : this.proyectoRepository.obtenerTodosPaginado(page, limit)
 

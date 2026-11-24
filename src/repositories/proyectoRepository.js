@@ -29,9 +29,9 @@ export class ProyectoRepository {
         return paginar(this.model, {eliminado: false}, page, limit);
     }
 
-    //GET /proyectos?compatibles=true: los que piden alguno de esos perfiles, de a una pagina
+    //GET /proyectos?compatibles=true: los que piden alguno de esos perfiles, sin finalizar, de a una pagina
     obtenerPorPerfilesPaginado(perfiles_ids, page, limit){
-        return paginar(this.model, {perfilesRequeridos: {$in: perfiles_ids}, eliminado: false}, page, limit);
+        return paginar(this.model, {perfilesRequeridos: {$in: perfiles_ids}, finalizado: false, eliminado: false}, page, limit);
     }
 
     obtenerPorId(id){
