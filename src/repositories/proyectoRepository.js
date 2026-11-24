@@ -28,18 +28,14 @@ export class ProyectoRepository {
     }
 
     /*
-    el listado de GET /proyectos, de a una pagina (mas nuevos primero). viene con los perfiles
-    completos (sin los dados de baja), asi el catalogo no tiene que bajar todos los perfiles
-    del sistema para mostrar que busca cada proyecto
+    el listado de GET /proyectos, de a una pagina (mas nuevos primero). las condiciones las arma
+    el service (compatibles, abiertos, texto); aca se suma que no este dado de baja. viene con
+    los perfiles completos (sin los dados de baja), asi el catalogo no tiene que bajar todos
+    los perfiles del sistema para mostrar que busca cada proyecto
     */
-    obtenerTodosPaginado(page, limit){
-        return paginar(this.model, {eliminado: false}, page, limit, undefined, PERFILES);
-    }
-
-    //GET /proyectos?compatibles=true: los que piden alguno de esos perfiles, sin finalizar, de a una pagina
-    obtenerPorPerfilesPaginado(perfiles_ids, page, limit){
-        return paginar(this.model, {perfilesRequeridos: {$in: perfiles_ids}, finalizado: false, eliminado: false},
-            page, limit, undefined, PERFILES);
+    buscarPaginado(condiciones, page, limit){
+        const filtro = {eliminado: false, ...(condiciones.length > 0 ? {$and: condiciones} : {})}
+        return paginar(this.model, filtro, page, limit, undefined, PERFILES);
     }
 
     obtenerPorId(id){

@@ -3,6 +3,9 @@ import { Proyecto } from "../domain/proyecto.js"
 import { motivoCierre } from "../domain/perfil.js"
 import { Notificacion } from "../domain/notificacion.js"
 import { ProyectoRepository } from "../repositories/proyectoRepository.js";
+import { ColectivoRepository } from "../repositories/colectivoRepository.js";
+import { HabilidadRepository } from "../repositories/habilidadRepository.js";
+import { regexDeBusqueda } from "../repositories/busqueda.js";
 import { ConflictError, NotFoundError, ForbiddenError } from "../errors/AppError.js";
 import { PerfilService } from "../services/perfilService.js"
 import { ColaboradoraService } from "../services/colaboradoraService.js"
@@ -16,6 +19,9 @@ export class ProyectoService {
         proyectoRepository = new ProyectoRepository(),
         perfilService = new PerfilService(),
         colaboradoraService = new ColaboradoraService(),
+        //para la busqueda por texto: nombre del colectivo y titulo de las habilidades
+        colectivoRepository = new ColectivoRepository(),
+        habilidadRepository = new HabilidadRepository(),
         /*
         sin default a proposito: notificacionService llega a este service por sus propios
         defaults (pasa por colaboradoraService), y construirlo aca serian constructores
@@ -26,6 +32,8 @@ export class ProyectoService {
         this.proyectoRepository = proyectoRepository;
         this.perfilService = perfilService;
         this.colaboradoraService = colaboradoraService;
+        this.colectivoRepository = colectivoRepository;
+        this.habilidadRepository = habilidadRepository;
         this.notificacionService = notificacionService;
     }
 
@@ -121,25 +129,57 @@ export class ProyectoService {
     }
 
     /*
-    paginado como el resto de los listados: data mas page, limit, total y totalPages.
-    con filtro_cuentaGit (?compatibles=true) la pagina sale de los proyectos sin finalizar que
-    piden algun perfil que la colaboradora cubre y que tiene la busqueda abierta (la misma
-    regla que la postulacion): son los proyectos a los que de verdad se puede postular. el
-    conteo usa el mismo filtro, asi que total y totalPages son de los compatibles
+    GET /proyectos, paginado como el resto de los listados: data mas page, limit, total y
+    totalPages. los filtros se combinan y el conteo usa el mismo filtro que la pagina:
+    - cuentaGit (?compatibles=true): proyectos sin finalizar que piden algun perfil que la
+      colaboradora cubre y que tiene la busqueda abierta (misma regla que la postulacion)
+    - abiertos (?abiertos=true): proyectos sin finalizar con alguna busqueda abierta
+    - q (?q=texto): titulo, descripcion, nombre del colectivo o habilidades que piden sus
+      perfiles, sin distinguir mayusculas ni tildes
     */
-    obtenerTodos(filtro_cuentaGit, page, limit){
-        const pagina = filtro_cuentaGit
-            ? this.colaboradoraService.obtenerPorCuentaGit(filtro_cuentaGit)
-                .then(colaboradora => this.perfilService.perfilesCubiertosPorHabilidades(colaboradora.habilidades))
-                .then(perfiles => this.proyectoRepository.obtenerPorPerfilesPaginado(
-                    perfiles.filter(perfil => !motivoCierre(perfil)).map(perfil => perfil._id), page, limit
-                ))
-            : this.proyectoRepository.obtenerTodosPaginado(page, limit)
+    obtenerTodos({ cuentaGit, abiertos = false, q } = {}, page, limit){
+        return Promise.all([
+            cuentaGit ? this.condicionCompatibles(cuentaGit) : null,
+            abiertos ? this.condicionAbiertos() : null,
+            q ? this.condicionTexto(q) : null,
+        ])
+            .then(condiciones => this.proyectoRepository.buscarPaginado(condiciones.filter(Boolean), page, limit))
+            .then(({ documentos, ...paginacion }) => ({
+                data: documentos.map(proyecto => this.toDTO(proyecto)),
+                ...paginacion
+            }))
+    }
 
-        return pagina.then(({ documentos, ...paginacion }) => ({
-            data: documentos.map(proyecto => this.toDTO(proyecto)),
-            ...paginacion
-        }))
+    condicionCompatibles(cuentaGit){
+        return this.colaboradoraService.obtenerPorCuentaGit(cuentaGit)
+            .then(colaboradora => this.perfilService.perfilesCubiertosPorHabilidades(colaboradora.habilidades))
+            .then(perfiles => ({
+                finalizado: false,
+                perfilesRequeridos: {$in: perfiles.filter(perfil => !motivoCierre(perfil)).map(perfil => perfil._id)},
+            }))
+    }
+
+    condicionAbiertos(){
+        return this.perfilService.idsAbiertos()
+            .then(ids => ({ finalizado: false, perfilesRequeridos: {$in: ids} }))
+    }
+
+    condicionTexto(q){
+        const regex = regexDeBusqueda(q)
+        if(!regex){
+            return Promise.resolve(null)
+        }
+        return Promise.all([
+            this.colectivoRepository.idsPorNombre(regex),
+            this.habilidadRepository.idsPorTitulo(regex)
+                .then(idsHabilidad => this.perfilService.idsConAlgunaHabilidad(idsHabilidad)),
+        ])
+            .then(([idsColectivo, idsPerfil]) => ({$or: [
+                {titulo: regex},
+                {descripcion: regex},
+                {id_colectivo: {$in: idsColectivo}},
+                {perfilesRequeridos: {$in: idsPerfil}},
+            ]}))
     }
 
     obtenerPorColectivo(idColectivo){

@@ -140,6 +140,18 @@ export class PerfilService {
             .then(perfil => this.toDTO(perfil))
     }
 
+    //los ids de los perfiles con la busqueda abierta hoy (misma regla que motivoCierre)
+    idsAbiertos(ahora = new Date()){
+        const inicioDeHoy = new Date(ahora)
+        inicioDeHoy.setHours(0, 0, 0, 0)
+        return this.perfilRepository.idsAbiertos(inicioDeHoy)
+    }
+
+    //para la busqueda por texto: los perfiles que piden alguna de esas habilidades
+    idsConAlgunaHabilidad(idsHabilidad){
+        return this.perfilRepository.idsConAlgunaHabilidad(idsHabilidad)
+    }
+
     perfilesCubiertosPorHabilidades(habilidades) {
         return this.perfilRepository.obtenerCubiertosPorHabilidades(habilidades)
     }

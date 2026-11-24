@@ -21,6 +21,11 @@ export class HabilidadRepository {
         return this.model.find({codigo: {$in: codigos}, eliminado: false});
     }
 
+    //para la busqueda por texto: las habilidades cuyo titulo coincide
+    idsPorTitulo(regex){
+        return this.model.find({titulo: regex}).distinct('_id');
+    }
+
     obtenerTodos(){
         return this.model.find({eliminado: false});
     }

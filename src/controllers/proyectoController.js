@@ -13,9 +13,13 @@ export class ProyectoController {
     habilidades", y ahi la cuenta sale del token: el cliente ya no la manda
     */
     obtenerTodos = (req,res,next) => {
-        const cuentaGit = req.query.compatibles === "true" ? req.usuario.cuentaGit : undefined
+        const filtros = {
+            cuentaGit: req.query.compatibles === "true" ? req.usuario.cuentaGit : undefined,
+            abiertos: req.query.abiertos === "true",
+            q: req.query.q,
+        }
         const { page, limit } = leerPaginacion(req.query)
-        return this.proyectoService.obtenerTodos(cuentaGit, page, limit)
+        return this.proyectoService.obtenerTodos(filtros, page, limit)
             .then(resultado =>
                 res.status(200).json({ status: "success", ...resultado })
             )

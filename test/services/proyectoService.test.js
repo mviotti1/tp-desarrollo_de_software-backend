@@ -316,57 +316,108 @@ describe("ProyectoService", () => {
             enlaceSistema: "https://sistema.com",
             enlaceCodigoFuente: "https://github.com/repo",
         }
+        const paginaVacia = { documentos: [], page: 1, limit: 5, total: 0, totalPages: 0 }
+        let colectivoRepository
+        let habilidadRepository
 
         beforeEach(() => {
-            proyectoRepository.obtenerTodosPaginado = jest.fn()
-            proyectoRepository.obtenerPorPerfilesPaginado = jest.fn()
+            proyectoRepository.buscarPaginado = jest.fn().mockResolvedValue(paginaVacia)
+            colectivoRepository = { idsPorNombre: jest.fn().mockResolvedValue([]) }
+            habilidadRepository = { idsPorTitulo: jest.fn().mockResolvedValue([]) }
+            perfilService.idsAbiertos = jest.fn().mockResolvedValue([])
+            perfilService.idsConAlgunaHabilidad = jest.fn().mockResolvedValue([])
+            proyectoService = new ProyectoService({
+                proyectoRepository, perfilService, colaboradoraService, notificacionService,
+                colectivoRepository, habilidadRepository,
+            })
         })
 
-        test("devuelve la página pedida como DTO, con sus datos de paginación", async () => {
-            proyectoRepository.obtenerTodosPaginado.mockResolvedValue({
+        test("sin filtros devuelve la página pedida como DTO, con sus datos de paginación", async () => {
+            proyectoRepository.buscarPaginado.mockResolvedValue({
                 documentos: [{ ...proyecto, eliminado: false }], page: 2, limit: 1, total: 3, totalPages: 3,
             })
 
-            await expect(proyectoService.obtenerTodos(undefined, 2, 1)).resolves.toEqual({
+            await expect(proyectoService.obtenerTodos({}, 2, 1)).resolves.toEqual({
                 data: [proyecto], page: 2, limit: 1, total: 3, totalPages: 3,
             })
-            expect(proyectoRepository.obtenerTodosPaginado).toHaveBeenCalledWith(2, 1)
+            expect(proyectoRepository.buscarPaginado).toHaveBeenCalledWith([], 2, 1)
         })
 
-        //?compatibles=true: la pagina y el total son de los compatibles, no de todos
-        test("con cuentaGit pagina solo los proyectos que piden perfiles que la colaboradora cubre", async () => {
-            const habilidades = [nuevoId()]
-            const perfiles = [{ _id: nuevoId() }, { _id: nuevoId() }]
-            colaboradoraService.obtenerPorCuentaGit = jest.fn().mockResolvedValue({ habilidades })
-            perfilService.perfilesCubiertosPorHabilidades = jest.fn().mockResolvedValue(perfiles)
-            proyectoRepository.obtenerPorPerfilesPaginado.mockResolvedValue({
-                documentos: [proyecto], page: 1, limit: 5, total: 1, totalPages: 1,
-            })
-
-            const resultado = await proyectoService.obtenerTodos("lucia-dev", 1, 5)
-
-            expect(perfilService.perfilesCubiertosPorHabilidades).toHaveBeenCalledWith(habilidades)
-            expect(proyectoRepository.obtenerPorPerfilesPaginado)
-                .toHaveBeenCalledWith(perfiles.map(perfil => perfil._id), 1, 5)
-            expect(proyectoRepository.obtenerTodosPaginado).not.toHaveBeenCalled()
-            expect(resultado.total).toBe(1)
-            expect(resultado.data).toEqual([proyecto])
-        })
-
-        //un perfil cerrado o vencido no cuenta: ahi no se puede postular
-        test("con cuentaGit descarta los perfiles con la búsqueda cerrada o vencida", async () => {
+        //compatibles: solo proyectos en curso con un perfil que cubre y que esta abierto
+        test("con cuentaGit filtra por perfiles cubiertos con la búsqueda abierta y proyectos en curso", async () => {
             const abierto = { _id: nuevoId(), estadoPostulaciones: "abiertas" }
             const cerrado = { _id: nuevoId(), estadoPostulaciones: "cerradas" }
             const vencido = { _id: nuevoId(), estadoPostulaciones: "abiertas", fechaFinPostulaciones: new Date(2020, 0, 1) }
             colaboradoraService.obtenerPorCuentaGit = jest.fn().mockResolvedValue({ habilidades: [] })
             perfilService.perfilesCubiertosPorHabilidades = jest.fn().mockResolvedValue([abierto, cerrado, vencido])
-            proyectoRepository.obtenerPorPerfilesPaginado.mockResolvedValue({
-                documentos: [], page: 1, limit: 5, total: 0, totalPages: 0,
-            })
 
-            await proyectoService.obtenerTodos("lucia-dev", 1, 5)
+            await proyectoService.obtenerTodos({ cuentaGit: "lucia-dev" }, 1, 5)
 
-            expect(proyectoRepository.obtenerPorPerfilesPaginado).toHaveBeenCalledWith([abierto._id], 1, 5)
+            expect(proyectoRepository.buscarPaginado).toHaveBeenCalledWith(
+                [{ finalizado: false, perfilesRequeridos: { $in: [abierto._id] } }], 1, 5
+            )
+        })
+
+        test("abiertos filtra por proyectos en curso con algún perfil abierto", async () => {
+            const ids = [nuevoId()]
+            perfilService.idsAbiertos.mockResolvedValue(ids)
+
+            await proyectoService.obtenerTodos({ abiertos: true }, 1, 5)
+
+            expect(proyectoRepository.buscarPaginado).toHaveBeenCalledWith(
+                [{ finalizado: false, perfilesRequeridos: { $in: ids } }], 1, 5
+            )
+        })
+
+        //busca en el titulo, la descripcion, el nombre del colectivo y las habilidades
+        test("q busca en título, descripción, colectivo y habilidades, sin distinguir tildes", async () => {
+            const idColectivo = nuevoId()
+            const idHabilidad = nuevoId()
+            const idPerfil = nuevoId()
+            colectivoRepository.idsPorNombre.mockResolvedValue([idColectivo])
+            habilidadRepository.idsPorTitulo.mockResolvedValue([idHabilidad])
+            perfilService.idsConAlgunaHabilidad.mockResolvedValue([idPerfil])
+
+            await proyectoService.obtenerTodos({ q: "  Mamá " }, 1, 5)
+
+            const [[condiciones]] = proyectoRepository.buscarPaginado.mock.calls
+            const [{ $or: alternativas }] = condiciones
+            const regex = alternativas[0].titulo
+            expect(regex.test("Comedor de mama")).toBe(true)
+            expect(regex.test("MAMÁ")).toBe(true)
+            expect(regex.test("mapa")).toBe(false)
+            expect(alternativas).toEqual([
+                { titulo: regex },
+                { descripcion: regex },
+                { id_colectivo: { $in: [idColectivo] } },
+                { perfilesRequeridos: { $in: [idPerfil] } },
+            ])
+            expect(perfilService.idsConAlgunaHabilidad).toHaveBeenCalledWith([idHabilidad])
+        })
+
+        test("un q vacío o con espacios no filtra", async () => {
+            await proyectoService.obtenerTodos({ q: "   " }, 1, 5)
+
+            expect(proyectoRepository.buscarPaginado).toHaveBeenCalledWith([], 1, 5)
+            expect(colectivoRepository.idsPorNombre).not.toHaveBeenCalled()
+        })
+
+        //el texto se escapa: no se puede inyectar una expresion regular
+        test("q trata los caracteres especiales como texto", async () => {
+            await proyectoService.obtenerTodos({ q: "c++ (beta)" }, 1, 5)
+
+            const [[[{ $or: [{ titulo: regex }] }]]] = proyectoRepository.buscarPaginado.mock.calls
+            expect(regex.test("curso de c++ (beta)")).toBe(true)
+            expect(regex.test("cc beta")).toBe(false)
+        })
+
+        test("los filtros se combinan", async () => {
+            perfilService.idsAbiertos.mockResolvedValue([])
+
+            await proyectoService.obtenerTodos({ abiertos: true, q: "portal" }, 1, 5)
+
+            const [[condiciones]] = proyectoRepository.buscarPaginado.mock.calls
+            expect(condiciones).toHaveLength(2)
         })
     })
 

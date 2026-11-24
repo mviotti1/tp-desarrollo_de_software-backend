@@ -16,7 +16,7 @@ describe("ProyectoController.obtenerTodos", () => {
     test("pasa page y limit del query string ya convertidos a número y responde la página", async () => {
         await controller.obtenerTodos({ query: { page: "2", limit: "10" } }, res)
 
-        expect(proyectoService.obtenerTodos).toHaveBeenCalledWith(undefined, 2, 10)
+        expect(proyectoService.obtenerTodos).toHaveBeenCalledWith({ cuentaGit: undefined, abiertos: false, q: undefined }, 2, 10)
         expect(res.status).toHaveBeenCalledWith(200)
         expect(res.json).toHaveBeenCalledWith({ status: "success", ...pagina })
     })
@@ -24,13 +24,19 @@ describe("ProyectoController.obtenerTodos", () => {
     test("sin page ni limit pide la primera página de a 5, como el resto de los listados", async () => {
         await controller.obtenerTodos({ query: {} }, res)
 
-        expect(proyectoService.obtenerTodos).toHaveBeenCalledWith(undefined, 1, 5)
+        expect(proyectoService.obtenerTodos).toHaveBeenCalledWith({ cuentaGit: undefined, abiertos: false, q: undefined }, 1, 5)
     })
 
     test("con compatibles=true la cuenta sale del token", async () => {
         await controller.obtenerTodos({ query: { compatibles: "true" }, usuario: { cuentaGit: "lucia-dev" } }, res)
 
-        expect(proyectoService.obtenerTodos).toHaveBeenCalledWith("lucia-dev", 1, 5)
+        expect(proyectoService.obtenerTodos).toHaveBeenCalledWith({ cuentaGit: "lucia-dev", abiertos: false, q: undefined }, 1, 5)
+    })
+
+    test("q y abiertos llegan al service", async () => {
+        await controller.obtenerTodos({ query: { q: "portal", abiertos: "true" } }, res)
+
+        expect(proyectoService.obtenerTodos).toHaveBeenCalledWith({ cuentaGit: undefined, abiertos: true, q: "portal" }, 1, 5)
     })
 })
 
