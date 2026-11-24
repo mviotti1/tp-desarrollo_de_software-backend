@@ -22,7 +22,6 @@ describe("PostulacionService", () => {
             obtenerTodosPaginado: jest.fn(),
             actualizarEstado: jest.fn(),
             contarAceptadas: jest.fn(),
-            contarPendientesPorPerfil: jest.fn(),
         }
         perfilService = { obtenerPorId: jest.fn() }
         proyectoService = { buscarPorId: jest.fn(), validarDuenio: jest.fn(), obtenerPorColectivo: jest.fn() }
@@ -448,48 +447,50 @@ describe("PostulacionService", () => {
         })
     })
 
-    describe("contarPendientesDeColectivo", () => {
+    describe("obtenerDeColectivo", () => {
         const p1 = nuevoId()
-        const p2 = nuevoId()
         const frontend = { _id: nuevoId(), descripcion: "Frontend" }
-        const backend = { _id: nuevoId(), descripcion: "Backend" }
-        const tester = { _id: nuevoId(), descripcion: "Tester" }
 
-        test("devuelve cuántas pendientes tiene cada perfil, con nombres, sin los que no tienen", async () => {
+        test("pagina las postulaciones de sus proyectos, filtra por estado y suma proyecto y perfil", async () => {
             proyectoService.obtenerPorColectivo.mockResolvedValue([
-                { _id: p1, titulo: "Portal", perfilesRequeridos: [frontend, backend] },
-                { _id: p2, titulo: "Mapa", perfilesRequeridos: [tester] },
+                { _id: p1, titulo: "Portal", perfilesRequeridos: [frontend] },
             ])
-            postulacionRepository.contarPendientesPorPerfil.mockResolvedValue([
-                { _id: { proyecto: p1, perfil: frontend._id }, cantidad: 3 },
-                { _id: { proyecto: p2, perfil: tester._id }, cantidad: 1 },
-            ])
+            postulacionRepository.obtenerTodosPaginado.mockResolvedValue({
+                documentos: [
+                    { _id: "a1", id_proyecto: p1, id_perfil: frontend._id, habilidades: [], estado: "pendiente", cuentaGit: "lucia-dev" },
+                ],
+                page: 1, limit: 5, total: 1, totalPages: 1,
+            })
 
-            const filas = await postulacionService.contarPendientesDeColectivo("o1")
+            const resultado = await postulacionService.obtenerDeColectivo("o1", "pendiente", 1, 5)
 
             expect(proyectoService.obtenerPorColectivo).toHaveBeenCalledWith("o1")
-            expect(postulacionRepository.contarPendientesPorPerfil).toHaveBeenCalledWith([p1, p2])
-            expect(filas).toEqual([
-                { proyecto: { _id: p1, titulo: "Portal" }, perfil: { _id: frontend._id, descripcion: "Frontend" }, cantidad: 3 },
-                { proyecto: { _id: p2, titulo: "Mapa" }, perfil: { _id: tester._id, descripcion: "Tester" }, cantidad: 1 },
-            ])
+            expect(postulacionRepository.obtenerTodosPaginado).toHaveBeenCalledWith(
+                { id_proyecto: { $in: [p1] }, estado: "pendiente" }, 1, 5
+            )
+            const [postulacion] = resultado.data
+            expect(postulacion.proyecto).toEqual({ _id: p1, titulo: "Portal" })
+            expect(postulacion.perfil).toEqual({ _id: frontend._id, descripcion: "Frontend" })
+            //el DTO de siempre: la cuentaGit de una pendiente sigue oculta
+            expect(postulacion).not.toHaveProperty("cuentaGit")
+            expect(resultado.total).toBe(1)
         })
 
-        //un perfil desasociado o dado de baja no viene en el populate: sus pendientes no se muestran
-        test("ignora conteos de perfiles que ya no están en el proyecto", async () => {
-            proyectoService.obtenerPorColectivo.mockResolvedValue([{ _id: p1, titulo: "Portal", perfilesRequeridos: [frontend] }])
-            postulacionRepository.contarPendientesPorPerfil.mockResolvedValue([
-                { _id: { proyecto: p1, perfil: nuevoId() }, cantidad: 2 },
-            ])
+        test("sin estado no filtra por estado", async () => {
+            proyectoService.obtenerPorColectivo.mockResolvedValue([{ _id: p1, titulo: "Portal", perfilesRequeridos: [] }])
+            postulacionRepository.obtenerTodosPaginado.mockResolvedValue({ documentos: [], page: 1, limit: 5, total: 0, totalPages: 0 })
 
-            await expect(postulacionService.contarPendientesDeColectivo("o1")).resolves.toEqual([])
+            await postulacionService.obtenerDeColectivo("o1", undefined, 1, 5)
+
+            expect(postulacionRepository.obtenerTodosPaginado).toHaveBeenCalledWith({ id_proyecto: { $in: [p1] } }, 1, 5)
         })
 
-        test("sin proyectos no consulta postulaciones", async () => {
+        test("sin proyectos devuelve una página vacía sin consultar postulaciones", async () => {
             proyectoService.obtenerPorColectivo.mockResolvedValue([])
 
-            await expect(postulacionService.contarPendientesDeColectivo("o1")).resolves.toEqual([])
-            expect(postulacionRepository.contarPendientesPorPerfil).not.toHaveBeenCalled()
+            await expect(postulacionService.obtenerDeColectivo("o1", "pendiente", 1, 5))
+                .resolves.toEqual({ data: [], page: 1, limit: 5, total: 0, totalPages: 0 })
+            expect(postulacionRepository.obtenerTodosPaginado).not.toHaveBeenCalled()
         })
     })
 })

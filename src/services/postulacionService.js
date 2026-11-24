@@ -49,28 +49,36 @@ export class PostulacionService {
     }
 
     /*
-    la bandeja del colectivo: cuantas postulaciones pendientes tiene cada perfil de sus
-    proyectos, con los nombres para mostrarlas. solo los perfiles que siguen asociados y sin
-    baja; los que no tienen pendientes no aparecen
+    GET /colectivos/:id/postulaciones: las postulaciones de todos los proyectos del colectivo,
+    paginadas y opcionalmente filtradas por estado (la bandeja pide ?estado=pendiente). cada una
+    trae el proyecto y el perfil con sus nombres; el resto del DTO es el de siempre, asi que la
+    cuentaGit de las pendientes sigue oculta. que el colectivo sea el del token lo valida el
+    controller
     */
-    contarPendientesDeColectivo(idColectivo){
+    obtenerDeColectivo(idColectivo, estado, page, limit){
         return this.proyectoService.obtenerPorColectivo(idColectivo)
             .then(proyectos => {
                 if(proyectos.length === 0){
-                    return []
+                    return { data: [], page, limit, total: 0, totalPages: 0 }
                 }
-                return this.postulacionRepository.contarPendientesPorPerfil(proyectos.map(proyecto => proyecto._id))
-                    .then(conteos => proyectos.flatMap(proyecto => (proyecto.perfilesRequeridos || [])
-                        .filter(Boolean)
-                        .map(perfil => ({
-                            proyecto: { _id: proyecto._id, titulo: proyecto.titulo },
-                            perfil: { _id: perfil._id, descripcion: perfil.descripcion },
-                            cantidad: conteos.find(conteo =>
-                                mismoId(conteo._id.proyecto, proyecto._id) && mismoId(conteo._id.perfil, perfil._id)
-                            )?.cantidad ?? 0,
-                        }))
-                        .filter(fila => fila.cantidad > 0)
-                    ))
+                const filtro = {
+                    id_proyecto: { $in: proyectos.map(proyecto => proyecto._id) },
+                    ...(estado ? { estado } : {}),
+                }
+                return this.postulacionRepository.obtenerTodosPaginado(filtro, page, limit)
+                    .then(({ documentos, ...paginacion }) => ({
+                        data: documentos.map(postulacion => {
+                            const proyecto = proyectos.find(item => mismoId(item._id, postulacion.id_proyecto))
+                            const perfil = (proyecto?.perfilesRequeridos || [])
+                                .find(item => item && mismoId(item._id, postulacion.id_perfil))
+                            return {
+                                ...this.toDTO(postulacion),
+                                proyecto: proyecto ? { _id: proyecto._id, titulo: proyecto.titulo } : null,
+                                perfil: perfil ? { _id: perfil._id, descripcion: perfil.descripcion } : null,
+                            }
+                        }),
+                        ...paginacion
+                    }))
             })
     }
 

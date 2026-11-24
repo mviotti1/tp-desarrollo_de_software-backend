@@ -9,7 +9,6 @@ import colaboracionRouter from "./colaboracionRouter.js"
 import mensajeRouter from "./mensajeRouter.js"
 import notificacionRouter from "./notificacionRouter.js"
 import ubicacionRouter from "./ubicacionRouter.js"
-import postulacionRouter from "./postulacionRouter.js"
 
 /*
 recibe getController y se lo pasa a los routers ya convertidos a factory, que se invocan para
@@ -32,8 +31,6 @@ export default function router(getController) {
     //las notificaciones son las de quien pregunta: el dueño sale del token y no de la ruta
     router.use('/notificaciones', notificacionRouter)
     router.use('/ubicaciones', ubicacionRouter)
-    //la bandeja de pendientes del colectivo del token
-    router.use('/postulaciones', postulacionRouter)
 
     return router
 }

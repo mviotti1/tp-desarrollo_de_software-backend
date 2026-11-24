@@ -1,5 +1,6 @@
 import express from "express"
 import { ColectivoController } from "../controllers/colectivoController.js"
+import { PostulacionController } from "../controllers/postulacionController.js"
 import { ColectivoSchema, ColectivoUpdateSchema } from "../dtos/colectivoDto.js"
 import { validadorBody } from "../middlewares/validadorBody.js"
 import { autenticar } from "../middlewares/autenticar.js"
@@ -34,6 +35,14 @@ export default function colectivoRouter(getController) {
     //los proyectos de un colectivo son publicos, igual que el listado de proyectos
     router.route('/:id/proyectos')
         .get((req, res, next) => getController(ColectivoController).obtenerProyectos(req, res, next))
+
+    /*
+    las postulaciones de todos los proyectos del colectivo (la bandeja pide ?estado=pendiente).
+    son privadas: el controller corta con 403 si el :id no es el del token
+    */
+    router.route('/:id/postulaciones')
+        .get(autenticar, autorizar(ROL_COLECTIVO),
+            (req, res, next) => getController(PostulacionController).obtenerDeColectivo(req, res, next))
 
     return router
 }
