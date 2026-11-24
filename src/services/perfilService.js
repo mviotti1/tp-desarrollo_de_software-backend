@@ -1,4 +1,4 @@
-import { Perfil } from "../domain/perfil.js"
+import { Perfil, motivoCierre } from "../domain/perfil.js"
 import { PerfilRepository } from "../repositories/perfilRepository.js";
 import { ForbiddenError, NotFoundError } from "../errors/AppError.js";
 import { ProyectoRepository } from "../repositories/proyectoRepository.js";
@@ -170,6 +170,12 @@ export class PerfilService {
             estadoPostulaciones: perfil.estadoPostulaciones,
             fechaFinPostulaciones: perfil.fechaFinPostulaciones,
             cantidadColaboradoras: perfil.cantidadColaboradoras,
+            /*
+            si hoy recibe postulaciones, con la misma regla que valida la postulacion
+            (motivoCierre). el cliente lo usa tal cual en vez de calcularlo por su cuenta, asi
+            la pantalla y el servidor no pueden decir cosas distintas
+            */
+            busquedaAbierta: !motivoCierre(perfil),
         }
     }
 }

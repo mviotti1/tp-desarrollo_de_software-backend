@@ -210,6 +210,8 @@ describe("PostulacionService", () => {
             })
 
             proyectoService.validarDuenio.mockResolvedValue({ _id: idProyecto })
+            perfilService.obtenerPorId.mockResolvedValue({ _id: idPerfil, cantidadColaboradoras: 2 })
+            postulacionRepository.contarAceptadas.mockResolvedValue(1)
 
             const resultado = await postulacionService.obtenerTodos(nuevoId(), idProyecto, idPerfil, 1, 5)
 
@@ -219,6 +221,20 @@ describe("PostulacionService", () => {
             expect(resultado.total).toBe(2)
             expect(resultado.data[0]).not.toHaveProperty("cuentaGit")
             expect(resultado.data[1].cuentaGit).toBe("lucia-dev")
+            //el cupo del perfil, contado igual que al aceptar
+            expect(resultado.cupo).toEqual({ limite: 2, ocupados: 1 })
+            expect(postulacionRepository.contarAceptadas).toHaveBeenCalledWith(idProyecto, idPerfil)
+        })
+
+        test("un perfil sin tope informa limite null", async () => {
+            postulacionRepository.obtenerTodosPaginado.mockResolvedValue({ documentos: [], page: 1, limit: 5, total: 0, totalPages: 0 })
+            proyectoService.validarDuenio.mockResolvedValue({})
+            perfilService.obtenerPorId.mockResolvedValue({ _id: "f1" })
+            postulacionRepository.contarAceptadas.mockResolvedValue(4)
+
+            const resultado = await postulacionService.obtenerTodos(nuevoId(), nuevoId(), "f1", 1, 5)
+
+            expect(resultado.cupo).toEqual({ limite: null, ocupados: 4 })
         })
     })
 

@@ -57,7 +57,8 @@ describe("PerfilService", () => {
                     habilidadesOpcionales: ["id-Node"],
                 })
             )
-            expect(resultado).toEqual(guardado)
+            //el DTO suma si la busqueda esta abierta, calculado con la regla del dominio
+            expect(resultado).toEqual({ ...guardado, busquedaAbierta: true })
         })
     })
 
@@ -76,7 +77,7 @@ describe("PerfilService", () => {
             }
             perfilRepository.obtenerTodos.mockResolvedValue([perfil])
 
-            await expect(perfilService.obtenerTodos()).resolves.toEqual([perfil])
+            await expect(perfilService.obtenerTodos()).resolves.toEqual([{ ...perfil, busquedaAbierta: true }])
         })
     })
 
@@ -113,6 +114,14 @@ describe("PerfilService", () => {
 
             await expect(promesa).rejects.toThrow(NotFoundError)
             await expect(promesa).rejects.toThrow(faltante.toString())
+        })
+    })
+
+    describe("busquedaAbierta en el DTO", () => {
+        test("es false si la búsqueda está cerrada o vencida", () => {
+            expect(perfilService.toDTO({ _id: "a", estadoPostulaciones: "cerradas" }).busquedaAbierta).toBe(false)
+            expect(perfilService.toDTO({ _id: "b", estadoPostulaciones: "abiertas", fechaFinPostulaciones: new Date(2020, 0, 1) }).busquedaAbierta).toBe(false)
+            expect(perfilService.toDTO({ _id: "c", estadoPostulaciones: "abiertas" }).busquedaAbierta).toBe(true)
         })
     })
 

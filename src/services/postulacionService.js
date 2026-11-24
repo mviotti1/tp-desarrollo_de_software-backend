@@ -132,11 +132,21 @@ export class PostulacionService {
             filtro.id_perfil = idPerfil
         }
 
+        /*
+        ademas de la pagina va el cupo del perfil (limite y ocupados, contados igual que al
+        aceptar), para que el colectivo vea si ya no puede aceptar a nadie antes de intentarlo.
+        limite null es sin tope
+        */
         return this.proyectoService.validarDuenio(idProyecto, idColectivo)
-            .then(() => this.postulacionRepository.obtenerTodosPaginado(filtro, page, limit))
-            .then(({ documentos, ...paginacion })=>({
+            .then(() => Promise.all([
+                this.postulacionRepository.obtenerTodosPaginado(filtro, page, limit),
+                this.perfilService.obtenerPorId(idPerfil),
+                this.postulacionRepository.contarAceptadas(idProyecto, idPerfil),
+            ]))
+            .then(([{ documentos, ...paginacion }, perfil, ocupados])=>({
                 data: documentos.map(postulacion => this.toDTO(postulacion)),
-                ...paginacion
+                ...paginacion,
+                cupo: { limite: perfil.cantidadColaboradoras ?? null, ocupados },
             }))
     }
 
