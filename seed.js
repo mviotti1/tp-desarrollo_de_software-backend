@@ -76,7 +76,7 @@ const colaboradoras = [
     { nombreFantasia: "Lu Codea", cuentaGit: "lucia-dev", nombre: "Lucía", apellido: "Fernández", pronombres: ["ella"], presentacion: "Desarrolladora frontend, me gusta el diseño accesible", habilidades: ["Desarrollo Web React", "Diseño UX UI"], aceptaNotificaciones: true },
     { nombreFantasia: "Nodo Norte", cuentaGit: "nodo-norte", habilidades: ["Desarrollo Backend Node", "Bases de Datos MongoDB", "DevOps con Docker"], aceptaNotificaciones: true },
     { nombreFantasia: "Tester Anónimo", cuentaGit: "tester-anon", habilidades: ["Testing E2E con Cypress", "Uso de Soap UI"], aceptaNotificaciones: true },
-    { nombreFantasia: "Data Mate", cuentaGit: "datamate", nombre: "Mateo", apellido: "Ríos", pronombres: ["él"], presentacion: "Analista de datos", habilidades: ["Analisis de Datos con Pandas", "Bases de Datos MongoDB"], aceptaNotificaciones: true },
+    { nombreFantasia: "Data Mate", cuentaGit: "datamate", nombre: "Mateo", apellido: "Ríos", pronombres: ["él"], presentacion: "Analista de datos", habilidades: ["Analisis de Datos con Pandas", "Bases de Datos MongoDB"], aceptaNotificaciones: false },
     { nombreFantasia: "Pixel", cuentaGit: "pixel-ux", pronombres: ["elle"], habilidades: ["Diseño UX UI"], aceptaNotificaciones: true },
     { nombreFantasia: "Docker Dani", cuentaGit: "docker-dani", nombre: "Daniela", apellido: "Gómez", pronombres: ["ella"], presentacion: "DevOps y documentación", habilidades: ["DevOps con Docker", "Documentacion Tecnica"], aceptaNotificaciones: true },
 ]
@@ -91,6 +91,12 @@ const colaboraciones = [
     { proyecto: "Monitoreo de calidad del agua", perfil: "datos", cuentaGit: "datamate" },
     { proyecto: "Monitoreo de calidad del agua", perfil: "devops", cuentaGit: "docker-dani", anonima: true },
     { proyecto: "Registro de asambleas", perfil: "backend", cuentaGit: "nodo-norte" },
+]
+
+// Manos Abiertas puede rechazar a Pixel desde la bandeja en la demo.
+// Docker Dani se postula en vivo a Documentación técnica del mismo proyecto.
+const postulacionesPendientes = [
+    { proyecto: "Sitio institucional", perfil: "ux", cuentaGit: "pixel-ux" },
 ]
 
 //varios logros por proyecto para que se vea el avance en el tiempo. "Sitio institucional" queda sin ninguno a proposito
@@ -237,12 +243,15 @@ arrancarian vacios aunque haya gente anotada
 const habilidadesDe = new Map(colaboradoras.map(colaboradora => [colaboradora.cuentaGit, colaboradora.habilidades]))
 
 await PostulacionModel.insertMany(
-    colaboraciones.map(({ proyecto, perfil, cuentaGit, anonima = false }) => ({
+    [
+        ...colaboraciones.map(colaboracion => ({ ...colaboracion, estado: "aceptada" })),
+        ...postulacionesPendientes.map(postulacion => ({ ...postulacion, estado: "pendiente" })),
+    ].map(({ proyecto, perfil, cuentaGit, estado, anonima = false }) => ({
         id_proyecto: idProyecto.get(proyecto),
         id_perfil: idPerfil(proyecto, perfil),
         cuentaGit,
         habilidades: idsDe(habilidadesDe.get(cuentaGit)),
-        estado: "aceptada",
+        estado,
         anonima,//la misma que la colaboracion que origina
     }))
 )
@@ -289,7 +298,7 @@ await MensajeModel.insertMany(
 console.log(`Seed listo: ${habilidades.length} habilidades, ${colectivos.length} colectivos, ${perfilesCreados.length} perfiles, ` +
     `${proyectos.length} proyectos, ${colaboradoras.length} colaboradoras, ${colaboraciones.length} colaboraciones, ` +
     `${logros.length} logros, ${notificaciones.length} notificaciones, ${mensajes.length} mensajes, ` +
-    `${colaboraciones.length} postulaciones aceptadas, ${usuarios.length} usuarios`)
+    `${colaboraciones.length} postulaciones aceptadas, ${postulacionesPendientes.length} pendientes, ${usuarios.length} usuarios`)
 console.log(`Todos los usuarios entran con la contraseña ${CONTRASENA_DE_PRUEBA}: ` +
     `los colectivos con ${colectivos.map(colectivo => colectivo.usuario).join(", ")}, ` +
     `y las colaboradoras con su cuenta git`)
