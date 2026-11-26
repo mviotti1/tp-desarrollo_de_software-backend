@@ -1,15 +1,25 @@
-import mongoose from "mongoose"
 import { Notificacion } from "../../src/domain/notificacion.js"
 
 describe("Notificacion", () => {
-    const emisor = { id: new mongoose.Types.ObjectId(), tipo: "Colectivo" }
-    const receptor = { id: new mongoose.Types.ObjectId(), tipo: "Colaboradora" }
+    test("arranca sin leer", () => {
+        const notificacion = new Notificacion("Hola")
 
-    test("guarda el emisor, el receptor y el mensaje", () => {
-        const notificacion = new Notificacion(emisor, receptor, "Hola")
+        expect(notificacion.contenido).toBe("Hola")
+        expect(notificacion.leido).toBe(false)
+    })
 
-        expect(notificacion.emisor).toBe(emisor)
-        expect(notificacion.receptor).toBe(receptor)
-        expect(notificacion.mensaje).toBe("Hola")
+    test("redacta el aviso de un mensaje con el nombre de quien lo envía", () => {
+        expect(Notificacion.deMensaje("Portal de donaciones").contenido)
+            .toBe("Nuevo mensaje de Portal de donaciones")
+    })
+
+    test("redacta el aviso de un proyecto compatible", () => {
+        expect(Notificacion.deProyectoCompatible("Portal de donaciones").contenido)
+            .toBe("Nuevo proyecto Portal de donaciones compatible con tus habilidades")
+    })
+
+    test("redacta el aviso de una colaboradora compatible con el nombre del perfil", () => {
+        expect(Notificacion.deColaboradoraCompatible("lucia-dev", "Frontend", "Portal de donaciones").contenido)
+            .toBe("Nueva colaboradora lucia-dev compatible con el perfil Frontend del proyecto Portal de donaciones")
     })
 })

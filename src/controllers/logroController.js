@@ -8,7 +8,7 @@ export class LogroController {
     }
 
     crear = (req,res,next) => {
-        return this.logroService.crear(req.params.id_proyecto, req.body)
+        return this.logroService.crear(req.usuario.id, req.params.id_proyecto, req.body)
             .then(logroCreado =>
                 res.status(201).json({ status: "success", data: logroCreado })
             )
@@ -22,14 +22,14 @@ export class LogroController {
     }
 
     actualizar = (req,res,next) => {
-        return this.logroService.actualizar(req.params.id_proyecto, req.params.id_logro, req.body)
+        return this.logroService.actualizar(req.usuario.id, req.params.id_proyecto, req.params.id_logro, req.body)
             .then(logroActualizado =>
                 res.status(200).json({ status: "success", data: logroActualizado })
             )
     }
 
     eliminar = (req,res,next) => {
-        return this.logroService.eliminar(req.params.id_proyecto, req.params.id_logro)
+        return this.logroService.eliminar(req.usuario.id, req.params.id_proyecto, req.params.id_logro)
             .then(logroEliminado =>
                 res.status(200).json({ status: "success", data: logroEliminado })
             )

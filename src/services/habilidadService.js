@@ -19,6 +19,7 @@ export class HabilidadService {
                     datosHabilidad.descripcion
                 )
                 return this.habilidadRepository.guardar(habilidad)
+                    .then(habilidad => this.toDTO(habilidad))
             })
     }
 
@@ -53,7 +54,22 @@ export class HabilidadService {
             })
     }
 
+    //para la busqueda por texto: las habilidades cuyo titulo coincide con la regex
+    idsPorTitulo(regex){
+        return this.habilidadRepository.idsPorTitulo(regex)
+    }
+
     obtenerTodos(){
         return this.habilidadRepository.obtenerTodos()
+            .then(habilidades => habilidades.map(habilidad => this.toDTO(habilidad)))
+    }
+
+    toDTO(habilidad){
+        return {
+            _id: habilidad._id,
+            titulo: habilidad.titulo,
+            codigo: habilidad.codigo,
+            descripcion: habilidad.descripcion,
+        }
     }
 }

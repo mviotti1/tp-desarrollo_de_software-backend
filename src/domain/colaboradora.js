@@ -6,8 +6,10 @@ export class Colaboradora {
     habilidades=[];
     pronombres=[];
     presentacion;
+    aceptaNotificaciones;
+    notificaciones=[];//solo las referencias a sus avisos
 
-    constructor(nombreFantasia,cuentaGit, nombre, apellido, habilidades, pronombres,presentacion){
+    constructor(nombreFantasia,cuentaGit, nombre, apellido, habilidades, pronombres,presentacion, aceptaNotificaciones){
         this.nombreFantasia=nombreFantasia;
         this.cuentaGit=cuentaGit;
         this.nombre=nombre;
@@ -15,6 +17,7 @@ export class Colaboradora {
         this.habilidades=habilidades;
         this.pronombres=pronombres;
         this.presentacion= presentacion;
+        this.aceptaNotificaciones=aceptaNotificaciones;
     }
 
     //habilidades guarda ObjectId, asi que includes() no sirve: compara por identidad de objeto

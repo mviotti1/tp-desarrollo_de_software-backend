@@ -9,6 +9,8 @@ const colectivoSchema = new mongoose.Schema({
         direccion: { type: String, required: true, trim: true }
     },    
     tipo: { type: String, required: true, enum: ['fundacion','asociacion barrial','ONG', 'asamblea'] },
+    //los avisos que recibio: el aviso vive en su propia coleccion, aca van las referencias
+    notificaciones: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Notificacion'}],
     eliminado: { type: Boolean, default: false }
 },{
     timestamps: true,

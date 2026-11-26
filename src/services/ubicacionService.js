@@ -34,7 +34,7 @@ export class UbicacionService {
     }
 
     pedirProvincias() {
-        return fetch('http://lafronda.duckdns.org:8000/provinces')
+        return fetch('https://geo-information-yydn.onrender.com/provinces')
             .then(res => {
                 if (!res.ok) throw new Error(`La API de ubicaciones respondió ${res.status}`)
                 return res.json()
@@ -42,7 +42,7 @@ export class UbicacionService {
     }
 
     pedirLocalidades() {
-        return fetch('http://lafronda.duckdns.org:8000/locations')
+        return fetch('https://geo-information-yydn.onrender.com/locations')
             .then(res => {
                 if (!res.ok) throw new Error(`La API de ubicaciones respondió ${res.status}`)
                 return res.json()

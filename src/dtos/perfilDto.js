@@ -10,5 +10,9 @@ export const PerfilSchema = z.object({
     ),
     habilidadesRequeridas: z.array(z.string()), //El front conoce codigo, por lo tanto nos llega el codigo de la habilidad
     habilidadesOpcionales: z.array(z.string()),
-    modalidadColaboracion: z.enum(['gratuita','incentivada','contratacion'])
+    modalidadColaboracion: z.enum(['gratuita','incentivada','contratacion']),
+    estadoPostulaciones: z.enum(['abiertas','cerradas']).default('abiertas'),
+    fechaFinPostulaciones: z.coerce.date().optional(),
+    //opcional: un perfil sin cantidadColaboradoras no tiene tope de colaboradoras
+    cantidadColaboradoras: z.int().min(1).optional()
 }).strict()

@@ -1,112 +1,150 @@
 import { jest } from "@jest/globals"
 import mongoose from "mongoose"
 import { NotificacionService } from "../../src/services/notificacionService.js"
-import { Colaboradora } from "../../src/domain/colaboradora.js"
-import { ConflictError, NotFoundError, UnprocessableEntityError } from "../../src/errors/AppError.js"
+import { Notificacion } from "../../src/domain/notificacion.js"
+import { ConflictError, NotFoundError } from "../../src/errors/AppError.js"
 
 const nuevoId = () => new mongoose.Types.ObjectId()
 
 describe("NotificacionService", () => {
-    const react = nuevoId()
-    const node = nuevoId()
-    const docker = nuevoId()
+    const idNotificacion = nuevoId()
+    const ajena = nuevoId()
 
     let notificacionRepository
-    let colectivoService
     let colaboradoraService
-    let proyectoService
+    let colectivoService
     let notificacionService
 
-    const crearColaboradora = habilidades =>
-        Object.assign(new Colaboradora("Lu Codea", "lucia-dev", "Lucía", "Fernández", habilidades, ["ella"], "Dev"), { _id: nuevoId() })
-
-    const colectivo = { _id: nuevoId(), nombre: "Fundación Manos Abiertas" }
+    const colaboradora = { _id: nuevoId(), cuentaGit: "lucia-dev", notificaciones: [idNotificacion] }
+    const colectivo = { _id: nuevoId(), nombre: "Fundación Manos Abiertas", eliminado: false, notificaciones: [idNotificacion] }
 
     beforeEach(() => {
         notificacionRepository = {
             guardar: jest.fn(),
             obtenerPorId: jest.fn(),
-            obtenerPorReceptor: jest.fn(),
-            actualizarEstado: jest.fn(),
+            obtenerPorIdsPaginado: jest.fn(),
+            marcarLeida: jest.fn(),
         }
-        colectivoService = { obtenerPorId: jest.fn() }
-        colaboradoraService = { obtenerPorId: jest.fn(), obtenerPorCuentaGit: jest.fn() }
-        proyectoService = { obtenerPorColectivo: jest.fn() }
-        notificacionService = new NotificacionService({ notificacionRepository, colectivoService, colaboradoraService, proyectoService })
+        colaboradoraService = { obtenerPorCuentaGit: jest.fn(), agregarNotificacion: jest.fn() }
+        colectivoService = { buscarPorId: jest.fn(), agregarNotificacion: jest.fn() }
+        notificacionService = new NotificacionService({ notificacionRepository, colaboradoraService, colectivoService })
     })
 
-    describe("validarNotificacion", () => {
-        test("alcanza con cumplir un perfil de cualquiera de los proyectos del colectivo", async () => {
-            proyectoService.obtenerPorColectivo.mockResolvedValue([
-                { perfilesRequeridos: [{ habilidadesRequeridas: [docker] }] },
-                { perfilesRequeridos: [{ habilidadesRequeridas: [react, node] }] },
-            ])
-            const colaboradora = crearColaboradora([react, node])
+    describe("crearParaColaboradora", () => {
+        test("guarda el aviso y después lo referencia en la colaboradora", async () => {
+            const guardada = { _id: idNotificacion, contenido: "Nuevo mensaje de Fundación Manos Abiertas", leido: false }
+            notificacionRepository.guardar.mockResolvedValue(guardada)
+            colaboradoraService.agregarNotificacion.mockResolvedValue(colaboradora)
 
-            await expect(notificacionService.validarNotificacion(colectivo, colaboradora)).resolves.toBeUndefined()
-        })
-
-        test("rechaza con UnprocessableEntityError si cumple solo una parte de las habilidades de un perfil", async () => {
-            proyectoService.obtenerPorColectivo.mockResolvedValue([
-                { perfilesRequeridos: [{ habilidadesRequeridas: [react, node] }] },
-            ])
-            const colaboradora = crearColaboradora([node])
-
-            await expect(notificacionService.validarNotificacion(colectivo, colaboradora))
-                .rejects.toThrow(UnprocessableEntityError)
-        })
-
-        test("rechaza con UnprocessableEntityError si el colectivo no tiene proyectos", async () => {
-            proyectoService.obtenerPorColectivo.mockResolvedValue([])
-            const colaboradora = crearColaboradora([react])
-
-            await expect(notificacionService.validarNotificacion(colectivo, colaboradora))
-                .rejects.toThrow(UnprocessableEntityError)
-        })
-    })
-
-    describe("crear", () => {
-        const datosNotificacion = colaboradora => ({
-            emisor: { id: colectivo._id, tipo: "Colectivo" },
-            receptor: { id: colaboradora._id, tipo: "Colaboradora" },
-            mensaje: "Hola, nos interesa que te sumes",
-        })
-
-        test("guarda la notificación con el emisor, el receptor y el mensaje", async () => {
-            const colaboradora = crearColaboradora([react])
-            colectivoService.obtenerPorId.mockResolvedValue(colectivo)
-            colaboradoraService.obtenerPorId.mockResolvedValue(colaboradora)
-            proyectoService.obtenerPorColectivo.mockResolvedValue([{ perfilesRequeridos: [{ habilidadesRequeridas: [react] }] }])
-            notificacionRepository.guardar.mockResolvedValue({ _id: "n1" })
-
-            await notificacionService.crear(datosNotificacion(colaboradora))
+            const resultado = await notificacionService.crearParaColaboradora(
+                colaboradora._id, Notificacion.deMensaje("Fundación Manos Abiertas")
+            )
 
             expect(notificacionRepository.guardar).toHaveBeenCalledWith(
-                expect.objectContaining({
-                    emisor: { id: colectivo._id, tipo: "Colectivo" },
-                    receptor: { id: colaboradora._id, tipo: "Colaboradora" },
-                    mensaje: "Hola, nos interesa que te sumes",
-                })
+                expect.objectContaining({ contenido: "Nuevo mensaje de Fundación Manos Abiertas", leido: false })
             )
+            expect(colaboradoraService.agregarNotificacion).toHaveBeenCalledWith(colaboradora._id, idNotificacion)
+            expect(resultado).toEqual(guardada)
         })
 
-        test("no guarda nada si el colectivo no existe", async () => {
-            const colaboradora = crearColaboradora([react])
-            colectivoService.obtenerPorId.mockRejectedValue(new NotFoundError("No existe el colectivo"))
-            colaboradoraService.obtenerPorId.mockResolvedValue(colaboradora)
+        test("no referencia nada si falla el guardado", async () => {
+            notificacionRepository.guardar.mockRejectedValue(new Error("la base no responde"))
 
-            await expect(notificacionService.crear(datosNotificacion(colaboradora))).rejects.toThrow(NotFoundError)
-            expect(notificacionRepository.guardar).not.toHaveBeenCalled()
+            await expect(notificacionService.crearParaColaboradora(colaboradora._id, Notificacion.deMensaje("X")))
+                .rejects.toThrow()
+            expect(colaboradoraService.agregarNotificacion).not.toHaveBeenCalled()
+        })
+    })
+
+    describe("crearParaColectivo", () => {
+        test("referencia el aviso en el colectivo", async () => {
+            notificacionRepository.guardar.mockResolvedValue({ _id: idNotificacion, contenido: "Hola", leido: false })
+            colectivoService.agregarNotificacion.mockResolvedValue(colectivo)
+
+            await notificacionService.crearParaColectivo(
+                colectivo._id, Notificacion.deColaboradoraCompatible("lucia-dev", "Frontend", "Portal de donaciones")
+            )
+
+            expect(colectivoService.agregarNotificacion).toHaveBeenCalledWith(colectivo._id, idNotificacion)
+        })
+    })
+
+    describe("obtenerPorColaboradora", () => {
+        test("pagina sobre los ids que tiene la colaboradora", async () => {
+            const notificacion = { _id: idNotificacion, contenido: "Hola", leido: false }
+            colaboradoraService.obtenerPorCuentaGit.mockResolvedValue(colaboradora)
+            notificacionRepository.obtenerPorIdsPaginado.mockResolvedValue({
+                documentos: [notificacion], page: 1, limit: 5, total: 1, totalPages: 1,
+            })
+
+            const resultado = await notificacionService.obtenerPorColaboradora("lucia-dev", 1, 5)
+
+            expect(notificacionRepository.obtenerPorIdsPaginado).toHaveBeenCalledWith([idNotificacion], 1, 5)
+            expect(resultado).toEqual({ data: [notificacion], page: 1, limit: 5, total: 1, totalPages: 1 })
         })
 
-        test("no guarda nada si la colaboradora no cumple ningún perfil", async () => {
-            const colaboradora = crearColaboradora([docker])
-            colectivoService.obtenerPorId.mockResolvedValue(colectivo)
-            colaboradoraService.obtenerPorId.mockResolvedValue(colaboradora)
-            proyectoService.obtenerPorColectivo.mockResolvedValue([{ perfilesRequeridos: [{ habilidadesRequeridas: [react] }] }])
+        test("rechaza con NotFoundError si la colaboradora no existe", async () => {
+            colaboradoraService.obtenerPorCuentaGit.mockRejectedValue(new NotFoundError("No existe la colaboradora"))
 
-            await expect(notificacionService.crear(datosNotificacion(colaboradora))).rejects.toThrow(UnprocessableEntityError)
-            expect(notificacionRepository.guardar).not.toHaveBeenCalled()
+            await expect(notificacionService.obtenerPorColaboradora("nadie", 1, 5)).rejects.toThrow(NotFoundError)
+        })
+    })
+
+    describe("obtenerPorColectivo", () => {
+        test("pagina sobre los ids que tiene el colectivo", async () => {
+            colectivoService.buscarPorId.mockResolvedValue(colectivo)
+            notificacionRepository.obtenerPorIdsPaginado.mockResolvedValue({
+                documentos: [], page: 2, limit: 3, total: 1, totalPages: 1,
+            })
+
+            await notificacionService.obtenerPorColectivo(colectivo._id, 2, 3)
+
+            expect(notificacionRepository.obtenerPorIdsPaginado).toHaveBeenCalledWith([idNotificacion], 2, 3)
+        })
+
+        test("rechaza con NotFoundError si el colectivo no existe", async () => {
+            colectivoService.buscarPorId.mockRejectedValue(new NotFoundError("No existe el colectivo"))
+
+            await expect(notificacionService.obtenerPorColectivo(colectivo._id, 1, 5)).rejects.toThrow(NotFoundError)
+        })
+    })
+
+    describe("marcarLeida", () => {
+        test("marca como leída una notificación de la colaboradora", async () => {
+            const actualizada = { _id: idNotificacion, contenido: "Hola", leido: true }
+            colaboradoraService.obtenerPorCuentaGit.mockResolvedValue(colaboradora)
+            notificacionRepository.obtenerPorId.mockResolvedValue({ _id: idNotificacion, contenido: "Hola", leido: false })
+            notificacionRepository.marcarLeida.mockResolvedValue(actualizada)
+
+            const resultado = await notificacionService.marcarLeidaDeColaboradora("lucia-dev", idNotificacion)
+
+            expect(notificacionRepository.marcarLeida).toHaveBeenCalledWith(idNotificacion)
+            expect(resultado).toEqual(actualizada)
+        })
+
+        test("rechaza con NotFoundError si la notificación no es de ese destinatario", async () => {
+            colaboradoraService.obtenerPorCuentaGit.mockResolvedValue(colaboradora)
+
+            await expect(notificacionService.marcarLeidaDeColaboradora("lucia-dev", ajena))
+                .rejects.toThrow(NotFoundError)
+            expect(notificacionRepository.marcarLeida).not.toHaveBeenCalled()
+        })
+
+        test("rechaza con NotFoundError si la notificación no es de ese colectivo", async () => {
+            colectivoService.buscarPorId.mockResolvedValue(colectivo)
+
+            await expect(notificacionService.marcarLeidaDeColectivo(colectivo._id, ajena))
+                .rejects.toThrow(NotFoundError)
+            expect(notificacionRepository.marcarLeida).not.toHaveBeenCalled()
+        })
+
+        test("rechaza con ConflictError si ya estaba leída", async () => {
+            colaboradoraService.obtenerPorCuentaGit.mockResolvedValue(colaboradora)
+            notificacionRepository.obtenerPorId.mockResolvedValue({ _id: idNotificacion, leido: true })
+
+            await expect(notificacionService.marcarLeidaDeColaboradora("lucia-dev", idNotificacion))
+                .rejects.toThrow(ConflictError)
+            expect(notificacionRepository.marcarLeida).not.toHaveBeenCalled()
         })
     })
 
@@ -121,39 +159,6 @@ describe("NotificacionService", () => {
             notificacionRepository.obtenerPorId.mockResolvedValue({ _id: nuevoId(), eliminado: true })
 
             await expect(notificacionService.obtenerPorId(nuevoId())).rejects.toThrow(NotFoundError)
-        })
-    })
-
-    describe("cambiarEstado", () => {
-        const idNotificacion = nuevoId()
-
-        test("actualiza el estado de una notificación pendiente", async () => {
-            notificacionRepository.obtenerPorId.mockResolvedValue({ _id: idNotificacion, estado: "pendiente" })
-            notificacionRepository.actualizarEstado.mockResolvedValue({ _id: idNotificacion, estado: "aceptada" })
-
-            await notificacionService.cambiarEstado(idNotificacion, { estado: "aceptada" })
-
-            expect(notificacionRepository.actualizarEstado).toHaveBeenCalledWith(idNotificacion, "aceptada")
-        })
-
-        test("rechaza con ConflictError si ya fue respondida", async () => {
-            notificacionRepository.obtenerPorId.mockResolvedValue({ _id: idNotificacion, estado: "aceptada" })
-
-            await expect(notificacionService.cambiarEstado(idNotificacion, { estado: "rechazada" }))
-                .rejects.toThrow(ConflictError)
-            expect(notificacionRepository.actualizarEstado).not.toHaveBeenCalled()
-        })
-    })
-
-    describe("obtenerPorColaboradora", () => {
-        test("busca las notificaciones por el _id de la colaboradora de esa cuenta git", async () => {
-            const colaboradora = crearColaboradora([react])
-            colaboradoraService.obtenerPorCuentaGit.mockResolvedValue(colaboradora)
-            notificacionRepository.obtenerPorReceptor.mockResolvedValue([])
-
-            await notificacionService.obtenerPorColaboradora("lucia-dev")
-
-            expect(notificacionRepository.obtenerPorReceptor).toHaveBeenCalledWith(colaboradora._id)
         })
     })
 })

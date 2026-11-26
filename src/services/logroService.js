@@ -12,8 +12,9 @@ export class LogroService {
         this.proyectoService = proyectoService;
     }
 
-    crear(idProyecto, datosLogro) {
-        return this.proyectoService.obtenerPorId(idProyecto)
+    //cargar el avance de un proyecto es cosa de su colectivo: validarDuenio da 403 si no lo es
+    crear(idColectivo, idProyecto, datosLogro) {
+        return this.proyectoService.validarDuenio(idProyecto, idColectivo)
             .then(() => {
                 const logro = new Logro(
                     idProyecto,
@@ -24,12 +25,14 @@ export class LogroService {
                     datosLogro.fecha
                 )
                 return this.logroRepository.guardar(logro)
+                    .then(logro => this.toDTO(logro))
             })
     }
 
     obtenerPorProyecto(idProyecto) {
-        return this.proyectoService.obtenerPorId(idProyecto)
+        return this.proyectoService.buscarPorId(idProyecto)
             .then(() => this.logroRepository.obtenerPorProyecto(idProyecto))
+            .then(logros => logros.map(logro => this.toDTO(logro)))
     }
 
     obtenerPorId(idLogro) {
@@ -42,25 +45,38 @@ export class LogroService {
             })
     }
 
-    actualizar(idProyecto, idLogro, datosLogro) {
-        return this.proyectoService.obtenerPorId(idProyecto)
+    obtenerLogroDelProyecto(idColectivo, idProyecto, idLogro) {
+        return this.proyectoService.validarDuenio(idProyecto, idColectivo)
             .then(() => this.obtenerPorId(idLogro))
             .then(logro => {
                 if(logro.id_proyecto.toString() !== idProyecto.toString()){
                     throw new NotFoundError(`No existe el logro con id ${idLogro} para el proyecto ${idProyecto}`)
                 }
-                return this.logroRepository.actualizar(idLogro, datosLogro)
+                return logro
             })
     }
 
-    eliminar(idProyecto, idLogro) {
-        return this.proyectoService.obtenerPorId(idProyecto)
-            .then(() => this.obtenerPorId(idLogro))
-            .then(logro => {
-                if(logro.id_proyecto.toString() !== idProyecto.toString()){
-                    throw new NotFoundError(`No existe el logro con id ${idLogro} para el proyecto ${idProyecto}`)
-                }
-                return this.logroRepository.eliminar(idLogro)
-            })
+    actualizar(idColectivo, idProyecto, idLogro, datosLogro) {
+        return this.obtenerLogroDelProyecto(idColectivo, idProyecto, idLogro)
+            .then(() => this.logroRepository.actualizar(idLogro, datosLogro))
+            .then(logro => this.toDTO(logro))
+    }
+
+    eliminar(idColectivo, idProyecto, idLogro) {
+        return this.obtenerLogroDelProyecto(idColectivo, idProyecto, idLogro)
+            .then(() => this.logroRepository.eliminar(idLogro))
+            .then(logro => this.toDTO(logro))
+    }
+
+    toDTO(logro) {
+        return {
+            _id: logro._id,
+            id_proyecto: logro.id_proyecto,
+            porcentajeConcrecion: logro.porcentajeConcrecion,
+            hitos: logro.hitos,
+            enlaceSistema: logro.enlaceSistema,
+            enlaceCodigoFuente: logro.enlaceCodigoFuente,
+            fecha: logro.fecha,
+        }
     }
 }

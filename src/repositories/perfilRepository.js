@@ -12,6 +12,10 @@ export class PerfilRepository {
             habilidadesOpcionales: perfil.habilidadesOpcionales,
             tipoCompromiso: perfil.tipoCompromiso,
             modalidadColaboracion: perfil.modalidadColaboracion,
+            estadoPostulaciones: perfil.estadoPostulaciones,
+            fechaFinPostulaciones: perfil.fechaFinPostulaciones,
+            cantidadColaboradoras: perfil.cantidadColaboradoras,
+            id_colectivo: perfil.id_colectivo,
         })//devuelve una promesa con el documento ya guardado, con su _id
     }
 
@@ -34,6 +38,24 @@ export class PerfilRepository {
 
     eliminar(id) {
         return this.model.findByIdAndUpdate(id, {eliminado: true}, {new: true});
+    }
+
+    //para la busqueda por texto: los perfiles que piden alguna de esas habilidades
+    idsConAlgunaHabilidad(idsHabilidad){
+        return this.model.find({habilidadesRequeridas: {$in: idsHabilidad}, eliminado: false}).distinct('_id');
+    }
+
+    /*
+    los perfiles con la busqueda abierta: no cerrada y con la fecha de cierre sin vencer. es la
+    misma regla que motivoCierre escrita como consulta: la fecha final incluye todo ese dia, asi
+    que vale si la fecha es de hoy en adelante (inicioDeHoy la calcula quien llama)
+    */
+    idsAbiertos(inicioDeHoy){
+        return this.model.find({
+            eliminado: false,
+            estadoPostulaciones: {$ne: 'cerradas'},
+            $or: [{fechaFinPostulaciones: null}, {fechaFinPostulaciones: {$gte: inicioDeHoy}}],
+        }).distinct('_id');
     }
 
     obtenerCubiertosPorHabilidades(habilidades) {

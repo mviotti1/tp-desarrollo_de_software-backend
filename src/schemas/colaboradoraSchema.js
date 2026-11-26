@@ -9,7 +9,10 @@ const colaboradoraSchema = new mongoose.Schema({
     habilidades: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Habilidad'}],
     pronombres: [{ type: String, trim: false }],
     presentacion: { type: String, required: false, trim: false },
-    eliminado: { type: Boolean, default: false }
+    eliminado: { type: Boolean, default: false },
+    aceptaNotificaciones: { type: Boolean, required: true, default: true },
+    //los avisos que recibio: el aviso vive en su propia coleccion, aca van las referencias
+    notificaciones: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Notificacion'}]
 },{
     timestamps: true,
     collection: 'colaboradoras'
